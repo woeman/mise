@@ -1,4 +1,4 @@
-# Santo Regulars — Mise
+# Il Margine Regulars — Mise
 
 Content for the second restaurant: a smaller, fancier Italian place (60 seats, big wine list, no pizza). All names invented. No real restaurants, people or brands.
 
@@ -83,7 +83,7 @@ Content for the second restaurant: a smaller, fancier Italian place (60 seats, b
 7. **Second Pressing** — Barbera, low hills. Bright acid, dark fruit, no speeches. By the glass.
 8. **Long Lees** — Vermentino, island. Saline, herbal, the colour of shallow water. Bottle only.
 9. **Warm Stone** — Cannonau, granite. Raspberry, leather, and a finish that feels like late sun. Bottle only.
-10. **First Frost** — Riesling (made here), high vineyard. Lime, petrol in the distance, very clean. By the glass.
+10. **First Frost** — Riesling, alpine vineyard. Lime, petrol in the distance, very clean. By the glass.
 11. **Cellar Door** — Dolcetto, family plot. Purple fruit, low tannin, finishes before you notice. By the glass.
 12. **Old Cask** — Aglianico, inland. Dark cherry, tar, needs the duck or the time. Bottle only.
 13. **Glasshouse** — Pecorino, elevated. Green apple, white pepper, sharp in the best way. By the glass.
@@ -95,7 +95,7 @@ Content for the second restaurant: a smaller, fancier Italian place (60 seats, b
 19. **Night Shift** — Frappato, light soils. Strawberry, white pepper, meant to be cold. By the glass.
 20. **Found Cask** — Blend, unknown year, cellar only. Dark, savoury, tastes like it has been waiting. Bottle only.
 21. **High Terrace** — Arneis, steep. Pear, almond, very precise. By the glass.
-22. **Low Smoke** — Carignan, old bush. Black fruit, dried herb, gentle heat. Bottle only.
+22. **Low Smoke** — Carignano, old bush vines. Black fruit, dried herb, gentle heat. Bottle only.
 23. **Clear Current** — Verdicchio, classic zone. Green herbs, citrus, long. By the glass.
 24. **Soft Tar** — Negroamaro, hot plain. Plum, liquorice, round. By the glass.
 25. **Single Row** — Nerello Mascalese, high. Red cherry, ash, elegant. Bottle only.

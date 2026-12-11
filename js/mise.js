@@ -42,10 +42,10 @@ const MENU={
   D("soft","Soft drink or sparkling","drink","soft",8,{cost:1.5},.1),D("beer","Lager","drink","beer",12,{cost:3.6},.05),D("martini","Martini","drink","cocktail",28,{cost:4.8},.1),D("negroni","Negroni","drink","cocktail",26,{cost:4.6},.1)]};
 const W=(id,name,style,cost,bottle,glass,gs,bs,odd)=>({id,name,style,cost,bottle,glass,gs,bs,odd:!!odd});
 const WINE={
- pizza:[W("house","Rosso della Casa","Red",15,55,15,.15,.45),W("pinot","Pinot grigio, Collina Bianca","White",14,52,14,.08,.2),W("pros","Prosecco, Fiore di Campo","Sparkling",16,58,15,.07,.15),W("monte","Montepulciano, Poggio Alto","Red",22,72,0,0,.2)],
- fine:[W("house","Rosso della Casa","Red",15,60,16,.2,.2),W("verm","Vermentino, Costa Chiara","White",20,75,18,.2,.2),W("spark","Metodo classico, Bollicine Alte","Sparkling",28,105,24,.15,.12),
-  W("sangio","Sangiovese riserva, Poggio Alto","Red",32,120,0,0,.2),W("nebb","Nebbiolo, Serra Fonda","Red",45,165,0,0,.15),W("lupi","Collina dei Lupi 2016","Red",60,220,0,0,.08),
-  W("amber","Amber wine, Qvevri one-off","Amber",30,150,0,0,.05,1),W("moscato","Moscato d'Oro","Dessert",22,70,14,.1,0)]};
+ pizza:[W("house","Rosso della Casa","Red",15,55,15,.15,.45),W("pinot","Pinot grigio, Ora di Vetro","White",14,52,14,.08,.2),W("pros","Prosecco, Fiore di Campo","Sparkling",16,58,15,.07,.15),W("monte","Montepulciano, Piega del Sasso","Red",22,72,0,0,.2)],
+ fine:[W("house","Rosso della Casa","Red",15,60,16,.2,.2),W("verm","Vermentino, Sarta del Vento","White",20,75,18,.2,.2),W("spark","Metodo classico, Bollicine Alte","Sparkling",28,105,24,.15,.12),
+  W("sangio","Sangiovese riserva, Poggio del Rigo","Red",32,120,0,0,.2),W("nebb","Nebbiolo, Filo di Bruma","Red",45,165,0,0,.15),W("lupi","Collina dei Lupi 2016","Red",60,220,0,0,.08),
+  W("amber","Amber wine, Tvalmori","Amber",30,150,0,0,.05,1),W("moscato","Moscato d'Oro","Dessert",22,70,14,.1,0)]};
 const GLASSES=5;   /* glasses poured from a bottle, plus a little waste allowed for */
 
 /* ---------- guest types: habits and spend (made-up game multipliers) ---------- */
@@ -68,7 +68,7 @@ const ROLES={
  fine:[{id:"waiter",n:"Section waiters",one:"section waiter",rate:7,pay:36,load:"all"},{id:"bar",n:"Bartenders",one:"bartender",rate:22,pay:36,load:"drinks"},{id:"line",n:"Hot line cooks",one:"line cook",rate:9,pay:40,load:"line"},
   {id:"larder",n:"Larder and pastry",one:"larder cook",rate:19,pay:36,load:"larder"},{id:"dish",n:"Dishwashers",one:"dishwasher",rate:30,pay:30,load:"all"}]};
 const ROSTER0={pizza:{busy:{waiter:6,bar:2,pizza:2,line:3,dish:2},quiet:{waiter:4,bar:1,pizza:1,line:2,dish:1}},fine:{busy:{waiter:5,bar:2,line:3,larder:1,dish:1},quiet:{waiter:3,bar:1,line:2,larder:1,dish:1}}};
-const NAMES=["Gio","Mia","Sam","Luca","Ava","Noah","Chloe","Marco","Isla","Tom","Zara","Ben","Lily","Raf","Ana","Jack","Ella","Leo","Nina","Kai","Rosa","Finn","Lucia","Ollie","Bea","Dom","Sofia","Theo","Priya","Matteo","Jess","Arlo","Gemma","Nico","Hana","Ruby"];
+const NAMES=["Gio","Mia","Sid","Luca","Ava","Noah","Chloe","Marco","Isla","Tom","Zara","Ben","Lily","Raf","Ana","Jack","Ella","Leo","Nina","Kai","Rosa","Finn","Lucia","Ollie","Bea","Dom","Sofia","Theo","Priya","Matteo","Jess","Arlo","Gemma","Nico","Hana","Iris"];
 
 /* ---------- decor and ambience ---------- */
 const DECOR=[["light","Lighting","Pendants, candles and dimmers"],["furn","Furniture","Chairs, banquettes and linen"],["art","Art and walls","Prints, mirrors and plaster"],["music","Music","Speakers and a better playlist"],["plants","Plants","Olive trees, herbs and hanging vines"]];

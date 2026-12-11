@@ -25,11 +25,25 @@ const TABS=[["cams","Cameras",'<rect x="3" y="7" width="13" height="10" rx="2"/>
  ["menu","Menu",'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 1-3 4-3 8h3"/>'],["staff","Staff",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.4 5.5 5.8"/>'],
  ["decor","Decor",'<path d="M12 3c-3 3-6 5-6 9a6 6 0 0 0 12 0c0-4-3-6-6-9z"/><path d="M12 21v-7"/>'],["more","More",'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
 function topbar(){const r=rid(),R=st.r[r],s=SAM.status(st,r),tonight=R.cur?R.cur.rev:0,last=R.hist[0];
- return`<header class="g-top"><div class="g-row"><div class="g-brand"><img src="icons/wordmark.png" alt="Mise" width="98" height="36"></div><div class="g-ven" role="tablist" aria-label="Venue">${RIDS.slice().reverse().map(x=>`<button role="tab" data-v="${x}" class="${x==r?"on":""}" aria-selected="${x==r}">${REST[x].name}</button>`).join("")}</div></div>
+ return`<header class="g-top"><div class="g-row"><div class="g-brand"><img src="icons/wordmark.png" alt="Mise" width="98" height="36"></div>${musicBtn()}<div class="g-ven" role="tablist" aria-label="Venue">${RIDS.slice().reverse().map(x=>`<button role="tab" data-v="${x}" class="${x==r?"on":""}" aria-selected="${x==r}">${REST[x].name}</button>`).join("")}</div></div>
  <div class="g-stats"><div><span>${R.cur?"Tonight":"Last night"}</span><b id="gTon">${m0(R.cur?tonight:last?last.rev:0)}</b></div><div><span>Net worth</span><b id="gNw">${kf(M.netWorth(st))}</b></div><div class="g-stat ${s.open?"on":""}"><i></i>${esc(s.open?"Open now":s.label.replace(/ · .*/,""))}</div></div></header>`}
 function tabbar(){return`<nav class="g-tabs" aria-label="Sections">${TABS.map(([k,l,p])=>`<a href="#sam-${k}" class="${k==tab?"on":""}" ${k==tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${l}</span></a>`).join("")}</nav>`}
 function shell(body){V().innerHTML=`<div class="g-page">${topbar()}<div class="g-body">${body}</div>${tabbar()}</div>`;
- V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)})}
+ V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)});bindMusic()}
+/* ---------- music: the mood follows how full the room is (js/music.js) ---------- */
+let busyMood="";
+function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc||(!mo.live&&!mo.replay))return"calm";
+ const fl=M.floor(st,r,mo.svc,mo.vt),n=fl.tabs.length||1,full=fl.tabs.filter(x=>x.p).length/n,sp=SAM.syd(mo.vt),c=REST[r],now=sp.h*60+sp.m;
+ // a little give at each step so it doesn't flick between tracks
+ busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
+ if(busyMood)return busyMood;
+ if((now>=c.to*60-30||sp.h>=21)&&full<.5)return"close";             // late, with the room emptying
+ if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&M.CAMS[r][cam][0]=="cellar")return"close"; // the wine cellar on a quiet night
+ return sp.h<16?"lunch":"calm"}
+function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
+const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
+function musicBtn(){const o=MUSIC.on();return`<button class="g-mus ${o?"on":""}" id="gMus" aria-pressed="${o}" aria-label="Music ${o?"on":"off"}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE}${o?"":'<path d="M3 3l18 18"/>'}</svg></button>`}
+function bindMusic(){const b=V().querySelector("#gMus");if(b)b.onclick=()=>{MUSIC.toggle();b.outerHTML=musicBtn();bindMusic();toast(MUSIC.on()?"Music on.":"Music off.")}}
 function refreshTop(){const r=rid(),R=st.r[r],a=V().querySelector("#gTon"),b=V().querySelector("#gNw");if(a)a.textContent=m0(R.cur?R.cur.rev:R.hist[0]?R.hist[0].rev:0);if(b)b.textContent=kf(M.netWorth(st))}
 const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.createElement("div");el.className="g-toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2600)};
 /* a buy button that needs a second tap, instead of a browser confirm */
@@ -152,7 +166,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
   dyn.innerHTML=camDyn(r,camId(),fl,mo.vt,!!(mo.live||mo.replay),light);const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:light=="prep"?"PREP":"CLOSED"};
  frame();every(frame,mo.live?250:160);
- const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams()};
+ const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams();setMood()};
  v.querySelector("#camPrev").onclick=()=>go(cam-1);v.querySelector("#camNext").onclick=()=>go(cam+1);v.querySelectorAll(".g-dots button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
  v.querySelectorAll(".g-mmr").forEach(g=>{const f=()=>{const i=+g.dataset.cam;if(i>=0)go(i)};g.onclick=f;g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
  const cc=v.querySelector("#cctv");let x0=null;cc.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});cc.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cam+(dx<0?1:-1))});
@@ -163,8 +177,11 @@ const hasBank=()=>typeof BANK!="undefined";
 // what the camera's microphone picks up right now: a line from one occupied table every eight seconds (real time, so replays stay readable)
 function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const slot=Math.floor(Date.now()/8000),fresh=Date.now()%8000<6500;if(!fresh)return null;
  if(camId=="kitchen"||camId=="oven"){const L=BANK.shouts;return{id:null,text:"“"+L[SAM.h32("sh"+slot)%L.length]+"”"}}
+ const G=r=="fine"&&BANK.margine,sell=()=>({id:null,text:`Sommelier: “${G.upsell[SAM.h32("up"+slot)%G.upsell.length]}”`});
+ if(G&&(camId=="cellar"||(camId=="bar"&&SAM.h32("ub"+slot)%2)))return sell();
  const tabs=fl.tabs.filter(x=>x.room==camId&&x.p&&x.stage!="empty"&&x.stage!="reset");if(!tabs.length)return null;
- const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,L=BANK.overheard[type]||BANK.overheard.regular;
+ const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,L=BANK.overheard[type]||BANK.overheard.regular,reg=regularAt(r,tb);
+ if(reg)return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${reg.name.replace(/ \(.*\)$/,"")}: “${reg.chat[SAM.h32("rc"+slot+tb.id)%reg.chat.length]}”`};
  return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
 const kbOf=()=>st.m.kb||(st.m.kb={cp:{},won:0,lost:0});
 function complaintOf(r,mo){if(!hasBank()||!mo.svc)return null;const key=SAM.syd(mo.svc.start).ymd+r,L=BANK.complaints,tabs=M.layout(r,st);
@@ -176,12 +193,26 @@ function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;cons
  box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];M.touch(st);save();
   box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(x.c.options[i].do)}</b><br>${esc(x.c.options[i].then)}</p>`})}
 // reviews for this venue: three a day, skipping any that name the other restaurant
-function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pronto|pizza/i:/Il Margine/i,L=BANK.reviews.filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
+// one table in four holds a character from diners-2.md, matched to how the table spends; never at a function, never pizza at Il Margine
+const BAND={frugal:"low",family:"low",big:"high",date:"medium",follow:"medium",regular:"medium"};
+function characterAt(r,x){const p=x.p,band=p&&BANK.characters&&BAND[p.type];if(!band)return null;const h=SAM.h32("ch"+p.s+x.id);if(h%4)return null;
+ const L=BANK.characters.filter(c=>c.spend==band&&!(r=="fine"&&c.pizza));return L.length?L[(h>>2)%L.length]:null}
+// at Il Margine every regulars' table is one of Grok's six regulars, who keep to their own nights
+function regularAt(r,x){const p=x.p,G=r=="fine"&&p&&p.type=="regular"&&hasBank()&&BANK.margine;if(!G)return null;return G.regulars[SAM.h32("rg"+SAM.syd(p.s).ymd+x.id)%G.regulars.length]}
+// three wine-list notes a day at Il Margine, from Grok's list for its cellar
+function cellarCard(){const G=rid()=="fine"&&hasBank()&&BANK.margine;if(!G)return"";const day=SAM.syd(Date.now()).ymd,L=G.cellar,out=[];
+ for(let i=0;out.length<3&&i<30;i++){const w=L[SAM.h32("wl"+day+i)%L.length];if(!out.includes(w))out.push(w)}
+ return`<section class="w-card g-rev g-cel"><h4>On the wine list tonight</h4>${out.map(w=>`<blockquote><p><b>${esc(w.name)}</b> · ${esc(w.grape)}, ${esc(w.from)}. ${esc(w.note)}</p><cite>${w.glass?"By the glass":"Bottle only"}${w.cellar?" · from the cellar":""}</cite></blockquote>`).join("")}<p class="small mute">A new three each day.</p></section>`}
+function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pronto|pizza/i:/Il Margine/i,
+ L=BANK.reviews.concat((BANK.characters||[]).filter(c=>!(r=="fine"&&c.pizza)).map(c=>({stars:c.stars,text:c.review,by:c.name}))).filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
  for(let i=0;out.length<3&&i<40;i++){const x=L[SAM.h32("rv"+day+r+i)%L.length];if(!out.includes(x))out.push(x)}
- return`<section class="w-card g-rev"><h4>What diners are saying</h4>${out.map(x=>`<blockquote><span class="w-stars" aria-label="${x.stars} out of 5 stars">${"★".repeat(x.stars)}<i>${"★".repeat(5-x.stars)}</i></span><p>${esc(x.text)}</p></blockquote>`).join("")}<p class="small mute">New reviews each day.</p></section>`}
+ return`<section class="w-card g-rev"><h4>What diners are saying</h4>${out.map(x=>`<blockquote><span class="w-stars" aria-label="${x.stars} out of 5 stars">${"★".repeat(x.stars)}<i>${"★".repeat(5-x.stars)}</i></span><p>${esc(x.text)}</p>${x.by?`<cite>${esc(x.by)}</cite>`:""}</blockquote>`).join("")}<p class="small mute">New reviews each day.</p></section>`}
+// Il Margine's room photos, one a day; Trattoria Pronto has none yet
+function roomPhoto(r){if(r!="fine")return"";const P=["dining","bar","wine-wall"],f=P[SAM.h32("ph"+SAM.syd(Date.now()).ymd)%P.length];
+ return`<img class="g-photo" src="${ART2}il-margine-${f}.jpg" alt="Il Margine's ${f=="wine-wall"?"wine wall":f=="bar"?"bar":"dining room"} at night" width="960" height="540" loading="lazy" decoding="async">`}
 function nightCard(r,mo){const R=st.r[r],svc=mo.svc,c=REST[r];if(!svc){const n=SAM.nextOpen(st,r);return`<section class="w-card g-night"><h4>${esc(mo.s.label)}</h4><p class="small">${n?`Blake opens ${c.name} at ${SAM.clock(n.sp)} ${n.sp.ymd===SAM.syd(Date.now()).ymd?"today":SAM.DAYN[n.sp.dow]}.`:""} Prep starts about two hours before. Every figure in Mise is a made-up game number.</p></section>`}
  const best=topDish(r,svc.dish),nm=best?dishName(r,best[0]):null;
- return`<section class="w-card g-night"><div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
+ return`<section class="w-card g-night">${roomPhoto(r)}<div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
  <div class="w-mini three"><div><span>Guests</span><b>${n0(svc.covers)}</b></div><div><span>Walked out</span><b>${n0(svc.lost)}</b></div><div><span>Spend a head</span><b>${m0(svc.covers?svc.rev/svc.covers:0)}</b></div><div><span>Takings</span><b>${m0(svc.rev)}</b></div><div><span>Food and drink cost</span><b>${m0(svc.food)}</b></div><div><span>Best seller</span><b class="g-small">${nm?esc(nm):"–"}</b></div></div></section>`}
 function topDish(r,dish){const food=new Set(M.MENU[r].filter(d=>d.course!="drink").map(d=>d.id));return Object.entries(dish||{}).filter(([k])=>food.has(k)).sort((a,b)=>b[1]-a[1])[0]}
 function dishName(r,id){if(id.startsWith("w:")||id.startsWith("g:")){const w=M.WINE[r].find(x=>x.id===id.slice(2));return w?w.name+(id[0]=="g"?" (glass)":" (bottle)"):id}const d=M.MENU[r].find(x=>x.id===id);return d?d.name:id}
@@ -217,19 +248,28 @@ function floorTab(){const r=rid(),mo=moment(r);
 function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Tap a table to see who's there, how long they've been seated and their running bill.</p></section>`;const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
  if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
  const T=M.TYPES[p.type],cs={drink:"Drinks",wine:"Wine",ent:"Entrées",main:"Mains",side:"Sides",des:"Dessert",bill:"Extras"};
- return`<section class="w-card g-tcard"><div class="w-sech"><h4>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"}</h4><span class="g-stg" style="background:${STC[x.stage]}">${stg}</span></div>
- <p class="small">${esc(T.n)} · seated ${SAM.clock(SAM.syd(p.s))} · ${x.mins} min</p>
- <ul class="g-bill">${x.lines.map(l=>`<li><span>${l.q>1?l.q+" × ":""}${esc(l.name)}</span><b>${m2(l.price*l.q)}</b></li>`).join("")||"<li><span>Menus just handed over</span><b></b></li>"}</ul>
+ return`<section class="w-card g-tcard"><div class="w-sech"><h4>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"}</h4><span class="g-stg" style="background:${STC[x.stage]}">${STAGE_ART[x.stage]?artImg("status-"+STAGE_ART[x.stage]+".webp","g-sico",18,18):""}${stg}</span></div>
+ <p class="small">${esc(T.n)} · seated ${SAM.clock(SAM.syd(p.s))} · ${x.mins} min</p>${((ch,rg)=>rg?`<p class="g-char">${FACE[rg.name]?artImg(ARTN+"diner-"+FACE[rg.name]+".webp","g-face",56,56):""}<b>${esc(rg.name)}, a regular.</b> ${esc(rg.bio)} <span class="mute">Usually orders: ${esc(rg.orders)}</span></p>`:ch?`<p class="g-char"><b>${esc(ch.name)}.</b> ${esc(ch.description)} <span class="mute">Orders: ${esc(ch.orders)}</span></p>`:"")(hasBank()?characterAt(r,x):null,regularAt(r,x))}
+ <ul class="g-bill">${(x.lines||[]).map(l=>`<li><span>${l.q>1?l.q+" × ":""}${esc(l.name)}</span><b>${m2(l.price*l.q)}</b></li>`).join("")||"<li><span>Menus just handed over</span><b></b></li>"}</ul>
  <div class="g-billt"><span>Running bill</span><b>${m2(x.so||0)}</b></div>
  <button class="w-btn full" id="fWatch">Watch on camera</button></section>`}
 
 /* ---------- the Menu tab: menu and wine pricing with game-calculated food cost ---------- */
+/* ChatGPT's art batch 2 (art/batch-2/web): dish photos, wine labels, table stage icons and Il Margine room photos */
+const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",diav:"salami-pizza",prawn:"seafood-linguine",fish:"market-fish",steak:"steak",tira:"tiramisu",
+  agno:"#agnolotti",carpac:"#beef-carpaccio",tart:"#chocolate-tart",risotto:"#mushroom-risotto",osso:"#osso-buco",duck:"#roast-duck",scallop:"#scallop-crudo",tagl:"#truffle-tagliolini"},
+ WINE_ART={pinot:"ora-di-vetro",monte:"piega-del-sasso",verm:"sarta-del-vento",sangio:"poggio-del-rigo",nebb:"filo-di-bruma",amber:"tvalmori"},
+ STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
+// "#name" is from the next batch (art/batch-next/web), Il Margine's plates; the portraits there are matched to Grok's regulars by look
+const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="#"?ARTN+"dish-"+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
+ FACE={"Marco Pell":"aldo","Julian Voss (no relation)":"ivo","Nia Sol":"mara","Sera Quinn":"nella","Tomas Reed":"remy","Elira Voss":"rina"};
+const artImg=(f,cls,w,h)=>`<img class="${cls}" src="${f.includes("/")?f:ART2+f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.view(st,r,ev);
  const row=d=>{const it=v0.items.find(x=>x.id===d.id),sh=it.cost/it.p,tag=M.costTag(sh,d.cat);
-  return`<li class="g-dish" data-id="${d.id}"><div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
+  return`<li class="g-dish" data-id="${d.id}">${DISH_ART[d.id]?artImg(dishSrc(DISH_ART[d.id]),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
   ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
   ${pstep("p:"+d.id,it.p,1)}</li>`};
- const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}"><div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
+ const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
   <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} menu</h2><div class="w-card g-fc" id="mFc"></div>
  ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
@@ -244,6 +284,12 @@ function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.v
 const pstep=(k,val,step)=>`<div class="g-ps" data-k="${k}" data-s="${step}"><button data-d="-1" aria-label="Lower price">−</button><output data-v="${val}">${m0(val)}</output><button data-d="1" aria-label="Raise price">+</button></div>`;
 
 /* ---------- the Staff tab: roster by role, capacity, morale, training ---------- */
+/* ChatGPT's staff portraits (art/staff): each person keeps one face, picked by their place in their role */
+const STAFF_ART="art/staff/web/",STAFF_FACES={waiter:["waiter-1","waiter-2","waiter-3","waiter-4","supervisor"],bar:["bartender-1","bartender-2"],
+ pizza:["pizza-chef-1","pizza-chef-2"],line:["sous-chef","head-chef"],larder:["larder-chef"],dish:["dishwasher","kitchen-hand"]};
+function staffFace(team,p){const fs=STAFF_FACES[p.role];if(!fs)return"";const i=team.filter(q=>q.role===p.role).indexOf(p);
+ return`<img class="g-sface" src="${STAFF_ART}${fs[(i<0?0:i)%fs.length]}.webp" alt="" loading="lazy">`}
+const moodIcon=m=>`<img class="g-mood" src="${STAFF_ART}mood-${m>=80?"proud":m>=60?"happy":m>=45?"tired":m>=30?"stressed":"fed-up"}.webp" alt="">`;
 function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),cs=f.m.caps,c=REST[r];
  let peak=0;for(let x=c.from;x<c.to-1e-9;x+=.25){const{d}=SAM.demandQ(r,{x,P:c.price.def,dow,rep:st.r[r].rep,ev:"none"});peak=Math.max(peak,d*4*f.m.dm)}
  const team=st.m.team[r],dots=n=>`<span class="g-dots5" aria-label="${n} out of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
@@ -255,9 +301,9 @@ function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),c
   <div class="w-stepc g-rs" data-role="${R.id}" data-max="${max}"><button data-d="-1" aria-label="Fewer ${R.n}">−</button><output>${x.count}</output><button data-d="1" aria-label="More ${R.n}">+</button></div></div>`}).join("")}
  ${(()=>{const s=cs.find(y=>y.id=="seats");return`<div class="g-role${f.m.bott=="seats"?" bn":""}"><div class="g-rl"><b>Seats${f.m.bott=="seats"?' <span class="g-bn">Bottleneck</span>':""}</b><span>${s.count} seats turn over about ${n0(s.cap)} guests an hour</span><div class="g-bar"><i style="width:${Math.min(100,s.cap/Math.max(1,peak)*100)}%"></i></div></div></div>`})()}
  <p class="small">${night=="busy"?"Friday":"Wednesday"} forecast: ${n0(f.covers)} guests, ${n0(f.lost)} turned away, casual wages ${m0(f.wages)} (${Math.round(f.wages/Math.max(1,f.rev)*100)}% of takings). Each casual is paid ${7.5} hours a shift, prep and close included.</p></section>
- <section class="w-card"><div class="w-sech"><h4>Morale</h4><b>${st.m.morale[r]}/100</b></div><div class="g-bar big"><i style="width:${st.m.morale[r]}%"></i></div><p class="small">Low morale slows everyone down. A staff meal lifts it for a few days.</p><button class="w-btn full" id="sMeal">Shout a staff meal · $320</button></section>
+ <section class="w-card"><div class="w-sech"><h4>Morale</h4><b>${moodIcon(st.m.morale[r])}${st.m.morale[r]}/100</b></div><div class="g-bar big"><i style="width:${st.m.morale[r]}%"></i></div><p class="small">Low morale slows everyone down. A staff meal lifts it for a few days.</p><button class="w-btn full" id="sMeal">Shout a staff meal · $320</button></section>
  <section class="w-card"><h4>The team</h4><p class="small mute">The fastest people are rostered first. Upselling helps sell bottles and desserts.</p>
- ${M.ROLES[r].map(R=>`<h5 class="g-h5">${R.n}</h5><ul class="g-team">${team.filter(p=>p.role===R.id).map(p=>`<li><b>${esc(p.name)}</b><span>Speed ${dots(p.speed)}</span>${R.id=="waiter"||R.id=="bar"?`<span>Upsell ${dots(p.upsell)}</span>`:""}
+ ${M.ROLES[r].map(R=>`<h5 class="g-h5">${R.n}</h5><ul class="g-team">${team.filter(p=>p.role===R.id).map(p=>`<li>${staffFace(team,p)}<b>${esc(p.name)}</b><span>Speed ${dots(p.speed)}</span>${R.id=="waiter"||R.id=="bar"?`<span>Upsell ${dots(p.upsell)}</span>`:""}
   <div class="g-tr">${p.speed<5?`<button class="g-mini" data-p="${p.id}" data-s="speed">Train speed $450</button>`:""}${(R.id=="waiter"||R.id=="bar")&&p.upsell<5?`<button class="g-mini" data-p="${p.id}" data-s="upsell">Train upselling $450</button>`:""}</div></li>`).join("")}</ul><button class="g-link" data-hire="${R.id}">Hire another ${R.one}</button>`).join("")}
  <p class="small mute">Pay rates here are made-up game numbers. For real rates, look up the current Restaurant Industry Award pay guide on the Fair Work Ombudsman's website.</p></section></div>`);
  const v=V();v.querySelectorAll(".g-night2 button").forEach(b=>b.onclick=()=>{night=b.dataset.n;staffTab()});
@@ -285,7 +331,7 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">More</h2>
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
  <div class="w-modes"><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a></div>
- ${reviewsCard()}
+ ${cellarCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
  <div class="w-row"><div><b>Class mode</b><span class="small mute g-blk">Switches off the fantasy unlocks so the numbers stay realistic.</span></div><button class="w-toggle ${cls?"on":""}" id="oCls" aria-pressed="${cls}" aria-label="Class mode"><i></i></button></div>
@@ -297,7 +343,7 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  twoTap(v.querySelector("#oReset"),"Tap again to wipe the save",()=>{U.reset();st=U.st;welcome={first:true};location.hash="#sam-cams"})}
 
 /* ---------- router ---------- */
-function show(t){stop();tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();every(()=>{U.sync();refreshTop()},15000)}
+function show(t){stop();tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
 function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|fine|pizza))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");
  let t=m[1]||st.m.home||"cams";if(t=="fine"||t=="pizza"){st.m.venue=t;save();t="cams"}show(t);return true}
