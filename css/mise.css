@@ -1,4 +1,4 @@
-/* Mise: the restaurant sim's own styles. Loaded after ../css/styles.css, which gives the shared tokens, fonts and page shell. */
+/* Mise: the restaurant sim's own look. Loaded after css/base.css, which gives the tokens, fonts and page shell. */
 /* ---------- a warmer trattoria look (terracotta, cream, basil, candlelight) ---------- */
 /* ---------- SIM HUB and SAM'S RESTAURANTS: a warmer trattoria look (terracotta, cream, basil, candlelight) ---------- */
 body.warm{--w-bg:#f3e3c7;--w-card:#fff8ea;--w-ink:#3a2316;--w-mute:#7b5c45;--w-line:#e2c9a2;--w-terra:#b4532d;--w-tom:#a8321f;--w-olive:#5f6d2c;--w-basil:#3d6b3a;--w-gold:#c9922f;--w-wood:#6e4226;--w-sh:0 12px 26px -16px rgba(90,45,15,.6);color:var(--w-ink)}

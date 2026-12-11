@@ -1,6 +1,8 @@
 /* Mise — Blake's restaurants: lessons (Learn), the Daily Special puzzle and the Read the Room arcade game.
    Routes: #sam-learn, #sam-learn-1 … #sam-learn-8, #sam-daily, #sam-room. Uses the engine (SAM) and screen helpers (SAMUI). */
 const SAMM=(()=>{
+/* titles of the Margin topics the lessons link to (Margin is the study app at woeman.github.io/margin) */
+const NOTES={e2:"Supply and demand",e3:"Elasticity",e4:"Markets, surplus and government",e5:"Firms and market power"};
 const U=SAMUI,REST=SAM.REST,V=()=>document.getElementById("view");
 const m0=x=>U.m0(x),n0=x=>U.n0(x),st=()=>U.st;
 const pronto=REST.pizza,marg=REST.fine;
@@ -104,7 +106,7 @@ function learnList(){const v=V(),s=st();v.innerHTML=`<div class="w-page">${U.hea
 function lesson(n){const l=LESSONS[n-1],v=V(),s=st(),Q=l.q,o=Q[1].map((x,i)=>[x,i]);shuf(o);
  v.innerHTML=`<div class="w-page">${U.head("#sam-learn","Lessons",l.t,`Lesson ${n} · ${l.tag}`)}<div class="pad">
  <div class="w-samrow">${U.samFace("think","samsm")}<div class="w-bubble">${l.intro}</div></div>
- <section class="w-card" id="lw"></section><section class="w-card w-take"><h4>What you just saw</h4><p>${l.take}</p>${l.topic&&typeof T!="undefined"&&T[l.topic]?`<a class="w-link" href="../#t-${l.topic}">Read the notes in Margin: ${T[l.topic].t}</a>`:""}</section>
+ <section class="w-card" id="lw"></section><section class="w-card w-take"><h4>What you just saw</h4><p>${l.take}</p>${l.topic&&NOTES[l.topic]?`<a class="w-link" href="https://woeman.github.io/margin/#t-${l.topic}">Read the notes in Margin: ${NOTES[l.topic]}</a>`:""}</section>
  <section class="w-card"><h4>Check yourself</h4><p class="w-q">${Q[0]}</p>${o.map(([x,i])=>`<button class="w-opt" data-i="${i}">${x}</button>`).join("")}<div id="lq"></div></section>
  ${n<LESSONS.length?`<a class="w-btn full" href="#sam-learn-${n+1}">Next lesson ${U.ic("go")}</a>`:`<a class="w-btn full" href="#sam">Back to Blake's</a>`}</div></div>`;
  l.build(v.querySelector("#lw"));

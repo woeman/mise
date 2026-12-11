@@ -1,5 +1,5 @@
 /* Mise — the Sim Hub and Blake's restaurants: screens, artwork and the live service view.
-   The engine is mise/js/engine.js. Lessons and game modes are in mise/js/modes.js. Routes: #play, #sam, #sam-fine, #sam-pizza, #sam-books-*. */
+   The engine is js/engine.js. Lessons and game modes are in js/modes.js. Routes: #play, #sam, #sam-fine, #sam-pizza, #sam-books-*. */
 const SAMUI=(()=>{
 const REST=SAM.REST,RIDS=SAM.RIDS;
 let st=null,raf=0,ivs=[],ctx={away:null,first:false};
@@ -106,7 +106,7 @@ function hub(){const v=V(),open=RIDS.filter(r=>SAM.status(st,r).open).length;
   ["mine","The mine","Diminishing returns as the pit gets deeper. Fixed v variable costs. World price shocks, dust and carbon: externalities."],
   ["prop","Property developer","Housing supply and demand, zoning as a limit on supply, rent control, and how interest rates bite."],
   ["oz","Australia map","A 3D map for macro: move the cash rate or spend on a stimulus and watch the states react."]];
- v.innerHTML=`<div class="w-page">${head("../","Margin","Sim Hub","Run a business. See the economics happen.")}
+ v.innerHTML=`<div class="w-page">${head("https://woeman.github.io/margin/","Margin","Sim Hub","Run a business. See the economics happen.")}
  <div class="pad">
  <a class="w-hero card-sam" href="#sam"><div class="w-heroart">${samFace("happy")}</div><div><span class="w-kicker">${open?`<i class="w-dot"></i>${open} open now`:"Trading on Sydney time"}</span><h2>Mise</h2><p>You and Frank own two Italian restaurants. Blake runs them. Watch a service, read the books, and learn what moves the numbers.</p><span class="w-btn">Open ${ic("go")}</span></div></a>
  <h3 class="w-h3">Coming next</h3><div class="w-soon">${soon.map(([k,t,d])=>`<div class="w-card soon"><div class="w-emb">${EMB[k]}</div><div><b>${t}</b><p>${d}</p></div></div>`).join("")}</div>
