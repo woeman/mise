@@ -7,6 +7,7 @@
    slammed "Panic at the Trattoria"    a packed room, nearly every table taken
    close   "Second Glass of Red"       late at Il Margine as the room empties, and its wine cellar camera on a quiet night
    late    "After the Last Plate"      late at Trattoria Pronto as the room empties
+   after   "The Last Chair"            after closing time, 11 pm to 6 am Sydney time, when no service is live
    office  "The First Course"          the books, lessons and the two quick games
    battle  "Table Four Is Waiting"     the Karen Battle
    Each file is 1 to 1.9 MB of AAC with a crossfade baked into its loop point, so it loops without a seam.
@@ -14,7 +15,7 @@
    On/off is kept in localStorage "mise-music" (apart from the game save). Moods change with a 3 second crossfade. */
 const MUSIC=(()=>{
 const TRACKS={prep:"music/prep-linens.m4a",calm:"music/table-four.m4a",fine:"music/linen-tablecloth.m4a",lunch:"music/midday.m4a",busy:"music/piazza-stroll.m4a",
- slammed:"music/panic.m4a",close:"music/second-glass.m4a",late:"music/last-plate.m4a",office:"music/first-course.m4a",battle:"music/battle-table-four.m4a"};
+ slammed:"music/panic.m4a",close:"music/second-glass.m4a",late:"music/last-plate.m4a",after:"music/last-chair.m4a",office:"music/first-course.m4a",battle:"music/battle-table-four.m4a"};
 const KEY="mise-music",FADE=3,LEVEL=.55;
 let ctx=null,master=null,want="calm",cur=null,unlocked=false;const bufs={},loading={},subs=new Set();
 const on=()=>{try{return localStorage.getItem(KEY)!=="off"}catch(e){return true}};

@@ -32,7 +32,9 @@ function shell(body){V().innerHTML=`<div class="g-page">${topbar()}<div class="g
  V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)});bindMusic()}
 /* ---------- music: the mood follows how full the room is (js/music.js) ---------- */
 let busyMood="";
-function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc||(!mo.live&&!mo.replay))return"prep";
+function roomMood(){const r=rid(),mo=moment(r),h=SAM.syd(Date.now()).h;
+ if(!mo.live&&(h>=23||h<6))return"after";                                              // after closing time, even while the cameras replay last night
+ if(!mo.svc||(!mo.live&&!mo.replay))return"prep";
  const fl=M.floor(st,r,mo.svc,mo.vt),n=fl.tabs.length||1,full=fl.tabs.filter(x=>x.p).length/n,sp=SAM.syd(mo.vt),c=REST[r],now=sp.h*60+sp.m;
  // a little give at each step so it doesn't flick between tracks
  busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
