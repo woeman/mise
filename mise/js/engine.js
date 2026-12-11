@@ -1,4 +1,4 @@
-/* Margin — Sam's restaurants: the engine (no screen). Two Italian restaurants trade on real Sydney time,
+/* Mise — Blake's restaurants: the engine (no screen). Two Italian restaurants trade on real Sydney time,
    a quarter hour at a time. While the player is away the engine catches up from the last saved moment,
    so watching and not watching give the same figures. Every service is posted to a double-entry journal.
    All prices, costs and demand settings here are made-up numbers for the game, not real statistics. */
@@ -19,7 +19,7 @@ const clock=sp=>{const h=sp.h%12||12;return`${h}:${String(sp.m).padStart(2,"0")}
 const hh=x=>{const h=Math.floor(x),m=Math.round((x-h)*60);return clock({h,m})};
 
 /* ---------- the two restaurants (game settings, made up for teaching) ---------- */
-/* nights: expected guests on a normal night at Sam's usual price. Both close on Monday, which is books day. */
+/* nights: expected guests on a normal night at Blake's usual price. Both close on Monday, which is books day. */
 const REST={
  fine:{id:"fine",name:"Il Margine",kind:"Fine dining",seats:60,blurb:"Sixty seats, candles and white tablecloths. A six-course tasting menu that guests book weeks ahead.",
   from:17,to:23,days:[2,3,4,5,6,0],nights:[50,0,50,50,50,100,100],prof:{17:.8,18:.6,19:1,20:.7,21:.8,22:.2},tips:{quiet:[120,180],busy:[300,500]},
@@ -46,7 +46,7 @@ const EV={
  rain:{t:"Rain all evening",d:"People stay closer to home. The trattoria does better and Il Margine does worse.",fine:.88,pizza:1.12,cost:1},
  footy:{t:"Big footy final tonight",d:"Crowds want pizza in front of the big screen, not a six-course menu.",fine:.85,pizza:1.25,cost:1},
  critic:{t:"A food critic is in town",d:"Word gets around. More people want a table at Il Margine.",fine:1.15,pizza:1,cost:1},
- tomato:{t:"Tomato prices jump",d:"A storm hit the growers. Every plate costs more to make. That's a supply shock to Sam's costs.",fine:1,pizza:1,cost:1.25},
+ tomato:{t:"Tomato prices jump",d:"A storm hit the growers. Every plate costs more to make. That's a supply shock to Blake's costs.",fine:1,pizza:1,cost:1.25},
  heat:{t:"Heatwave",d:"Too hot to go out. Fewer guests at both restaurants.",fine:.85,pizza:.85,cost:1},
  hols:{t:"School holidays",d:"Families are out early. The trattoria is busier.",fine:1,pizza:1.15,cost:1},
  fest:{t:"Street festival nearby",d:"Crowds on the street all evening. Both restaurants get more walk-ins.",fine:1.15,pizza:1.2,cost:1}};
@@ -100,7 +100,7 @@ function tickCalc(st,rid,t){const sp=syd(t);if(!isOpenAt(rid,sp))return null;con
 function closeService(st,rid,t){const R=st.r[rid],s=R.cur;if(!s)return;R.cur=null;const c=REST[rid],nm=`${DAYN[syd(s.start).dow]} dinner`;
  if(s.rev)post(st,{t,r:rid,desc:`${c.name}: takings, ${nm}, ${s.covers} guests (held to bank on Monday)`,lines:[[TILL[rid],s.rev,0],["Sales revenue",0,s.rev]]});
  const busy=busyNight(rid,syd(s.start).dow),tr=c.tips[busy?"busy":"quiet"],tip=s.covers?Math.round((tr[0]+(tr[1]-tr[0])*rng(h32("tip"+rid+s.start))())*Math.min(1.3,s.covers/(c.nights[syd(s.start).dow]||1))):0;s.tips=tip;
- if(tip)post(st,{t,r:rid,desc:`${c.name}: tips added to card bills, ${nm}. Held for staff: not Sam's revenue`,lines:[[TILL[rid],tip,0],["Tips held for staff",0,tip]]});
+ if(tip)post(st,{t,r:rid,desc:`${c.name}: tips added to card bills, ${nm}. Held for staff: not Blake's revenue`,lines:[[TILL[rid],tip,0],["Tips held for staff",0,tip]]});
  if(s.food)post(st,{t,r:rid,desc:`${c.name}: food used, ${nm}, on the supplier's account`,lines:[["Cost of food sold",s.food,0],["Accounts payable",0,s.food]]});
  post(st,{t,r:rid,desc:`${c.name}: casual wages, ${nm}, ${s.staff-2} casuals (paid on Monday)`,lines:[["Casual wages",s.wages,0],["Wages payable",0,s.wages]]});
  const d=dayRow(st,s.ymd)[rid];d.open++;d.covers+=s.covers;d.lost+=s.lost;d.rev=r2(d.rev+s.rev);d.food=r2(d.food+s.food);d.wages=r2(d.wages+s.wages);d.tips=(d.tips||0)+tip;
@@ -123,7 +123,7 @@ function monday(st,t,sp,first){
  const tp=-(st.bal["Tips held for staff"]||0);if(tp>0)post(st,{t,r:"",desc:"Pass last week's tips on to the staff",lines:[["Tips held for staff",tp,0],["Cash at bank",0,tp]]});
  st.wk={start:sp.ymd,ho:r2(SAM_PAY/WK),draw:r2(2*OWNER_DRAW/WK)};
  const sal=RIDS.map(rid=>[rid,weekFixed(rid).sal]),ho=r2(SAM_PAY/WK);
- post(st,{t,r:"",desc:"Salaries for the week: each head chef and manager, and Sam (operations manager for both)",lines:[...sal.map(([rid,v])=>["Salaries",v,0,rid]),["Salaries",ho,0,"ho"],["Cash at bank",0,r2(sal.reduce((a,x)=>a+x[1],0)+ho),""]]});
+ post(st,{t,r:"",desc:"Salaries for the week: each head chef and manager, and Blake (operations manager for both)",lines:[...sal.map(([rid,v])=>["Salaries",v,0,rid]),["Salaries",ho,0,"ho"],["Cash at bank",0,r2(sal.reduce((a,x)=>a+x[1],0)+ho),""]]});
  for(const rid of RIDS){const f=weekFixed(rid);st.wk[rid]=f;post(st,{t,r:rid,desc:`${REST[rid].name}: rent and lease for the week (paid whether busy or quiet)`,lines:[["Rent",f.rent,0],["Lease, insurance and utilities",f.lease,0],["Cash at bank",0,f.rent+f.lease]]})}
  const dr=r2(OWNER_DRAW/WK);post(st,{t,r:"",desc:"Owners' drawings for the week: you and Frank each take your share",lines:[["Drawings: You",dr,0],["Drawings: Frank",dr,0],["Cash at bank",0,2*dr]]})}
 
@@ -208,14 +208,14 @@ function sheetXml(rows,widths){const r=rows.map((row,ri)=>`<row r="${ri+1}">${ro
   if(typeof o.v=="number")return`<c r="${ref}"${s}><v>${o.v}</v></c>`;return`<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`}).join("")}</row>`).join("");
  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${rows.freeze||1}" topLeftCell="A${(rows.freeze||1)+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${r}</sheetData></worksheet>`}
 function workbookSheets(st){const B=x=>({v:x,s:1}),M=x=>({v:r2(x),s:2}),N=x=>({v:x,s:4});
- const readme=[[{v:"Sam's books",s:5}],[N("Made by the Margin study app. The restaurants are a game and every number is made up.")],[""],
+ const readme=[[{v:"Blake's books",s:5}],[N("Made by the Margin study app. The restaurants are a game and every number is made up.")],[""],
   [B("Sheet"),B("What it shows")],["Journal","Every transaction in date order. Each entry has a debit (Dr) side and a credit (Cr) side, and they always match."],
   ["Nightly sales","One row per restaurant per night. Gross profit and contribution are Excel formulas: click a cell to see it."],
-  ["Weekly summary","Each Monday Sam closes the week: each restaurant's profit, head office (Sam's salary), the consolidated profit, and what the owners drew."],
+  ["Weekly summary","Each Monday Blake closes the week: each restaurant's profit, head office (Blake's salary), the consolidated profit, and what the owners drew."],
   ["Trial balance","The balance of every account. Total debits must equal total credits. That is how accountants check the books add up."],[""],
   [B("Account"),B("What it means")],...ACC.map(([c,a,ty])=>[`${c} ${a}`,{"Asset":"Asset: something the business owns.","Liability":"Liability: something the business owes.","Equity":"Equity: the owners' stake.","Revenue":"Revenue: income from guests.","Expense":"Expense: a cost of running the business."}[ty]]),[""],
   [N("Debit and credit just mean left and right. Assets, expenses and drawings go up with a debit. Liabilities, capital and revenue go up with a credit.")],
-  [N("Tips are not revenue. Guests leave them for the staff, so Sam holds them as a liability and pays them out on Monday.")],
+  [N("Tips are not revenue. Guests leave them for the staff, so Blake holds them as a liability and pays them out on Monday.")],
   [N("Drawings are not wages. They are owners taking money out of the business, so they lower equity and never appear in the profit and loss.")]];readme.freeze=0;
  const J=[[B("Entry"),B("Date"),B("Time"),B("Account code"),B("Account"),B("Restaurant"),B("Debit"),B("Credit"),B("Narration")]];let tdr=0,tcr=0;
  for(const e of st.journal)e.lines.forEach(([a,dr,cr,r],i)=>{tdr+=dr;tcr+=cr;J.push([i?"":e.n,i?"":e.ymd,i?"":e.time,CODE[a],cr?"      "+a:a,RNAME(r),dr?M(dr):"",cr?M(cr):"",i?"":N(e.desc)])});
@@ -231,7 +231,7 @@ function workbookSheets(st){const B=x=>({v:x,s:1}),M=x=>({v:r2(x),s:2}),N=x=>({v
   const cw=row("Casual wages",f.wages,p.wages,0),sl=row("Salaries",f.sal,p.sal,w.ho),rt=row("Rent",f.rent,p.rent,0),ls=row("Lease, insurance and utilities",f.lease,p.lease,0),np=W.length+1;
   W.push(["","Net profit",...["C","D","E","F"].map(c=>({f:`${c}${gp}-${c}${cw}-${c}${sl}-${c}${rt}-${c}${ls}`,s:3}))]);
   W.push(["","Owners' drawings (you and Frank)","","","",M(w.draw)],["","Kept in the business",,"","",{f:`F${np}-F${np+1}`,s:3}],["","Guests served",{v:f.covers},{v:p.covers},"",{f:`C${np+3}+D${np+3}`}],[""])}
- if(W.length==1)W.push([N("The first weekly summary appears after Sam's first Monday.")]);
+ if(W.length==1)W.push([N("The first weekly summary appears after Blake's first Monday.")]);
  const T=tb(st),TB=[[B("Code"),B("Account"),B("Type"),B("Debit"),B("Credit")],...T.rows.map(x=>[x.code,x.a,x.ty,x.dr?M(x.dr):"",x.cr?M(x.cr):""])],tn=TB.length;
  TB.push([B("Totals"),"","",{f:`SUM(D2:D${tn})`,v:T.dr,s:3},{f:`SUM(E2:E${tn})`,v:T.cr,s:3}],[""],[B("Check (should be 0)"),"","",{f:`D${tn+1}-E${tn+1}`,v:r2(T.dr-T.cr),s:3}],[""],[N("Older journal entries drop off the Journal sheet after a few months, but they stay in these balances.")]);
  return[["Read me",readme,[40,100]],["Journal",J,[7,11,9,8,34,16,12,12,70]],["Nightly sales",P,[11,11,16,24,8,10,13,15,13,13,13,12,14]],["Weekly summary",W,[24,32,14,16,13,14]],["Trial balance",TB,[7,34,10,14,14]]]}
