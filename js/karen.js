@@ -39,9 +39,8 @@ function skill(d){const row=SKILL.find(([k])=>d.name.includes(k))||["","",""];re
 // a tree's later moves (Grok's second batch) open only once that skill is maxed: morale 90+, or Speed or Upsell at 5
 function known(w,morale){const B=BANK.battle,all=99,n={Charm:morale>=90?all:clamp(Math.round(morale/20),2,6),Knowledge:w.upsell>=5?all:w.upsell,Speed:w.speed>=5?all:w.speed,Comp:3,Manager:all};
  return B.trees.map(t=>({tree:t.tree,moves:t.moves.slice(0,n[t.tree]),locked:Math.max(0,t.moves.length-n[t.tree])}))}
-function face(mood){const brow=mood>.66?"M30 40l14 6M70 40l-14 6":mood>.33?"M30 42l14 3M70 42l-14 3":"M30 44q7-3 14 0M56 44q7-3 14 0";
- const mouth=mood>.66?"M38 74q12-10 24 0":mood>.33?"M38 72h24":"M38 70q12 9 24 0";
- return`<svg class="kb-face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="54" r="34" fill="#e9b892"/><path d="M18 46q2-30 32-30t32 30q-6-14-32-14t-32 14z" fill="#7a4a2a"/><path d="${brow}" stroke="#3a2316" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="38" cy="54" r="3.5" fill="#2a1a10"/><circle cx="62" cy="54" r="3.5" fill="#2a1a10"/><path d="${mouth}" stroke="#7a2a22" stroke-width="4" stroke-linecap="round" fill="none"/>${mood>.66?'<path d="M80 30l6-8M86 36l8-3" stroke="#c23a2a" stroke-width="3" stroke-linecap="round"/>':""}</svg>`}
+/* the diner's photo; their temper shows as a red ring that grows as they get angrier */
+function face(mood){return U.dinerFace(g&&g.d?g.d.name:"",`kb-face kb-t${mood>.66?3:mood>.33?2:1}`,g&&g.d?g.d.name:"")}
 const meter=(label,v,cls)=>`<div class="kb-meter ${cls}"><span>${label}</span><div><i style="width:${clamp(v,0,100)}%"></i></div><b>${Math.max(0,Math.round(v))}</b></div>`;
 
 function intro(){const s=st(),rid=s.m.venue,team=s.m.team[rid].filter(p=>p.role=="waiter"),morale=s.m.morale[rid],k=kb(s);
