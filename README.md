@@ -8,6 +8,12 @@ Mise started inside [Margin](https://woeman.github.io/margin/), the study app fo
 
 ## What's in it
 
+- **Cameras first**: the game opens on a CCTV view of the dining room, live during service and last night at speed when closed. Swipe between rooms, or tap the little map.
+- **A working floor plan**: every table coloured by its stage, with a timer. Tap one to see the party and its running bill, dish by dish.
+- **Menu and wine pricing** with food cost worked out from each dish's ingredients, colour-coded against a target.
+- **Staff** rostered by role, with speed, upselling, training and morale. The tightest role is the bottleneck.
+- **Decor and ambience**, plus a couple of silly late-game unlocks that switch off in class mode.
+- **Idle by default**: Blake runs everything, and a while-you-were-away card and three one-tap ideas greet you when you come back.
 - **Two restaurants** trading in 15-minute steps on Sydney time, open Tuesday to Sunday. They catch up while you're away.
 - **The books**: a double-entry journal, weekly summary, trial balance, a downloadable Excel file and a Xero import file. Monday is books day.
 - **Learn with Blake**: short lessons that each use the restaurants to show one economics idea.

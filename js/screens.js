@@ -122,7 +122,7 @@ function home(){const v=V(),now=Date.now(),sp=SAM.syd(now),ev=SAM.EV[SAM.dayEven
  const draw=st.bal["Drawings: You"]||0,lessons=Object.keys(st.lessons).length,dl=SAM.daily(now),ds=st.daily[dl.ymd];
  const card=rid=>{const c=REST[rid],R=st.r[rid],s=SAM.status(st,rid,now),h=R.hist[0];
   return`<a class="w-rest ${rid}" href="#sam-${rid}"><div class="w-rtop"><div><span class="w-kicker">${c.kind} · ${c.seats} seats</span><h3>${c.name}</h3></div>${stars(R.rep)}</div><span class="w-pill ${s.open?"on":""}">${s.open?'<i class="w-dot"></i>':""}${s.label}</span>${h?`<div class="w-mini"><div><span>Last service</span><b>${n0(h.covers)} guests</b></div><div><span>Takings</span><b>${m0(h.rev)}</b></div><div><span>Tips for staff</span><b>${m0(h.tips||0)}</b></div></div>`:""}<span class="w-go">${s.open?"Watch live":"Open"} ${ic("go")}</span></a>`};
- v.innerHTML=`<div class="w-page"><header class="w-head w-samhead pad"><a class="w-back" href="#play">${ic("back")}Sim Hub</a><div class="w-samrow">${samFace(sp.dow===1?"think":"happy")}<div class="w-bubble">${esc(say)}</div></div></header>
+ v.innerHTML=`<div class="w-page"><header class="w-head w-samhead pad"><a class="w-back" href="#sam-more">${ic("back")}Mise</a><div class="w-samrow">${samFace(sp.dow===1?"think":"happy")}<div class="w-bubble">${esc(say)}</div></div></header>
  <div class="pad">
  ${a&&a.services?`<div class="w-card w-away"><h4>While you were away</h4><div class="w-mini"><div><span>Services</span><b>${a.services}</b></div><div><span>Guests</span><b>${n0(a.covers)}</b></div><div><span>Takings</span><b>${m0(a.rev)}</b></div></div>${a.lost?`<p class="small">${n0(a.lost)} people walked out because there was no table or not enough staff.</p>`:""}</div>`:""}
  <div class="w-event"><span class="w-kicker">Tonight in Sydney</span><b>${sp.dow===1?"Monday: closed for books day":esc(ev.t)}</b><p>${sp.dow===1?"Blake banks both tills into the one account, pays the staff, the supplier and the owners, and writes the weekly summary.":esc(ev.d)}</p></div>
@@ -221,7 +221,7 @@ function bXero(el){const opts=[["week","Since last Monday"],["month","The last f
 
 /* ---------- router ---------- */
 function route(h){stop();sync();document.body.classList.add("warm");let m;
- if(h=="play")hub();else if(h=="sam")home();else if(h=="sam-fine"||h=="sam-pizza")rest(h.slice(4));
+ if(h=="play")hub();else if(h=="sam"||h=="sam-blake")home();else if(h=="sam-fine"||h=="sam-pizza")rest(h.slice(4));
  else if((m=h.match(/^sam-books(?:-(\w+))?$/)))books(BT.some(b=>b[0]==m[1])?m[1]:"journal");
  else if(!SAMM.route(h))home()}
-return{route,stop,sync,get st(){return st},save,flag,ic,samFace,head,slider,bindSl,stepper,bindStep,seg,bindSeg,bars,m0,m2,n0,stars,jEntry,download,EMB,every,setRaf:f=>{raf=f},plTable}})();
+return{route,stop,sync,get st(){return st},takeAway:()=>{const a={away:ctx.away,first:ctx.first};ctx.away=null;ctx.first=false;return a},reset:()=>{SAM.reset();st=null;sync()},save,flag,ic,samFace,head,slider,bindSl,stepper,bindStep,seg,bindSeg,bars,m0,m2,n0,stars,jEntry,download,EMB,every,setRaf:f=>{raf=f},plTable}})();
