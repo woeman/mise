@@ -25,6 +25,7 @@ Mise is a restaurant sim for Will, a lecturer who teaches first-year economics a
 | `js/modes.js` | Learn lessons, the Daily Special and Read the Room (`SAMM`). Lessons link to the matching Margin notes. |
 | `js/main.js` | Hash router. |
 | `tests/smoke.js` | Playwright smoke test. |
+| `lab/3d-room.html` | A standalone test of a tilt-shift 3D dining room seen through fixed security cameras (three.js from a CDN). It doesn't touch the game or its save. |
 
 Code names (`SAM`, `SAMUI`, `samFace`, the `sam-` routes) date from when the manager was called Sam. Only the player-facing text changed to Blake.
 
