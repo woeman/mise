@@ -9,7 +9,12 @@ const KAREN=(()=>{
 const U=SAMUI,M=MISE,V=()=>document.getElementById("view");
 const pick=a=>a[Math.floor(Math.random()*a.length)],R=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // which kinds of move land hard on which diner, and which bounce off
-const SKILL=[["Coupon Lawyer","Manager Knowledge","Comp"],["Allergy","Knowledge","Speed"],["Know the Owner","Manager","Charm"],["Steak","Speed Knowledge","Charm"],
+// Grok's second batch of diners comes first, so "Allergy Archaeologist" finds its own row before the older "Allergy"
+const SKILL=[["Reservation Phantom","Charm Manager","Knowledge"],["Sauce Separator","Speed","Charm"],["Percentage Prosecutor","Manager Knowledge","Charm"],
+ ["Menu Rewrite","Knowledge","Comp"],["Temperature Detective","Speed Knowledge","Charm"],["Allergy Archaeologist","Knowledge","Speed"],["Bill Algebraist","Manager","Speed"],
+ ["Ingredient Auditor","Knowledge","Comp"],["Substitution Supreme","Knowledge Speed","Comp"],["Review Rehearser","Charm Comp","Knowledge"],["Portion Police","Comp Charm","Manager"],
+ ["Noise Negotiator","Speed Charm","Knowledge"],
+ ["Coupon Lawyer","Manager Knowledge","Comp"],["Allergy","Knowledge","Speed"],["Know the Owner","Manager","Charm"],["Steak","Speed Knowledge","Charm"],
  ["Memoriser","Knowledge","Comp"],["Photo","Charm Speed","Manager"],["Split","Speed","Knowledge"],["Wine","Knowledge","Charm"],["Late","Speed Comp","Knowledge"],
  ["Kids","Charm Comp","Manager"],["Receipt","Comp Manager","Speed"],["Ambience","Charm","Speed"]];
 const BASE={Charm:12,Knowledge:15,Speed:14,Comp:21,Manager:18};
@@ -31,8 +36,9 @@ const st=()=>M.ensure(U.st);
 const kb=s=>s.m.kb||(s.m.kb={cp:{},won:0,lost:0});
 const short=n=>n.replace(/^The\s+/,"");
 function skill(d){const row=SKILL.find(([k])=>d.name.includes(k))||["","",""];return{weak:row[1].split(" ").filter(Boolean),resist:row[2].split(" ").filter(Boolean)}}
-function known(w,morale){const B=BANK.battle,n={Charm:clamp(Math.round(morale/20),2,6),Knowledge:w.upsell>=5?6:w.upsell,Speed:w.speed>=5?6:w.speed,Comp:3,Manager:6};
- return B.trees.map(t=>({tree:t.tree,moves:t.moves.slice(0,n[t.tree]),locked:t.moves.length-n[t.tree]}))}
+// a tree's later moves (Grok's second batch) open only once that skill is maxed: morale 90+, or Speed or Upsell at 5
+function known(w,morale){const B=BANK.battle,all=99,n={Charm:morale>=90?all:clamp(Math.round(morale/20),2,6),Knowledge:w.upsell>=5?all:w.upsell,Speed:w.speed>=5?all:w.speed,Comp:3,Manager:all};
+ return B.trees.map(t=>({tree:t.tree,moves:t.moves.slice(0,n[t.tree]),locked:Math.max(0,t.moves.length-n[t.tree])}))}
 function face(mood){const brow=mood>.66?"M30 40l14 6M70 40l-14 6":mood>.33?"M30 42l14 3M70 42l-14 3":"M30 44q7-3 14 0M56 44q7-3 14 0";
  const mouth=mood>.66?"M38 74q12-10 24 0":mood>.33?"M38 72h24":"M38 70q12 9 24 0";
  return`<svg class="kb-face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="54" r="34" fill="#e9b892"/><path d="M18 46q2-30 32-30t32 30q-6-14-32-14t-32 14z" fill="#7a4a2a"/><path d="${brow}" stroke="#3a2316" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="38" cy="54" r="3.5" fill="#2a1a10"/><circle cx="62" cy="54" r="3.5" fill="#2a1a10"/><path d="${mouth}" stroke="#7a2a22" stroke-width="4" stroke-linecap="round" fill="none"/>${mood>.66?'<path d="M80 30l6-8M86 36l8-3" stroke="#c23a2a" stroke-width="3" stroke-linecap="round"/>':""}</svg>`}
@@ -89,7 +95,7 @@ function dinerTurn(){const w=g.w,W=(BANK.battle.wild||[]).filter(x=>!g.stunts.ha
   g.calm-=hit;g.log.push(`${short(g.d.name)} pulls ${s.name}! "${s.says}"${stuntNote(s)}`);
   if(f.blake&&!g.blake){g.blake=true;g.log.push(`Blake steps over. "${BANK.battle.trees.find(t=>t.tree=="Manager").moves[0].says}"`)}}
  else{const dm=pick(g.d.moves),hit=R(14,20)+g.turn*.8;g.calm-=hit;g.last=null;
-  g.log.push(`${short(g.d.name)} uses ${dm.name}! "${dm.says}"`+(Math.random()<.35?` ${w.name}: "${pick(BANK.battle.staffBarks)}"`:""))}
+  g.log.push((dm.name?`${short(g.d.name)} uses ${dm.name}! "${dm.says}"`:`${short(g.d.name)}: "${dm.says}"`)+(Math.random()<.35?` ${w.name}: "${pick(BANK.battle.staffBarks)}"`:""))}
  if(g.calm<=0)return finish(false);
  if(!g.blake&&(g.calm<50||g.turn>=5)){g.blake=true;g.log.push(`Blake steps over. "${BANK.battle.trees.find(t=>t.tree=="Manager").moves[0].says}"`)}
  g.hand=deal();draw()}

@@ -20,7 +20,7 @@ Demands every sauce, garnish and side on its own plate.
 - "Why is the lemon touching the fish?"
 Defeat: "It tastes the same mixed. Who knew?"
 
-### The Tip Calculator from Hell
+### The Percentage Prosecutor
 Treats the bill like a maths exam and expects the staff to show working.
 - "Show me the exact percentage on each item."
 - "Did you round up or down? Prove it."
@@ -52,7 +52,7 @@ Digs up possible allergens from three courses ago and demands a full history.
 - "Prove the oil is from a dedicated bottle."
 Defeat: "Actually the kitchen notes check out. I'll have the fish."
 
-### The Split-Bill Mathematician
+### The Bill Algebraist
 Turns one receipt into a multi-variable equation for the whole table.
 - "Who had the extra olive oil? Factor that in."
 - "Split by percentage of conversation time."
