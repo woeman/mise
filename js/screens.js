@@ -221,6 +221,7 @@ function bXero(el){const opts=[["week","Since last Monday"],["month","The last f
 
 /* ---------- router ---------- */
 function route(h){stop();sync();document.body.classList.add("warm");let m;
+ try{MUSIC.start();MUSIC.mood(h=="sam-karen"?"battle":/^sam-(books|learn|daily|room)/.test(h)?"office":"prep")}catch(e){}
  if(h=="play")hub();else if(h=="sam"||h=="sam-blake")home();else if(h=="sam-fine"||h=="sam-pizza")rest(h.slice(4));
  else if((m=h.match(/^sam-books(?:-(\w+))?$/)))books(BT.some(b=>b[0]==m[1])?m[1]:"journal");
  else if(!SAMM.route(h)&&!KAREN.route(h))home()}

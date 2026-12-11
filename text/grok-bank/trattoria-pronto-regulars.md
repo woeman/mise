@@ -4,7 +4,7 @@ Content for the busy, loud pizza trattoria (90 seats, wood-fired oven, coastal A
 
 ## 1. Regular Diners
 
-### Jax Pell
+### Jax Moreno
 **Bio:** Runs the bait shop down the pier. Comes in after the boats are in, always smelling faintly of diesel and salt. Sits at the bar end of the long table and treats the waiters like deckhands.
 **Usually orders:** Diavola with extra chilli, a schooner of the house lager, no salad, ever.
 **Tips:** Cash, whatever is left after the beers. More if the pizza arrives before he finishes the first one.
@@ -26,7 +26,7 @@ Content for the busy, loud pizza trattoria (90 seats, wood-fired oven, coastal A
 - "Gelato if you have the pistachio left. If not, I will survive. I have survived worse check-ins."
 - "Same time tomorrow unless someone tries to park a boat in a tent site again."
 
-### Lila Voss
+### Lila Hart
 **Bio:** Teaches at the high school. Comes in with marking and a single glass of wine she makes last. Sits where she can see the door and pretends she is not people-watching.
 **Usually orders:** Funghi and truffle pizza, half a glass of the house red, a side of rocket she mostly ignores.
 **Tips:** Consistent, calculated, left with the receipt folded into a neat square.
@@ -48,7 +48,7 @@ Content for the busy, loud pizza trattoria (90 seats, wood-fired oven, coastal A
 - "You can take the tray. I left the good bits for the dog at the marina. Do not tell the health inspector."
 - "Back Thursday if the swell drops. If it does not, send a pizza to the boat. I will pay double for the delivery."
 
-### Sable Quinn
+### Sable Ng
 **Bio:** Runs the second-hand bookshop that also sells fishing tackle. Comes in alone, reads the specials board like it is a novel, always orders something that used to swim.
 **Usually orders:** Prawn and chilli pizza, a glass of the cheap white, extra lemon.
 **Tips:** Exact change plus a paperback she thinks the waiter might like. Sometimes the waiter does.
@@ -59,7 +59,7 @@ Content for the busy, loud pizza trattoria (90 seats, wood-fired oven, coastal A
 - "Clear when you like. I have reached the end of the chapter and the end of the crust."
 - "Same glass next time. If you have a book that is not about self-improvement I will trade."
 
-### Cal Voss (no relation)
+### Cal Brandt
 **Bio:** Night-shift security at the cannery. Eats early, talks little, notices everything. Always sits with his back to the wall and his eyes on the door.
 **Usually orders:** Diavola, no salad, a long black after, water on the side.
 **Tips:** Quietly generous. Leaves it under the saucer so no one sees the amount.
