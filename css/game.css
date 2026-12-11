@@ -13,6 +13,9 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .g-brand{flex:none;display:block;line-height:0;border-radius:8px;overflow:hidden;box-shadow:0 2px 0 rgba(60,15,25,.35)}
 .g-brand img{display:block;width:98px;height:36px}
 .g-row .g-ven{flex:1;min-width:0}
+.g-mus{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:rgba(40,12,4,.28);color:#ffe9cc}
+.g-mus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.g-mus:not(.on){opacity:.7}
 .g-ven{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(40,12,4,.28)}
 .g-ven button{flex:1;min-height:40px;border-radius:9px;font:700 13px/1.1 var(--cap);letter-spacing:.04em;color:#ffe9cc}
 .g-ven button.on{background:#fff6e6;color:#8a3a1e;box-shadow:0 2px 0 rgba(80,30,10,.35)}

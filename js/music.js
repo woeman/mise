@@ -1,0 +1,32 @@
+/* Mise — background music (MUSIC). Gemini's tracks in music/, one per mood of the room:
+   calm  "The View from Table Four"  quiet service, prep, and the room before opening
+   busy  "Piazza Stroll at Noon"     a full room
+   close (track 3, still to come)    winding down after the last tables; plays calm until its file is listed in TRACKS
+   Each file is about 1.6 MB of AAC with a crossfade baked into its loop point, so it loops without a seam.
+   Phones block sound until the player touches the page, so nothing loads or plays before the first tap or key.
+   On/off is kept in localStorage "mise-music" (apart from the game save). Moods change with a 3 second crossfade. */
+const MUSIC=(()=>{
+const TRACKS={calm:"music/table-four.m4a",busy:"music/piazza-stroll.m4a"};
+const KEY="mise-music",FADE=3,LEVEL=.55;
+let ctx=null,master=null,want="calm",cur=null,unlocked=false;const bufs={},loading={},subs=new Set();
+const on=()=>{try{return localStorage.getItem(KEY)!=="off"}catch(e){return true}};
+const file=m=>TRACKS[m]||TRACKS.calm;
+function load(f){if(bufs[f])return Promise.resolve(bufs[f]);if(loading[f])return loading[f];
+ return loading[f]=fetch(f).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>bufs[f]=b).catch(e=>{delete loading[f];throw e})}
+function play(){if(!ctx||!on())return;const f=file(want);if(cur&&cur.f===f)return;
+ load(f).then(b=>{if(file(want)!==f||!on()||(cur&&cur.f===f))return;const t=ctx.currentTime,g=ctx.createGain(),s=ctx.createBufferSource();
+  s.buffer=b;s.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+FADE);s.connect(g).connect(master);s.start(t);
+  if(cur){const o=cur;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+FADE);o.s.stop(t+FADE+.1)}
+  cur={f,s,g}}).catch(()=>{})}
+function silence(){if(!cur)return;const t=ctx.currentTime,o=cur;cur=null;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.6);o.s.stop(t+.7)}
+function unlock(){if(unlocked)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;unlocked=true;
+ ctx=new AC();master=ctx.createGain();master.gain.value=LEVEL;master.connect(ctx.destination);
+ ["pointerdown","keydown","touchend"].forEach(e=>removeEventListener(e,unlock,true));
+ if(ctx.state==="suspended")ctx.resume();play()}
+function start(){if(unlocked)return;["pointerdown","keydown","touchend"].forEach(e=>addEventListener(e,unlock,true))}
+// the room's mood, set by the game screens; calm, busy or close
+function mood(m){if(!(m in {calm:1,busy:1,close:1})||m===want)return;want=m;play()}
+function toggle(){const n=!on();try{localStorage.setItem(KEY,n?"on":"off")}catch(e){}if(n){unlock();if(ctx&&ctx.state==="suspended")ctx.resume();play()}else if(ctx)silence();subs.forEach(f=>f(n));return n}
+function onChange(f){subs.add(f);return()=>subs.delete(f)}
+document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(on())ctx.resume()});
+return{start,mood,toggle,on,onChange,TRACKS}})();

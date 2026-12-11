@@ -25,6 +25,7 @@ Mise is a restaurant sim for Will, a lecturer who teaches first-year economics a
 | `js/modes.js` | Learn lessons, the Daily Special and Read the Room (`SAMM`). Lessons link to the matching Margin notes. |
 | `js/bank.js` | The writing bank (`BANK`): overheard lines by guest type, small complaints with three responses each, reviews, kitchen shouts and the Karen Battle text. Generated from `text/grok-bank/diners.md` and `karen-battle.md` by `npm run bank` (`scripts/build-bank.mjs`); edit the markdown, not this file. |
 | `js/karen.js` | Karen Battle (`KAREN`, `#sam-karen`): an opt-in turn-based stand-off with an angry diner. A waiter's speed and upselling training and the venue's morale decide which moves they know; Blake brings Manager moves. Keeps a win/loss count in `st.m.kb`, never touches the books. |
+| `js/music.js` | Background music (`MUSIC`): Gemini's tracks in `music/`, one per mood (calm, busy, close). Loads and plays only after the first tap or key, crossfades when `game.js` changes the mood from how full the room is, and keeps on/off in localStorage `mise-music`, apart from the save. A track for "close" falls back to calm until its file is added to `TRACKS`. |
 | `js/main.js` | Hash router. |
 | `tests/smoke.js` | Playwright smoke test. |
 | `lab/3d-room.html` | A standalone test of a tilt-shift 3D dining room seen through fixed security cameras (three.js from a CDN). It doesn't touch the game or its save. |
