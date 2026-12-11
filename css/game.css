@@ -101,7 +101,7 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .g-fc .w-mini{margin-top:8px}
 .g-menu{list-style:none;padding:0;margin:6px 0 0}
 .g-dish{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--w-line)}
-.g-dl{min-width:0;flex:1}
+.g-dl{min-width:0;flex:1}.g-dimg{flex:none;width:56px;height:56px;margin-top:-2px;border-radius:50%}.g-wimg{flex:none;width:36px;height:72px;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.18)}.g-sico{width:18px;height:18px;margin:-3px 5px -4px -5px;vertical-align:middle}.g-photo{display:block;width:calc(100% + 32px);max-width:none;height:auto;aspect-ratio:16/9;object-fit:cover;margin:-16px -16px 12px;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .g-dl b{display:block;font-weight:600;line-height:1.25}
 .g-dl>span{display:block;font-size:14px;color:var(--w-mute);line-height:1.4;margin-top:2px}
 .g-dl details{font-size:14px;margin-top:2px}

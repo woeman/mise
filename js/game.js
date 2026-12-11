@@ -184,9 +184,12 @@ function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pro
  L=BANK.reviews.concat((BANK.characters||[]).filter(c=>!(r=="fine"&&c.pizza)).map(c=>({stars:c.stars,text:c.review,by:c.name}))).filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
  for(let i=0;out.length<3&&i<40;i++){const x=L[SAM.h32("rv"+day+r+i)%L.length];if(!out.includes(x))out.push(x)}
  return`<section class="w-card g-rev"><h4>What diners are saying</h4>${out.map(x=>`<blockquote><span class="w-stars" aria-label="${x.stars} out of 5 stars">${"★".repeat(x.stars)}<i>${"★".repeat(5-x.stars)}</i></span><p>${esc(x.text)}</p>${x.by?`<cite>${esc(x.by)}</cite>`:""}</blockquote>`).join("")}<p class="small mute">New reviews each day.</p></section>`}
+// Il Margine's room photos, one a day; Trattoria Pronto has none yet
+function roomPhoto(r){if(r!="fine")return"";const P=["dining","bar","wine-wall"],f=P[SAM.h32("ph"+SAM.syd(Date.now()).ymd)%P.length];
+ return`<img class="g-photo" src="${ART2}il-margine-${f}.jpg" alt="Il Margine's ${f=="wine-wall"?"wine wall":f=="bar"?"bar":"dining room"} at night" width="960" height="540" loading="lazy" decoding="async">`}
 function nightCard(r,mo){const R=st.r[r],svc=mo.svc,c=REST[r];if(!svc){const n=SAM.nextOpen(st,r);return`<section class="w-card g-night"><h4>${esc(mo.s.label)}</h4><p class="small">${n?`Blake opens ${c.name} at ${SAM.clock(n.sp)} ${n.sp.ymd===SAM.syd(Date.now()).ymd?"today":SAM.DAYN[n.sp.dow]}.`:""} Prep starts about two hours before. Every figure in Mise is a made-up game number.</p></section>`}
  const best=topDish(r,svc.dish),nm=best?dishName(r,best[0]):null;
- return`<section class="w-card g-night"><div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
+ return`<section class="w-card g-night">${roomPhoto(r)}<div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
  <div class="w-mini three"><div><span>Guests</span><b>${n0(svc.covers)}</b></div><div><span>Walked out</span><b>${n0(svc.lost)}</b></div><div><span>Spend a head</span><b>${m0(svc.covers?svc.rev/svc.covers:0)}</b></div><div><span>Takings</span><b>${m0(svc.rev)}</b></div><div><span>Food and drink cost</span><b>${m0(svc.food)}</b></div><div><span>Best seller</span><b class="g-small">${nm?esc(nm):"–"}</b></div></div></section>`}
 function topDish(r,dish){const food=new Set(M.MENU[r].filter(d=>d.course!="drink").map(d=>d.id));return Object.entries(dish||{}).filter(([k])=>food.has(k)).sort((a,b)=>b[1]-a[1])[0]}
 function dishName(r,id){if(id.startsWith("w:")||id.startsWith("g:")){const w=M.WINE[r].find(x=>x.id===id.slice(2));return w?w.name+(id[0]=="g"?" (glass)":" (bottle)"):id}const d=M.MENU[r].find(x=>x.id===id);return d?d.name:id}
@@ -222,19 +225,24 @@ function floorTab(){const r=rid(),mo=moment(r);
 function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Tap a table to see who's there, how long they've been seated and their running bill.</p></section>`;const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
  if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
  const T=M.TYPES[p.type],cs={drink:"Drinks",wine:"Wine",ent:"Entrées",main:"Mains",side:"Sides",des:"Dessert",bill:"Extras"};
- return`<section class="w-card g-tcard"><div class="w-sech"><h4>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"}</h4><span class="g-stg" style="background:${STC[x.stage]}">${stg}</span></div>
+ return`<section class="w-card g-tcard"><div class="w-sech"><h4>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"}</h4><span class="g-stg" style="background:${STC[x.stage]}">${STAGE_ART[x.stage]?artImg("status-"+STAGE_ART[x.stage]+".webp","g-sico",18,18):""}${stg}</span></div>
  <p class="small">${esc(T.n)} · seated ${SAM.clock(SAM.syd(p.s))} · ${x.mins} min</p>${(ch=>ch?`<p class="g-char"><b>${esc(ch.name)}.</b> ${esc(ch.description)} <span class="mute">Orders: ${esc(ch.orders)}</span></p>`:"")(hasBank()?characterAt(r,x):null)}
  <ul class="g-bill">${x.lines.map(l=>`<li><span>${l.q>1?l.q+" × ":""}${esc(l.name)}</span><b>${m2(l.price*l.q)}</b></li>`).join("")||"<li><span>Menus just handed over</span><b></b></li>"}</ul>
  <div class="g-billt"><span>Running bill</span><b>${m2(x.so||0)}</b></div>
  <button class="w-btn full" id="fWatch">Watch on camera</button></section>`}
 
 /* ---------- the Menu tab: menu and wine pricing with game-calculated food cost ---------- */
+/* ChatGPT's art batch 2 (art/batch-2/web): dish photos, wine labels, table stage icons and Il Margine room photos */
+const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",diav:"salami-pizza",prawn:"seafood-linguine",fish:"market-fish",steak:"steak",tira:"tiramisu"},
+ WINE_ART={pinot:"ora-di-vetro",monte:"piega-del-sasso",verm:"sarta-del-vento",sangio:"poggio-del-rigo",nebb:"filo-di-bruma",amber:"tvalmori"},
+ STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
+const artImg=(f,cls,w,h)=>`<img class="${cls}" src="${ART2}${f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.view(st,r,ev);
  const row=d=>{const it=v0.items.find(x=>x.id===d.id),sh=it.cost/it.p,tag=M.costTag(sh,d.cat);
-  return`<li class="g-dish" data-id="${d.id}"><div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
+  return`<li class="g-dish" data-id="${d.id}">${DISH_ART[d.id]?artImg("dish-"+DISH_ART[d.id]+".webp","g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
   ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
   ${pstep("p:"+d.id,it.p,1)}</li>`};
- const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}"><div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
+ const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
   <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} menu</h2><div class="w-card g-fc" id="mFc"></div>
  ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}

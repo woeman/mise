@@ -130,23 +130,23 @@ Strawberry and mascarpone: Fresh berries with cream. $16. Food cost: 25%
 
 Rosso della Casa, Tuscany, Sangiovese, 2022, Bright cherry and soft tannins. Cost $15, Bottle $55, Glass $15
 
-Pinot grigio, Collina Bianca, Veneto, Pinot Grigio, 2023, Crisp apple and citrus. Cost $14, Bottle $52, Glass $14
+Pinot grigio, Ora di Vetro, Veneto, Pinot Grigio, 2023, Crisp apple and citrus. Cost $14, Bottle $52, Glass $14
 
 Prosecco, Fiore di Campo, Veneto, Glera, NV, Fresh pear and fine bubbles. Cost $16, Bottle $58, Glass $15
 
-Montepulciano, Poggio dei Gufi, Abruzzo, Montepulciano, 2021, Dark fruit and spice. Cost $22, Bottle $72, Bottle only
+Montepulciano, Piega del Sasso, Abruzzo, Montepulciano, 2021, Dark fruit and spice. Cost $22, Bottle $72, Bottle only
 
-Vermentino, Costa Chiara, Sardinia, Vermentino, 2022, Mineral and lemon zest. Cost $20, Bottle $75, Glass $18
+Vermentino, Sarta del Vento, Sardinia, Vermentino, 2022, Mineral and lemon zest. Cost $20, Bottle $75, Glass $18
 
 Metodo classico, Bollicine Alte, Franciacorta, Chardonnay, 2019, Toasted bread and citrus. Cost $28, Bottle $105, Glass $24
 
-Sangiovese riserva, Poggio dei Gufi, Tuscany, Sangiovese, 2018, Dried cherry and leather. Cost $32, Bottle $120, Bottle only
+Sangiovese riserva, Poggio del Rigo, Tuscany, Sangiovese, 2018, Dried cherry and leather. Cost $32, Bottle $120, Bottle only
 
-Nebbiolo, Serra Fonda, Piedmont, Nebbiolo, 2019, Rose and tar, firm tannins. Cost $45, Bottle $165, Bottle only
+Nebbiolo, Filo di Bruma, Piedmont, Nebbiolo, 2019, Rose and tar, firm tannins. Cost $45, Bottle $165, Bottle only
 
 Collina dei Lupi 2016, Piedmont, Nebbiolo, 2016, Complex, earthy and long. Cost $60, Bottle $220, Bottle only
 
-Amber wine, Qvevri one-off, Kakheti, Rkatsiteli, 2020, Tannic, dried apricot, skin-contact. Cost $30, Bottle $150, Bottle only
+Amber wine, Tvalmori, Kakheti, Rkatsiteli, 2020, Tannic, dried apricot, skin-contact. Cost $30, Bottle $150, Bottle only
 
 Moscato d'Oro, Piedmont, Moscato, 2022, Sweet peach and honey. Cost $22, Bottle $70, Glass $14
 
