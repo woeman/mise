@@ -40,7 +40,7 @@ Recites the menu from three visits ago and expects no changes.
 Defeat: "The new menu looks lovely. I'll try the risotto."
 
 ### The Photo Priority
-Every dish must be Instagram-ready before the first bite.
+Every dish must be photo-ready before the first bite.
 - Angle Attack: "Move the garnish three millimetres left."
 - Lighting Lament: "The candle is too yellow for the photo."
 - Delay Demand: "Don't start eating until I've got the shot."

@@ -176,9 +176,14 @@ function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;cons
  box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];M.touch(st);save();
   box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(x.c.options[i].do)}</b><br>${esc(x.c.options[i].then)}</p>`})}
 // reviews for this venue: three a day, skipping any that name the other restaurant
-function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pronto|pizza/i:/Il Margine/i,L=BANK.reviews.filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
+// one table in four holds a character from diners-2.md, matched to how the table spends; never at a function, never pizza at Il Margine
+const BAND={frugal:"low",family:"low",big:"high",date:"medium",follow:"medium",regular:"medium"};
+function characterAt(r,x){const p=x.p,band=p&&BANK.characters&&BAND[p.type];if(!band)return null;const h=SAM.h32("ch"+p.s+x.id);if(h%4)return null;
+ const L=BANK.characters.filter(c=>c.spend==band&&!(r=="fine"&&c.pizza));return L.length?L[(h>>2)%L.length]:null}
+function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pronto|pizza/i:/Il Margine/i,
+ L=BANK.reviews.concat((BANK.characters||[]).filter(c=>!(r=="fine"&&c.pizza)).map(c=>({stars:c.stars,text:c.review,by:c.name}))).filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
  for(let i=0;out.length<3&&i<40;i++){const x=L[SAM.h32("rv"+day+r+i)%L.length];if(!out.includes(x))out.push(x)}
- return`<section class="w-card g-rev"><h4>What diners are saying</h4>${out.map(x=>`<blockquote><span class="w-stars" aria-label="${x.stars} out of 5 stars">${"★".repeat(x.stars)}<i>${"★".repeat(5-x.stars)}</i></span><p>${esc(x.text)}</p></blockquote>`).join("")}<p class="small mute">New reviews each day.</p></section>`}
+ return`<section class="w-card g-rev"><h4>What diners are saying</h4>${out.map(x=>`<blockquote><span class="w-stars" aria-label="${x.stars} out of 5 stars">${"★".repeat(x.stars)}<i>${"★".repeat(5-x.stars)}</i></span><p>${esc(x.text)}</p>${x.by?`<cite>${esc(x.by)}</cite>`:""}</blockquote>`).join("")}<p class="small mute">New reviews each day.</p></section>`}
 function nightCard(r,mo){const R=st.r[r],svc=mo.svc,c=REST[r];if(!svc){const n=SAM.nextOpen(st,r);return`<section class="w-card g-night"><h4>${esc(mo.s.label)}</h4><p class="small">${n?`Blake opens ${c.name} at ${SAM.clock(n.sp)} ${n.sp.ymd===SAM.syd(Date.now()).ymd?"today":SAM.DAYN[n.sp.dow]}.`:""} Prep starts about two hours before. Every figure in Mise is a made-up game number.</p></section>`}
  const best=topDish(r,svc.dish),nm=best?dishName(r,best[0]):null;
  return`<section class="w-card g-night"><div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
@@ -218,7 +223,7 @@ function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Ta
  if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
  const T=M.TYPES[p.type],cs={drink:"Drinks",wine:"Wine",ent:"Entrées",main:"Mains",side:"Sides",des:"Dessert",bill:"Extras"};
  return`<section class="w-card g-tcard"><div class="w-sech"><h4>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"}</h4><span class="g-stg" style="background:${STC[x.stage]}">${stg}</span></div>
- <p class="small">${esc(T.n)} · seated ${SAM.clock(SAM.syd(p.s))} · ${x.mins} min</p>
+ <p class="small">${esc(T.n)} · seated ${SAM.clock(SAM.syd(p.s))} · ${x.mins} min</p>${(ch=>ch?`<p class="g-char"><b>${esc(ch.name)}.</b> ${esc(ch.description)} <span class="mute">Orders: ${esc(ch.orders)}</span></p>`:"")(hasBank()?characterAt(r,x):null)}
  <ul class="g-bill">${x.lines.map(l=>`<li><span>${l.q>1?l.q+" × ":""}${esc(l.name)}</span><b>${m2(l.price*l.q)}</b></li>`).join("")||"<li><span>Menus just handed over</span><b></b></li>"}</ul>
  <div class="g-billt"><span>Running bill</span><b>${m2(x.so||0)}</b></div>
  <button class="w-btn full" id="fWatch">Watch on camera</button></section>`}

@@ -36,9 +36,9 @@
 **Description:** Takes forty-three pictures before tasting anything.
 **Orders:** Seafood linguine, arranged for maximum contrast.
 **Spend:** High
-**Review:** "The plating was almost Instagram-ready. Almost. Deducted a star for the stray basil leaf."
+**Review:** "The plating was almost feed-ready. Almost. Deducted a star for the stray basil leaf."
 
-## 7. The Menu Memoriser
+## 7. The Menu Reciter
 **Description:** Recites the entire menu back to you from memory.
 **Orders:** Osso buco, polenta, and a correction of the wine pairing.
 **Spend:** High
@@ -74,7 +74,7 @@
 **Spend:** Low
 **Review:** "Bread was three minutes past peak. Everything else was irrelevant. Two stars."
 
-## 13. The Wine Whisperer
+## 13. The Cork Sniffer
 **Description:** Sniffs the cork for longer than the pour takes.
 **Orders:** House red, returned twice for temperature.
 **Spend:** Medium
