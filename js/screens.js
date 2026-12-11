@@ -109,10 +109,14 @@ function hub(){const v=V(),open=RIDS.filter(r=>SAM.status(st,r).open).length;
   ["mine","The mine","Diminishing returns as the pit gets deeper. Fixed v variable costs. World price shocks, dust and carbon: externalities."],
   ["prop","Property developer","Housing supply and demand, zoning as a limit on supply, rent control, and how interest rates bite."],
   ["oz","Australia map","A 3D map for macro: move the cash rate or spend on a stimulus and watch the states react."]];
- v.innerHTML=`<div class="w-page">${head("https://woeman.github.io/margin/","Margin","Sim Hub","Run a business. See the economics happen.")}
- <div class="pad">
- <a class="w-hero card-sam" href="#sam"><div class="w-heroart">${samFace("happy")}</div><div><span class="w-kicker">${open?`<i class="w-dot"></i>${open} open now`:"Trading on Sydney time"}</span><h2>Mise</h2><p>You and Frank own two Italian restaurants. Blake runs them. Watch a service, read the books, and learn what moves the numbers.</p><span class="w-btn">Open ${ic("go")}</span></div></a>
- <h3 class="w-h3">Coming next</h3><div class="w-soon">${soon.map(([k,t,d])=>`<div class="w-card soon"><div class="w-emb">${EMB[k]}</div><div><b>${t}</b><p>${d}</p></div></div>`).join("")}</div>
+ v.innerHTML=`<div class="w-page lx-hub"><header class="lx-hero"><img src="art/staff/web/blake-hero.webp" alt="" width="720" height="900" decoding="async" fetchpriority="high">
+ <a class="w-back" href="https://woeman.github.io/margin/">${ic("back")}Margin</a>
+ <span class="lx-kick">Sim Hub · Restaurant sim</span><h1>Mise</h1>
+ <p>Two Italian restaurants in Sydney. You and Frank own them. Watch a service, read the books, and learn what moves the numbers.</p>
+ <span class="lx-who">Blake, your operations manager, runs the floor.</span>
+ <span class="lx-open">${open?`<i class="w-dot"></i>${open} open now`:"Trading on Sydney time"}</span>
+ <a class="w-btn" href="#sam">Open the restaurants ${ic("go")}</a></header>
+ <div class="pad"><h3 class="lx-h">Coming next</h3><ol class="lx-soon">${soon.map(([k,t,d],i)=>`<li><span>${String(i+1).padStart(2,"0")}</span><div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>
  <p class="w-foot">Every business in the Sim Hub uses made-up numbers for teaching. None of them are real firms.</p></div></div>`}
 
 /* ---------- #sam: Blake's home ---------- */
