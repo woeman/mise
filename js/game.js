@@ -25,11 +25,25 @@ const TABS=[["cams","Cameras",'<rect x="3" y="7" width="13" height="10" rx="2"/>
  ["menu","Menu",'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 1-3 4-3 8h3"/>'],["staff","Staff",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.4 5.5 5.8"/>'],
  ["decor","Decor",'<path d="M12 3c-3 3-6 5-6 9a6 6 0 0 0 12 0c0-4-3-6-6-9z"/><path d="M12 21v-7"/>'],["more","More",'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
 function topbar(){const r=rid(),R=st.r[r],s=SAM.status(st,r),tonight=R.cur?R.cur.rev:0,last=R.hist[0];
- return`<header class="g-top"><div class="g-row"><div class="g-brand"><img src="icons/wordmark.png" alt="Mise" width="98" height="36"></div><div class="g-ven" role="tablist" aria-label="Venue">${RIDS.slice().reverse().map(x=>`<button role="tab" data-v="${x}" class="${x==r?"on":""}" aria-selected="${x==r}">${REST[x].name}</button>`).join("")}</div></div>
+ return`<header class="g-top"><div class="g-row"><div class="g-brand"><img src="icons/wordmark.png" alt="Mise" width="98" height="36"></div>${musicBtn()}<div class="g-ven" role="tablist" aria-label="Venue">${RIDS.slice().reverse().map(x=>`<button role="tab" data-v="${x}" class="${x==r?"on":""}" aria-selected="${x==r}">${REST[x].name}</button>`).join("")}</div></div>
  <div class="g-stats"><div><span>${R.cur?"Tonight":"Last night"}</span><b id="gTon">${m0(R.cur?tonight:last?last.rev:0)}</b></div><div><span>Net worth</span><b id="gNw">${kf(M.netWorth(st))}</b></div><div class="g-stat ${s.open?"on":""}"><i></i>${esc(s.open?"Open now":s.label.replace(/ · .*/,""))}</div></div></header>`}
 function tabbar(){return`<nav class="g-tabs" aria-label="Sections">${TABS.map(([k,l,p])=>`<a href="#sam-${k}" class="${k==tab?"on":""}" ${k==tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${l}</span></a>`).join("")}</nav>`}
 function shell(body){V().innerHTML=`<div class="g-page">${topbar()}<div class="g-body">${body}</div>${tabbar()}</div>`;
- V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)})}
+ V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)});bindMusic()}
+/* ---------- music: the mood follows how full the room is (js/music.js) ---------- */
+let busyMood="";
+function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc||(!mo.live&&!mo.replay))return"calm";
+ const fl=M.floor(st,r,mo.svc,mo.vt),n=fl.tabs.length||1,full=fl.tabs.filter(x=>x.p).length/n,sp=SAM.syd(mo.vt),c=REST[r],now=sp.h*60+sp.m;
+ // a little give at each step so it doesn't flick between tracks
+ busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
+ if(busyMood)return busyMood;
+ if((now>=c.to*60-30||sp.h>=21)&&full<.5)return"close";             // late, with the room emptying
+ if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&M.CAMS[r][cam][0]=="cellar")return"close"; // the wine cellar on a quiet night
+ return sp.h<16?"lunch":"calm"}
+function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
+const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
+function musicBtn(){const o=MUSIC.on();return`<button class="g-mus ${o?"on":""}" id="gMus" aria-pressed="${o}" aria-label="Music ${o?"on":"off"}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE}${o?"":'<path d="M3 3l18 18"/>'}</svg></button>`}
+function bindMusic(){const b=V().querySelector("#gMus");if(b)b.onclick=()=>{MUSIC.toggle();b.outerHTML=musicBtn();bindMusic();toast(MUSIC.on()?"Music on.":"Music off.")}}
 function refreshTop(){const r=rid(),R=st.r[r],a=V().querySelector("#gTon"),b=V().querySelector("#gNw");if(a)a.textContent=m0(R.cur?R.cur.rev:R.hist[0]?R.hist[0].rev:0);if(b)b.textContent=kf(M.netWorth(st))}
 const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.createElement("div");el.className="g-toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2600)};
 /* a buy button that needs a second tap, instead of a browser confirm */
@@ -152,7 +166,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
   dyn.innerHTML=camDyn(r,camId(),fl,mo.vt,!!(mo.live||mo.replay),light);const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:light=="prep"?"PREP":"CLOSED"};
  frame();every(frame,mo.live?250:160);
- const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams()};
+ const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams();setMood()};
  v.querySelector("#camPrev").onclick=()=>go(cam-1);v.querySelector("#camNext").onclick=()=>go(cam+1);v.querySelectorAll(".g-dots button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
  v.querySelectorAll(".g-mmr").forEach(g=>{const f=()=>{const i=+g.dataset.cam;if(i>=0)go(i)};g.onclick=f;g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
  const cc=v.querySelector("#cctv");let x0=null;cc.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});cc.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cam+(dx<0?1:-1))});
@@ -323,7 +337,7 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  twoTap(v.querySelector("#oReset"),"Tap again to wipe the save",()=>{U.reset();st=U.st;welcome={first:true};location.hash="#sam-cams"})}
 
 /* ---------- router ---------- */
-function show(t){stop();tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();every(()=>{U.sync();refreshTop()},15000)}
+function show(t){stop();tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
 function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|fine|pizza))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");
  let t=m[1]||st.m.home||"cams";if(t=="fine"||t=="pizza"){st.m.venue=t;save();t="cams"}show(t);return true}
