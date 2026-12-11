@@ -99,9 +99,9 @@ function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const 
  const G=r=="fine"?BANK.margine:BANK.pronto,sell=()=>({id:null,text:`${r=="fine"?"Sommelier":"Waiter"}: “${G.upsell[SAM.h32("up"+slot)%G.upsell.length]}”`});
  if(G&&(camId=="cellar"||(camId=="bar"&&SAM.h32("ub"+slot)%2)))return sell();
  const tabs=fl.tabs.filter(x=>x.room==camId&&x.p&&x.stage!="empty"&&x.stage!="reset");if(!tabs.length)return null;
- const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,L=BANK.overheard[type]||BANK.overheard.regular,reg=regularAt(r,tb);
+ const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,reg=regularAt(r,tb),kids=type=="family"&&BANK.overheard.kids&&SAM.h32("kd"+slot+tb.id)%2==0,L=kids?BANK.overheard.kids:BANK.overheard[type]||BANK.overheard.regular;
  if(reg)return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${reg.name.replace(/ \(.*\)$/,"")}: “${reg.chat[SAM.h32("rc"+slot+tb.id)%reg.chat.length]}”`};
- return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
+ return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${kids?"Kids' table":M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
 const kbOf=()=>st.m.kb||(st.m.kb={cp:{},won:0,lost:0});
 // two days in three the complaint is one of Grok's fuller scenarios (complaints-1.md), costed in money, reputation and morale;
 // otherwise a quick one from diners.md. Scenarios tied to one venue (wine pairing, risotto, kids' chips) only show there.
