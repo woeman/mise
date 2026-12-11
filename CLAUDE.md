@@ -13,16 +13,18 @@ Mise is a restaurant sim for Will, a lecturer who teaches first-year economics a
 
 | Path | What it holds |
 |---|---|
-| `index.html` | Page shell. Loads base.css, mise.css and game.css, then utils, engine, mise, screens, modes, game, main. |
+| `index.html` | Page shell. Loads base.css, mise.css and game.css, then utils, bank, engine, mise, screens, modes, karen, game, main. |
 | `css/base.css` | Design tokens, fonts, page shell and small shared classes, taken from Margin. |
 | `css/mise.css` | Mise's warm trattoria look (`body.warm`). |
 | `css/game.css` | The phone-first game screens: top bar, bottom tabs, CCTV overlay, floor plan, menu, staff, decor. |
 | `js/utils.js` | Small helpers: `esc`, `R`, `pick`, `shuf`, `nf`, `$$`, `pct`, `mk`. |
 | `js/engine.js` | The engine (`SAM`): the two restaurants, the quarter-hour clock on Sydney time, catch-up while away, the double-entry journal, Monday consolidation, the .xlsx writer and the Xero CSV. No screen code. |
 | `js/mise.js` | The game layer (`MISE`), registered into the engine with `SAM.setLayer`: dish and wine catalogue with ingredient-based food cost, guest types that order real dishes, roster by role and capacity, named staff, decor and ambience, the silly unlocks, the floor-plan replay (`floor`), forecasts and Blake's suggestions. No screen code. |
-| `js/game.js` | The game screens (`MUI`): Cameras (home), Floor, Menu, Staff, Decor, More. CCTV views and the floor plan are drawn in code. |
+| `js/game.js` | The game screens (`MUI`): Cameras (home), Floor, Menu, Staff, Decor, More. CCTV views and the floor plan are drawn in code. The cameras show overheard lines and kitchen shouts as subtitles, the home screen offers one small complaint a night (answers kept in `st.m.kb.cp`, no money moves), and More shows three reviews a day. |
 | `js/screens.js` | Sim Hub and Blake's screens (`SAMUI`): artwork drawn in code (Blake, the two dining rooms), live and replayed service, the books. |
 | `js/modes.js` | Learn lessons, the Daily Special and Read the Room (`SAMM`). Lessons link to the matching Margin notes. |
+| `js/bank.js` | The writing bank (`BANK`): overheard lines by guest type, small complaints with three responses each, reviews, kitchen shouts and the Karen Battle text. Generated from `text/grok-bank/diners.md` and `karen-battle.md` by `npm run bank` (`scripts/build-bank.mjs`); edit the markdown, not this file. |
+| `js/karen.js` | Karen Battle (`KAREN`, `#sam-karen`): an opt-in turn-based stand-off with an angry diner. A waiter's speed and upselling training and the venue's morale decide which moves they know; Blake brings Manager moves. Keeps a win/loss count in `st.m.kb`, never touches the books. |
 | `js/main.js` | Hash router. |
 | `tests/smoke.js` | Playwright smoke test. |
 | `lab/3d-room.html` | A standalone test of a tilt-shift 3D dining room seen through fixed security cameras (three.js from a CDN). It doesn't touch the game or its save. |
@@ -36,7 +38,7 @@ Code names (`SAM`, `SAMUI`, `samFace`, the `sam-` routes) date from when the man
 - With the layer on, a tick's takings and food cost come from actual parties ordering actual dishes (`MISE.orders`, seeded by tick), so the floor plan's bills are the same orders the books count. Demand still comes from the engine's curve, scaled by the menu's price level and ambience; capacity is the tightest role or the seats.
 - Silly unlocks (orca tank, the moon) need net worth, are labelled fantasy, and do nothing while `st.m.classMode` is on.
 - Purchases post to the journal: decor and unlocks to `160 Fit-out and decor` (an asset), training and staff meals to `480 Staff training and meals`, unlock upkeep to lease each Monday.
-- Not built yet from the design doc: weekend lunch hours, the bottle shop, cellar stock and waste, complaints and Karen Battle, rivals, weekly goals and the report card, custom dishes, lesson modes on the new engine, the art drop-in.
+- Not built yet from the design doc: weekend lunch hours, the bottle shop, cellar stock and waste, complaints that change the numbers, rivals, weekly goals and the report card, custom dishes, lesson modes on the new engine, the art drop-in.
 
 ## The sim
 

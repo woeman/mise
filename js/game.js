@@ -5,7 +5,7 @@ const MUI=(()=>{
 const U=SAMUI,M=MISE,REST=SAM.REST,RIDS=SAM.RIDS,V=()=>document.getElementById("view");
 const m0=x=>$$(Math.round(x),0),m2=x=>$$(x,2),n0=x=>Math.round(x).toLocaleString("en-AU");
 const kf=x=>Math.abs(x)>=1e6?(x<0?"−":"")+"$"+nf(Math.abs(x)/1e6,2)+"m":Math.abs(x)>=1e4?(x<0?"−":"")+"$"+n0(Math.abs(x)/1e3)+"k":m0(x);
-let st=null,tab="cams",cam=0,sel=null,hl=null,timers=[],cached=null,welcome=null,arm=null,night="busy",replayFrom=0,camMode=null;
+let st=null,tab="cams",cam=0,sel=null,hl=null,talk=null,timers=[],cached=null,welcome=null,arm=null,night="busy",replayFrom=0,camMode=null;
 function stop(){timers.forEach(clearInterval);timers=[]}
 const every=(f,ms)=>timers.push(setInterval(f,ms));
 const save=()=>U.save();
@@ -98,6 +98,7 @@ function camTables(r,camId,fl,t){const room=M.ROOMS[r].find(x=>x[0]==camId);if(!
      :k=="pizza"?`<circle cx="${f1(px)}" cy="${f1(py)}" r="${f1(4.2*s)}" fill="#e8b66a" stroke="#b4532d" stroke-width="1.2"/><circle cx="${f1(px-1)}" cy="${f1(py)}" r="${f1(1.2*s)}" fill="#a8321f"/>`:`<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(3.6*s)}" ry="${f1(2.2*s)}" fill="#fff" stroke="#ccc" stroke-width=".5"/><ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(1.8*s)}" ry="${f1(1*s)}" fill="${x.stage=="des"?"#6b3a24":"#c9922f"}"/>`});
    if(x.stage=="bill")g+=`<rect x="${f1(cx+tw*.15)}" y="${f1(cy-2)}" width="${f1(7*s)}" height="${f1(4*s)}" fill="#1a1a1a"/>`}
   for(const[i,c]of chairs.entries())if(Math.sin(c.a)>=0){g+=`<ellipse cx="${f1(c.x)}" cy="${f1(c.y+3*s)}" rx="${f1(4.5*s)}" ry="${f1(2.8*s)}" fill="#2a1a10" opacity=".75"/>`;if(i<n)g+=seated(c.x,c.y,s,(p.a/1e4|0)+i)}
+  if(talk===x.id)g+=`<g class="g-talk"><path d="M${f1(cx-9*s)} ${f1(cy-th/2-30*s)}h${f1(18*s)}a3 3 0 0 1 3 3v${f1(7*s)}a3 3 0 0 1-3 3h${f1(-10*s)}l-4 ${f1(4*s)}v${f1(-4*s)}h-4a3 3 0 0 1-3-3v${f1(-7*s)}a3 3 0 0 1 3-3z" fill="#fff" opacity=".92"/><text x="${f1(cx)}" y="${f1(cy-th/2-21*s)}" text-anchor="middle" font-size="${f1(9*s)}" fill="#333" font-family="monospace">…</text></g>`;
   if(hl===x.id)g+=`<ellipse class="g-hl" cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(tw/2+14*s)}" ry="${f1(th/2+12*s)}" fill="none" stroke="#ffd34d" stroke-width="2.5"/>`;
   g+=`<text x="${f1(cx)}" y="${f1(cy+th/2+16*s)}" text-anchor="middle" font-size="${f1(7*s)}" fill="#fff" opacity=".75" font-family="monospace">T${x.id}</text>`;
   out+=g}
@@ -140,13 +141,14 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
  shell(`${away?awayCard(away):""}
  <div class="g-camwrap"><div class="g-mapbox">${miniMap(r,list[cam][0])}</div>
  <div class="cctv" id="cctv"><svg id="camSvg" viewBox="0 0 360 240" role="img" aria-label="Camera ${cam+1}: ${list[cam][1]}"><g id="camBg"></g><g id="camDyn"></g></svg>
-  <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span></div></div>
+  <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
  <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="replay" class="${camMode!=="room"?"on":""}">Replay last night</button><button data-m="room" class="${camMode==="room"?"on":""}">The room now</button></div>`:""}</div>
- <div class="pad">${nightCard(r,mo)}${ideasCard()}</div>`);
- const v=V(),bg=v.querySelector("#camBg"),dyn=v.querySelector("#camDyn"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode");let fl=null,lt=0,light=lightOf(mo);
+ <div class="pad">${nightCard(r,mo)}${complaintCard(r,mo)}${ideasCard()}</div>`);
+ const v=V(),bg=v.querySelector("#camBg"),dyn=v.querySelector("#camDyn"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo);
  const camId=()=>list[cam][0];bg.innerHTML=roomBg(r,camId(),light,"c");
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;const nl=lightOf(mo);if(nl!==light){light=nl;bg.innerHTML=roomBg(r,camId(),light,"c")}}
+  const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
   dyn.innerHTML=camDyn(r,camId(),fl,mo.vt,!!(mo.live||mo.replay),light);const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:light=="prep"?"PREP":"CLOSED"};
  frame();every(frame,mo.live?250:160);
@@ -155,7 +157,28 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
  v.querySelectorAll(".g-mmr").forEach(g=>{const f=()=>{const i=+g.dataset.cam;if(i>=0)go(i)};g.onclick=f;g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
  const cc=v.querySelector("#cctv");let x0=null;cc.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});cc.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cam+(dx<0?1:-1))});
  v.querySelectorAll(".g-cmode button").forEach(b=>b.onclick=()=>{camMode=b.dataset.m=="room"?"room":null;cams()});
- bindAway(v);bindIdeas(v)}
+ bindAway(v);bindIdeas(v);bindComplaint(v)}
+/* ---------- the writing bank on the cameras: overheard lines at tables, shouts in the kitchen, one small complaint a night ---------- */
+const hasBank=()=>typeof BANK!="undefined";
+// what the camera's microphone picks up right now: a line from one occupied table every eight seconds (real time, so replays stay readable)
+function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const slot=Math.floor(Date.now()/8000),fresh=Date.now()%8000<6500;if(!fresh)return null;
+ if(camId=="kitchen"||camId=="oven"){const L=BANK.shouts;return{id:null,text:"“"+L[SAM.h32("sh"+slot)%L.length]+"”"}}
+ const tabs=fl.tabs.filter(x=>x.room==camId&&x.p&&x.stage!="empty"&&x.stage!="reset");if(!tabs.length)return null;
+ const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,L=BANK.overheard[type]||BANK.overheard.regular;
+ return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
+const kbOf=()=>st.m.kb||(st.m.kb={cp:{},won:0,lost:0});
+function complaintOf(r,mo){if(!hasBank()||!mo.svc)return null;const key=SAM.syd(mo.svc.start).ymd+r,L=BANK.complaints,tabs=M.layout(r,st);
+ return{key,c:L[SAM.h32("cp"+key)%L.length],t:tabs[SAM.h32("ct"+key)%tabs.length].id}}
+function complaintCard(r,mo){const x=complaintOf(r,mo);if(!x||kbOf().cp[x.key]!=null)return"";
+ return`<section class="w-card g-cmp" id="gCmp"><div class="g-blake">${U.samFace("worry")}<div><span class="w-kicker">${mo.live?"Just now":"Last night"} · Table ${x.t}</span><h4>“${esc(x.c.says)}”</h4></div></div>
+  <p class="small">Blake asks how you'd like it handled.</p><div class="g-cmpo">${x.c.options.map((o,i)=>`<button class="w-btn ghost" data-i="${i}">${esc(o.do)}</button>`).join("")}</div></section>`}
+function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;const x=complaintOf(rid(),moment(rid()));if(!x)return;
+ box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];M.touch(st);save();
+  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(x.c.options[i].do)}</b><br>${esc(x.c.options[i].then)}</p>`})}
+// reviews for this venue: three a day, skipping any that name the other restaurant
+function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pronto|pizza/i:/Il Margine/i,L=BANK.reviews.filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
+ for(let i=0;out.length<3&&i<40;i++){const x=L[SAM.h32("rv"+day+r+i)%L.length];if(!out.includes(x))out.push(x)}
+ return`<section class="w-card g-rev"><h4>What diners are saying</h4>${out.map(x=>`<blockquote><span class="w-stars" aria-label="${x.stars} out of 5 stars">${"★".repeat(x.stars)}<i>${"★".repeat(5-x.stars)}</i></span><p>${esc(x.text)}</p></blockquote>`).join("")}<p class="small mute">New reviews each day.</p></section>`}
 function nightCard(r,mo){const R=st.r[r],svc=mo.svc,c=REST[r];if(!svc){const n=SAM.nextOpen(st,r);return`<section class="w-card g-night"><h4>${esc(mo.s.label)}</h4><p class="small">${n?`Blake opens ${c.name} at ${SAM.clock(n.sp)} ${n.sp.ymd===SAM.syd(Date.now()).ymd?"today":SAM.DAYN[n.sp.dow]}.`:""} Prep starts about two hours before. Every figure in Mise is a made-up game number.</p></section>`}
  const best=topDish(r,svc.dish),nm=best?dishName(r,best[0]):null;
  return`<section class="w-card g-night"><div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
@@ -261,7 +284,8 @@ function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netW
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">More</h2>
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
- <div class="w-modes"><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a></div>
+ <div class="w-modes"><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a></div>
+ ${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
  <div class="w-row"><div><b>Class mode</b><span class="small mute g-blk">Switches off the fantasy unlocks so the numbers stay realistic.</span></div><button class="w-toggle ${cls?"on":""}" id="oCls" aria-pressed="${cls}" aria-label="Class mode"><i></i></button></div>

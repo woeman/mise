@@ -48,7 +48,7 @@ const { chromium } = require('playwright');
   // 2. Every screen renders without sideways scroll.
   const lessons = await page.evaluate(() => SAMM.LESSONS.length);
   const routes = ['play', 'sam', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
-    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room'];
+    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen'];
   const overflow = [];
   for (const r of routes) {
     await page.evaluate(h => { location.hash = h; }, r);
