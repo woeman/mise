@@ -71,7 +71,7 @@ Defeat: "We'll take whatever's ready. Sorry for the rush."
 Bargains like a union rep for chicken nuggets and chips.
 - Nugget Non-Negotiable: "They only eat the plain ones."
 - Sauce Swap: "No tomato, maybe mayo, or just plain."
-- Side Scrutiny: "Can the salad be fries instead?"
+- Side Scrutiny: "Can the salad be chips instead?"
 Defeat: "The kids love the pasta. We'll come back."
 
 ### The Receipt Reviewer
@@ -93,7 +93,7 @@ Defeat: "It's cosy once you settle in. Lovely spot."
 ### Charm
 - Warm Welcome: Softens the diner's opening edge. "Evening, how are we tonight?"
 - Shared Laugh: Diffuses a small complaint with light humour. "That's a classic, isn't it?"
-- Name Drop (kind): Remembers a previous visit positively. "You loved the special last time."
+- Remember Them: Remembers a previous visit positively. "You loved the special last time."
 - Empathy Echo: Reflects the feeling without agreeing to the demand. "I can see why that matters."
 - Complimentary Bread: Buys time and goodwill with a freebie. "Let me bring you some fresh bread."
 - Genuine Smile: Reduces overall tension slightly. "We'll sort this together."
