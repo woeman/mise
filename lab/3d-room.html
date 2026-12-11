@@ -53,7 +53,7 @@
 </script>
 <script type="module">
 /* Mise lab: a tilt-shift 3D dining room seen through fixed security cameras.
-   A test of the look only. Version 2: blur kept to thin bands at the edges, textured surfaces, softer shadows, muted colour with grain, candles and steam, people in natural proportions. Version 3: the oven has an open mouth with fire inside, the pizza chef works in front of it and no table sits against it, pendant lamps hang on cords over the tables, and diners wear varied outfits (dresses, jackets, knits, patterns, scarves, hats, glasses, hair styles). Nothing here touches the game or its save.
+   A test of the look only. Version 2: blur kept to thin bands at the edges, textured surfaces, softer shadows, muted colour with grain, candles and steam, people in natural proportions. Version 4 adds ChatGPT's photographic materials (oak floor, plaster, sooty oven brick, terracotta, marble, walnut, linen, velvet, brass) and real dishes on the plates, from art/3d/web. Version 3: the oven has an open mouth with fire inside, the pizza chef works in front of it and no table sits against it, pendant lamps hang on cords over the tables, and diners wear varied outfits (dresses, jackets, knits, patterns, scarves, hats, glasses, hair styles). Nothing here touches the game or its save.
    Units are metres. x runs left (bar) to right (windows), z runs back (kitchen) to front (door). */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -224,6 +224,34 @@ const outside = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.Mesh
 outside.rotation.x = -Math.PI / 2; outside.position.y = -0.02; scene.add(outside);
 part(C.tile, BOX, 2, 0.005, -6.4, 0, 11, 0.01, 1.2); // kitchen tiles behind the pass
 
+/* ---------- photographic materials from art/3d/web (small copies of the art in art/3d/textures and art/3d/props) ----------
+   Each surface starts with the drawn texture above and swaps to the photo once it loads, so a slow or missing file never leaves a hole. */
+const ART = /\/lab\/[^/]*$/.test(location.pathname) ? "../art/3d/web/" : "art/3d/web/";
+const loader = new THREE.TextureLoader();
+// swap a material onto a photo: rx, ry are tiles per metre on boxes (or per face on other shapes); tint multiplies the photo
+function photo(m, name, rx, ry = rx, tint = 0xffffff, bump = 0) {
+  loader.load(ART + name, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
+    m.map = t; m.bumpMap = bump ? t : null; if (bump) m.bumpScale = bump; m.color.setHex(tint); m.needsUpdate = true;
+  }, undefined, () => {});
+}
+photo(floor.material, "oak-floor.jpg", 9, 6.3, 0xfff2e2, 0.5);
+photo(C.plaster, "cream-plaster.jpg", 0.5, 0.5, 0xf2d6b0); photo(C.plasterDark, "cream-plaster.jpg", 0.5, 0.5, 0xc89a6c);
+photo(C.brick, "oven-brick-soot.jpg", 0.8, 0.8, 0xffffff, 1);
+photo(C.tile, "terracotta-tile.jpg", 1);
+photo(C.marble, "marble-bar.jpg", 0.6);
+photo(C.wood, "walnut-tabletop.jpg", 1, 1, 0xe8d0b8); photo(C.woodDark, "walnut-tabletop.jpg", 1, 1, 0x9a7a62);
+photo(C.cloth, "white-linen.jpg", 1.2, 1.2, 0xffffff, 0.3);
+photo(C.leather, "burgundy-velvet.jpg", 2);
+photo(C.brass, "aged-brass.jpg", 1);
+// dishes seen from above, laid on the plates once loaded; the crumbs plate shows a table near the end of its meal
+const DISHES = ["margherita", "diavola", "funghi", "carbonara", "prawn-linguine", "agnolotti", "garlic-bread", "fried-olives", "market-fish", "steak", "tiramisu"];
+const dishMats = [], DISH_GEO = new THREE.PlaneGeometry(0.33, 0.33).rotateX(-Math.PI / 2);
+let crumbsMat = null;
+const dishMat = (name, done) => loader.load(ART + "plate-" + name + ".webp", t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; done(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, roughness: 0.55 })); }, undefined, () => {});
+DISHES.forEach(n => dishMat(n, m => dishMats.push(m)));
+dishMat("crumbs", m => { crumbsMat = m; });
+
 // walls: back and left full height, right side is a low sill with window posts (a dolls' house, so cameras see in)
 part(C.plaster, BOX, 0, 1.6, -7.1, 0, 20.4, 3.2, 0.2);
 part(C.plaster, BOX, -10.1, 1.6, 0, 0, 0.2, 3.2, 14.4);
@@ -367,7 +395,8 @@ for (const [x, z] of [[-3.7, -2], [2.3, -2], [-3.7, 3.6], [2.3, 3.6], [-8, -0.6]
 }
 {
   const bell = new THREE.LatheGeometry([[0.2, 0], [0.185, 0.03], [0.14, 0.09], [0.09, 0.16], [0.055, 0.22], [0.03, 0.25]].map(([r, y]) => new THREE.Vector2(r, y)), 20);
-  const shadeMat = mat(0xc9a24f, { roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide }), cordMat = mat(0x1a1410, { roughness: 0.6 });
+  const shadeMat = mat(0xc9a24f, { roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide }); photo(shadeMat, "aged-brass.jpg", 1);
+  const cordMat = mat(0x1a1410, { roughness: 0.6 });
   const hang = (x, z, y) => {
     part(cordMat, CYL, x, (y + 0.25 + 3.4) / 2, z, 0, 0.018, 3.4 - y - 0.25, 0.018);
     part(shadeMat, bell, x, y, z);
@@ -576,13 +605,14 @@ function idle(p, t) {
 /* ---------- the service: parties arrive, sit, order, eat, leave ---------- */
 const guests = [], waiters = [], orders = [];
 function setPlates(t, on) {
-  t.plates.clear(); t.servedAt = on ? performance.now() / 1000 : 0;
+  t.plates.clear(); t.servedAt = on ? performance.now() / 1000 : 0; t.crumbed = false;
   if (!on) return;
   for (const p of t.party) {
     const s = p.seat, k = 0.42;
     const px = s.x + (t.x - s.x) * k + (t.long ? 0 : 0), pz = s.z + (t.z - s.z) * k;
     const pl = new THREE.Mesh(G.plate, plateMat); pl.position.set(t.long ? (s.x + LX) / 2 : px, 0.8, t.long ? s.z : pz);
-    const f = new THREE.Mesh(G.food, mat(pick(FOOD))); f.position.copy(pl.position); f.position.y += 0.02;
+    const f = dishMats.length ? new THREE.Mesh(DISH_GEO, pick(dishMats)) : new THREE.Mesh(G.food, mat(pick(FOOD)));
+    f.userData.food = true; f.position.copy(pl.position); f.position.y += dishMats.length ? 0.017 : 0.02; if (dishMats.length) f.rotation.y = rand(0, 6.3);
     const gl = new THREE.Mesh(G.glass, wineMat); gl.position.set(pl.position.x + 0.18, 0.88, pl.position.z + 0.12);
     [pl, f, gl].forEach(m => { m.castShadow = true; t.plates.add(m); });
   }
@@ -623,7 +653,8 @@ function serviceTick(dt) {
     t.timer -= dt;
     if (t.state === "empty" && t.timer <= 0) { seatParty(t, t.seats.length === 2 ? 2 : pick([2, 2, 3, 4]), false); t.state = "arriving"; }
     else if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "ordered"; t.timer = rand(4, 10); orders.push(t); }
-    else if (t.state === "eating" && t.timer <= 0) { clearParty(t); t.state = "empty"; t.timer = rand(6, 20); }
+    else if (t.state === "eating" && t.timer < 7 && !t.crumbed && crumbsMat) { t.crumbed = true; t.plates.children.forEach(m => { if (m.userData.food && m.geometry === DISH_GEO) m.material = crumbsMat; }); }
+    if (t.state === "eating" && t.timer <= 0) { clearParty(t); t.state = "empty"; t.timer = rand(6, 20); }
   }
   for (const w of waiters) {
     if (!w.job) {
@@ -714,7 +745,7 @@ steam.frustumCulled = false; scene.add(steam);
 const wisps = Array.from({ length: STEAM }, () => ({ life: 0, x: 0, y: 0, z: 0, dx: 0 }));
 function tickSteam(dt, now) {
   const fresh = [];
-  for (const t of tables) if (t.servedAt && now - t.servedAt < 14) t.plates.children.forEach(m => { if (m.geometry === G.food) fresh.push(m.position); });
+  for (const t of tables) if (t.servedAt && now - t.servedAt < 14) t.plates.children.forEach(m => { if (m.userData.food) fresh.push(m.position); });
   const pos = steamGeo.attributes.position, col = steamGeo.attributes.color;
   wisps.forEach((w, i) => {
     if (w.life <= 0 && fresh.length && Math.random() < dt * 3) { const p = pick(fresh); Object.assign(w, { life: rand(1.6, 2.6), max: 0, x: p.x + rand(-0.04, 0.04), y: p.y + 0.05, z: p.z + rand(-0.04, 0.04), dx: rand(-0.05, 0.05) }); w.max = w.life; }
