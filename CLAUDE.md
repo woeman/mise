@@ -31,6 +31,7 @@ Mise is a restaurant sim for Will, a lecturer who teaches first-year economics a
 | `lab/3d-room.html` | A standalone test of a tilt-shift 3D dining room seen through fixed security cameras (three.js from a CDN). It doesn't touch the game or its save. |
 | `art/batch-2/web/` | Phone-sized copies of ChatGPT's art batch 2 that the game loads: dish photos and wine labels on the Menu tab, table stage icons, Il Margine's room photos. Its README lists what is held back. |
 | `art/batch-next/web/` | Phone-sized copies of ChatGPT's Il Margine batch: eight plates on the Menu tab and the six regulars' portraits on the table card. Its README says how the portraits map to Grok's regulars. |
+| `art/staff/web/` | Phone-sized copies of ChatGPT's staff portraits and morale icons from `art/staff/`, shown on the Staff tab (one face per person, by role) and the morale card. |
 
 Code names (`SAM`, `SAMUI`, `samFace`, the `sam-` routes) date from when the manager was called Sam. Only the player-facing text changed to Blake.
 

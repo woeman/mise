@@ -182,3 +182,7 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .t-charm .kb-tree{color:var(--w-terra)}.t-knowledge .kb-tree{color:var(--w-olive)}.t-speed .kb-tree{color:var(--w-gold)}.t-comp .kb-tree{color:var(--w-tom)}.t-manager .kb-tree{color:var(--w-basil)}.t-counter .kb-tree{color:var(--w-ink)}.kb-move.t-counter{border-style:dashed}
 .kb-end p{font-size:16px;line-height:1.45;margin:6px 0 0}.kb-end.won .w-kicker{color:var(--w-basil)}.kb-end.lost .w-kicker{color:var(--w-tom)}
 .kb-end+.w-btn{margin-top:14px}
+
+/* staff portraits and the morale icon */
+.g-sface{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--w-line)}
+.g-mood{width:22px;height:22px;vertical-align:-5px;margin-right:6px}

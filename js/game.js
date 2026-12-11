@@ -284,6 +284,12 @@ function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.v
 const pstep=(k,val,step)=>`<div class="g-ps" data-k="${k}" data-s="${step}"><button data-d="-1" aria-label="Lower price">−</button><output data-v="${val}">${m0(val)}</output><button data-d="1" aria-label="Raise price">+</button></div>`;
 
 /* ---------- the Staff tab: roster by role, capacity, morale, training ---------- */
+/* ChatGPT's staff portraits (art/staff): each person keeps one face, picked by their place in their role */
+const STAFF_ART="art/staff/web/",STAFF_FACES={waiter:["waiter-1","waiter-2","waiter-3","waiter-4","supervisor"],bar:["bartender-1","bartender-2"],
+ pizza:["pizza-chef-1","pizza-chef-2"],line:["sous-chef","head-chef"],larder:["larder-chef"],dish:["dishwasher","kitchen-hand"]};
+function staffFace(team,p){const fs=STAFF_FACES[p.role];if(!fs)return"";const i=team.filter(q=>q.role===p.role).indexOf(p);
+ return`<img class="g-sface" src="${STAFF_ART}${fs[(i<0?0:i)%fs.length]}.webp" alt="" loading="lazy">`}
+const moodIcon=m=>`<img class="g-mood" src="${STAFF_ART}mood-${m>=80?"proud":m>=60?"happy":m>=45?"tired":m>=30?"stressed":"fed-up"}.webp" alt="">`;
 function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),cs=f.m.caps,c=REST[r];
  let peak=0;for(let x=c.from;x<c.to-1e-9;x+=.25){const{d}=SAM.demandQ(r,{x,P:c.price.def,dow,rep:st.r[r].rep,ev:"none"});peak=Math.max(peak,d*4*f.m.dm)}
  const team=st.m.team[r],dots=n=>`<span class="g-dots5" aria-label="${n} out of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
@@ -295,9 +301,9 @@ function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),c
   <div class="w-stepc g-rs" data-role="${R.id}" data-max="${max}"><button data-d="-1" aria-label="Fewer ${R.n}">−</button><output>${x.count}</output><button data-d="1" aria-label="More ${R.n}">+</button></div></div>`}).join("")}
  ${(()=>{const s=cs.find(y=>y.id=="seats");return`<div class="g-role${f.m.bott=="seats"?" bn":""}"><div class="g-rl"><b>Seats${f.m.bott=="seats"?' <span class="g-bn">Bottleneck</span>':""}</b><span>${s.count} seats turn over about ${n0(s.cap)} guests an hour</span><div class="g-bar"><i style="width:${Math.min(100,s.cap/Math.max(1,peak)*100)}%"></i></div></div></div>`})()}
  <p class="small">${night=="busy"?"Friday":"Wednesday"} forecast: ${n0(f.covers)} guests, ${n0(f.lost)} turned away, casual wages ${m0(f.wages)} (${Math.round(f.wages/Math.max(1,f.rev)*100)}% of takings). Each casual is paid ${7.5} hours a shift, prep and close included.</p></section>
- <section class="w-card"><div class="w-sech"><h4>Morale</h4><b>${st.m.morale[r]}/100</b></div><div class="g-bar big"><i style="width:${st.m.morale[r]}%"></i></div><p class="small">Low morale slows everyone down. A staff meal lifts it for a few days.</p><button class="w-btn full" id="sMeal">Shout a staff meal · $320</button></section>
+ <section class="w-card"><div class="w-sech"><h4>Morale</h4><b>${moodIcon(st.m.morale[r])}${st.m.morale[r]}/100</b></div><div class="g-bar big"><i style="width:${st.m.morale[r]}%"></i></div><p class="small">Low morale slows everyone down. A staff meal lifts it for a few days.</p><button class="w-btn full" id="sMeal">Shout a staff meal · $320</button></section>
  <section class="w-card"><h4>The team</h4><p class="small mute">The fastest people are rostered first. Upselling helps sell bottles and desserts.</p>
- ${M.ROLES[r].map(R=>`<h5 class="g-h5">${R.n}</h5><ul class="g-team">${team.filter(p=>p.role===R.id).map(p=>`<li><b>${esc(p.name)}</b><span>Speed ${dots(p.speed)}</span>${R.id=="waiter"||R.id=="bar"?`<span>Upsell ${dots(p.upsell)}</span>`:""}
+ ${M.ROLES[r].map(R=>`<h5 class="g-h5">${R.n}</h5><ul class="g-team">${team.filter(p=>p.role===R.id).map(p=>`<li>${staffFace(team,p)}<b>${esc(p.name)}</b><span>Speed ${dots(p.speed)}</span>${R.id=="waiter"||R.id=="bar"?`<span>Upsell ${dots(p.upsell)}</span>`:""}
   <div class="g-tr">${p.speed<5?`<button class="g-mini" data-p="${p.id}" data-s="speed">Train speed $450</button>`:""}${(R.id=="waiter"||R.id=="bar")&&p.upsell<5?`<button class="g-mini" data-p="${p.id}" data-s="upsell">Train upselling $450</button>`:""}</div></li>`).join("")}</ul><button class="g-link" data-hire="${R.id}">Hire another ${R.one}</button>`).join("")}
  <p class="small mute">Pay rates here are made-up game numbers. For real rates, look up the current Restaurant Industry Award pay guide on the Fair Work Ombudsman's website.</p></section></div>`);
  const v=V();v.querySelectorAll(".g-night2 button").forEach(b=>b.onclick=()=>{night=b.dataset.n;staffTab()});
