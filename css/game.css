@@ -216,3 +216,8 @@ body.warm .app:has(.g-page){padding-bottom:0}
  .g-cols .g-mm{width:250px}
  .g-cols .g-side>.pad{padding-left:0;padding-right:0}
 }
+/* the 3D cameras (js/room3d.js): the canvas fills the camera box, and the CCTV lines and labels sit on top */
+.cc3d{position:relative;width:100%;aspect-ratio:3/2;background:#140d08;overflow:hidden}
+.cc3d .r3d-stage{position:absolute;inset:0}.cc3d canvas{display:block;width:100%;height:100%}
+.cc3d-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.82) contrast(1.05)}
+.cc3d-note{position:absolute;left:8px;right:8px;top:34px;text-align:center;font:600 11px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#e9f1e6;text-shadow:0 1px 1px #000;z-index:3}

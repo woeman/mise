@@ -52,121 +52,37 @@ const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.cr
 function twoTap(btn,label,go){btn.onclick=()=>{if(arm===btn){arm=null;go();return}if(arm&&arm.isConnected){arm.textContent=arm.dataset.l;arm.classList.remove("armed")}arm=btn;btn.dataset.l=btn.textContent;btn.textContent=label;btn.classList.add("armed")}}
 
 /* ---------- drawing helpers ---------- */
-const SKIN=["#f1c7a0","#e0a77c","#c68863","#8d5a3b","#f3d2b5","#b07a55","#6e4630"],SHIRT=["#3f5f8a","#6b2a4a","#2f2f38","#c9922f","#3d6b3a","#8a8d91","#b4532d","#e8e1d2","#2c5a5a","#7a4a8a"];
 const STC={empty:"#d9c9ae",seated:"#5f86b3",ent:"#5f8f4e",main:"#c9922f",des:"#b4537a",bill:"#a8321f",reset:"#9a8f80"};
-const f1=x=>x.toFixed(1);
-/* a guest seen from a high corner: shoulders and head */
-const seated=(x,y,s,k)=>`<g transform="translate(${f1(x)} ${f1(y)}) scale(${s.toFixed(2)})"><path d="M-6 6q0-8 6-8t6 8z" fill="${SHIRT[k%SHIRT.length]}"/><circle cy="-5" r="4.2" fill="${SKIN[(k*3+1)%SKIN.length]}"/><path d="M-4.2 -6.5q4.2-4.5 8.4 0" fill="${k%3?"#3a2316":"#7a5a3a"}" opacity=".85"/></g>`;
-const standing=(x,y,s,o={})=>`<g transform="translate(${f1(x)} ${f1(y)}) scale(${s.toFixed(2)})"><ellipse cy="16" rx="6" ry="2" fill="#000" opacity=".18"/><path d="M-3.5 9v7M3.5 9v7" stroke="#2a2420" stroke-width="2.6" stroke-linecap="round"/><path d="M-6 10q0-13 6-13t6 13z" fill="${o.shirt||"#f6f1e6"}"/>${o.apron?`<path d="M-4.5 2h9v9h-9z" fill="${o.apron}"/>`:""}<circle cy="-7" r="4.4" fill="${o.skin||"#e0a77c"}"/>${o.hat?`<path d="M-4 -10q4-8 8 0z" fill="#fff" stroke="#ccc" stroke-width=".5"/>`:o.bald?`<ellipse cx="-1.3" cy="-9.4" rx="1.6" ry=".8" fill="#fff" opacity=".6"/>`:`<path d="M-4.4 -8.5q4.4-5 8.8 0" fill="#3a2316"/>`}</g>`;
 
-/* ---------- CCTV: one fixed camera per room, looking down from a high corner ---------- */
-const FAR=78,NEAR=240,FW=236,NW=420;
-const P=(u,v)=>{const w=FW+(NW-FW)*v;return[180+(u-.5)*w,FAR+v*(NEAR-FAR),.6+.55*v]};
-function roomBg(r,camId,light,pre){const d=st.m.decor[r],fine=r=="fine",moon=M.unlockOn(st,r,"moon"),orca=M.unlockOn(st,r,"orca")&&((r=="pizza"&&camId=="long")||(r=="fine"&&camId=="dining"));
- const wall=moon?"#3b3f4a":fine?"#5a2b2b":"#e9d6b4",wall2=moon?"#2d3038":fine?"#46201f":"#d9bf95",floorC=moon?"#8a8a86":fine?"#4a2e1f":"#b8643c";let g="";
- g+=`<defs><linearGradient id="${pre}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wall}"/><stop offset="1" stop-color="${wall2}"/></linearGradient><radialGradient id="${pre}glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
- <linearGradient id="${pre}tank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3d9"/><stop offset="1" stop-color="#0c4a6e"/></linearGradient></defs>`;
- g+=`<rect width="360" height="${FAR+2}" fill="url(#${pre}w)"/>`;
- /* windows or the moon's view of Earth */
- if(moon)g+=`<rect x="40" y="14" width="280" height="50" rx="25" fill="#05060c" stroke="#9aa3ad" stroke-width="3"/>${Array.from({length:26},(_,i)=>`<circle cx="${50+((i*67)%260)}" cy="${20+((i*29)%40)}" r="${i%5?0.7:1.2}" fill="#fff"/>`).join("")}<circle cx="250" cy="38" r="15" fill="#2f6fbf"/><path d="M240 32q8-4 12 4t10 2" stroke="#4e9a4a" stroke-width="5" fill="none"/>`;
- else if(camId!="kitchen"&&camId!="oven"&&camId!="cellar")for(let i=0;i<3;i++)g+=`<rect x="${52+i*100}" y="14" width="56" height="44" rx="3" fill="${light=="closed"?"#1d2330":light=="prep"?"#cfe3ee":"#26304a"}" stroke="${fine?"#2a1210":"#7a4a2a"}" stroke-width="3"/><path d="M${80+i*100} 14v44M${52+i*100} 36h56" stroke="${fine?"#2a1210":"#7a4a2a"}" stroke-width="2"/>`;
- /* floor */
- g+=`<path d="M${180-FW/2} ${FAR}H${180+FW/2}L${180+NW/2} ${NEAR}H${180-NW/2}z" fill="${floorC}"/>`;
- if(!moon)for(let i=1;i<9;i++){const[x1,y1]=P(i/9,0),[x2,y2]=P(i/9,1);g+=`<path d="M${f1(x1)} ${y1}L${f1(x2)} ${y2}" stroke="#000" stroke-opacity="${fine?.18:.12}" stroke-width="1"/>`}
- if(!moon&&!fine)for(let j=1;j<6;j++){const[,y]=P(0,j/6);g+=`<path d="M0 ${f1(y)}H360" stroke="#000" stroke-opacity=".1"/>`}
- if(moon)for(let i=0;i<7;i++)g+=`<ellipse cx="${30+i*55}" cy="${110+(i%3)*40}" rx="${10+(i%4)*5}" ry="${4+(i%3)*2}" fill="#6f6f6b" opacity=".6"/>`;
- g+=`<rect y="${FAR-2}" width="360" height="5" fill="#000" opacity=".18"/>`;
- if(camId=="dining"||camId=="long"||camId=="private"){
-  /* art on the walls */
-  const art=moon?0:d.art||0;for(let i=0;i<art;i++){const x=18+i*86+(i>1?12:0);g+=`<rect x="${x}" y="${20+(i%2)*6}" width="${22+i*2}" height="28" fill="${["#c9922f","#3d6b3a","#6b2a4a","#2c5a5a"][i]}" stroke="#d4af37" stroke-width="2.5"/>`}
-  /* lighting: pendants with glow */
-  const L=d.light||0;for(let i=0;i<=L+1;i++){const x=40+i*(280/(L+1||1));g+=`<path d="M${f1(x)} 0v${16+(i%2)*6}" stroke="#2a1a10"/><path d="M${f1(x-7)} ${22+(i%2)*6}q7-10 14 0z" fill="${fine?"#c9a35a":"#2f2f38"}"/>${light=="service"?`<circle cx="${f1(x)}" cy="${28+(i%2)*6}" r="${22+L*6}" fill="url(#${pre}glow)"/>`:""}`}
-  /* music: speakers */
-  if((d.music||0)>=1)g+=`<rect x="4" y="8" width="10" height="16" rx="2" fill="#222"/><rect x="346" y="8" width="10" height="16" rx="2" fill="#222"/>`;
-  /* furniture: a banquette along the back wall */
-  if((d.furn||0)>=2)g+=`<path d="M${180-FW/2+6} ${FAR-14}h${FW-12}v16h-${FW-12}z" fill="${fine?"#7a1f2b":"#3d6b3a"}" opacity=".9"/>`;
-  /* plants in the corners */
-  const pl=d.plants||0;const pot=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-7 0h14l-2 10h-10z" fill="#b4532d"/>${[0,1,2,3,4].map(i=>`<ellipse cx="${(i-2)*4}" cy="${-6-(i%2)*6}" rx="5" ry="9" fill="${i%2?"#3d6b3a":"#5f8f4e"}" transform="rotate(${(i-2)*18} ${(i-2)*4} ${-6})"/>`).join("")}</g>`;
-  if(pl>=1)g+=pot(20,FAR+6,1.1);if(pl>=2)g+=pot(340,FAR+6,1.1);if(pl>=3)g+=pot(12,212,1.7);if(pl>=4)g+=pot(348,212,1.7)}
- if(orca){const[x1,y1]=P(.18,.2),[x2,y2]=P(.82,.75);g+=`<rect x="${f1(x1)}" y="${f1(y1-60)}" width="${f1(x2-x1)}" height="${f1(y2-y1+60)}" rx="6" fill="url(#${pre}tank)" stroke="#cfe8f3" stroke-width="3" opacity=".92"/>${Array.from({length:8},(_,i)=>`<circle cx="${f1(x1+12+i*((x2-x1-24)/7))}" cy="${f1(y2-8-(i%3)*14)}" r="${1.5+(i%3)}" fill="#fff" opacity=".5"/>`).join("")}`}
- if(camId=="bar"){g+=`<rect x="20" y="10" width="320" height="56" fill="#3a2316" opacity=".55"/>${[0,1,2].map(j=>`<path d="M24 ${24+j*18}H336" stroke="#c9a35a" stroke-width="2"/>`).join("")}${Array.from({length:42},(_,i)=>{const j=Math.floor(i/14),x=30+(i%14)*22;return`<rect x="${x}" y="${12+j*18}" width="6" height="12" rx="2" fill="${["#3d6b3a","#6b2a4a","#c9922f","#2c5a5a","#e8e1d2"][i%5]}"/>`}).join("")}
-  <path d="M10 150 L350 150 L360 182 L0 182z" fill="${fine?"#2a1a12":"#6e4226"}"/><rect x="0" y="182" width="360" height="10" fill="#000" opacity=".25"/><path d="M10 150H350" stroke="#c9a35a" stroke-width="3"/>`}
- if(camId=="kitchen"){g+=`<rect x="0" y="0" width="360" height="${FAR}" fill="#cfd5d6"/>${Array.from({length:12},(_,i)=>`<path d="M${i*30} 0v${FAR}" stroke="#b5bcbe"/>`).join("")}<rect x="30" y="40" width="300" height="34" fill="#5b6266"/><rect x="40" y="2" width="280" height="22" fill="#8d9599"/>
-  ${[0,1,2,3,4,5].map(i=>`<circle cx="${60+i*48}" cy="58" r="9" fill="#2a2a2a"/>`).join("")}<path d="M0 196H360V240H0z" fill="#aeb6b9"/><path d="M0 196H360" stroke="#e5eaec" stroke-width="4"/>${[0,1,2,3].map(i=>`<rect x="${40+i*80}" y="176" width="30" height="5" fill="#ff8a3d" opacity=".55"/>`).join("")}<path d="M20 170H340" stroke="#888" stroke-width="2"/>`}
- if(camId=="oven"){g+=`<rect x="0" y="0" width="360" height="${FAR}" fill="#c9b9a0"/><path d="M90 150Q90 40 180 40T270 150z" fill="#a35a3a" stroke="#6e3a24" stroke-width="4"/>${Array.from({length:18},(_,i)=>`<path d="M${100+i*9.5} ${150-Math.sin(i/17*Math.PI)*100}l4 6" stroke="#7a3a24" stroke-width="1.5"/>`).join("")}<path d="M140 150q0-38 40-38t40 38z" fill="#1a0d08"/>
-  <rect x="40" y="196" width="280" height="40" fill="#e8e1d2"/><path d="M40 196H320" stroke="#b5a98f" stroke-width="3"/>${[0,1,2,3,4].map(i=>`<circle cx="${70+i*55}" cy="214" r="9" fill="#f3e3c7" stroke="#d9c19a"/>`).join("")}`}
- if(camId=="cellar"){g+=`<rect x="0" y="0" width="360" height="240" fill="#2a1a12"/>${[0,1,2,3].map(j=>`<path d="M10 ${40+j*44}H350" stroke="#6e4226" stroke-width="5"/>${Array.from({length:22},(_,i)=>`<circle cx="${22+i*15}" cy="${30+j*44}" r="5" fill="${["#3d1a1a","#5a2a3a","#c9c08a","#3d1a1a","#e8d9a0"][(i+j)%5]}" stroke="#111"/>`).join("")}`).join("")}<text x="300" y="225" fill="#9fd" font-size="11" font-family="monospace">14°C 70%</text>`}
- return g}
-/* tables in a room camera, with guests, plates and glasses matching the bill */
-function camTables(r,camId,fl,t){const room=M.ROOMS[r].find(x=>x[0]==camId);if(!room)return"";const[, ,rx,ry,rw,rh]=room;let back="",front="";
- const tabs=fl.tabs.filter(x=>x.room==camId).map(x=>{const u=(x.x+x.w/2-rx)/rw,v=(x.y+x.h/2-ry)/rh;return{x,u:.08+.84*u,v:.12+.8*v}}).sort((a,b)=>a.v-b.v);
- const fine=r=="fine";let out="";
- for(const{x,u,v}of tabs){const[cx,cy,s]=P(u,v),tw=Math.max(16,(x.w/rw)*(FW+(NW-FW)*v)*.8),th=tw*.42*(x.shape=="c"?1.1:1),p=x.p,n=p?Math.min(p.n,x.seats):0;
-  const chairs=[];for(let i=0;i<x.seats;i++){const a=(i+.5)/x.seats*Math.PI*2;chairs.push({a,x:cx+Math.cos(a)*(tw/2+5*s),y:cy+Math.sin(a)*(th/2+4*s)})}
-  let g="";
-  for(const[i,c]of chairs.entries())if(Math.sin(c.a)<0){g+=`<ellipse cx="${f1(c.x)}" cy="${f1(c.y)}" rx="${f1(4*s)}" ry="${f1(2.6*s)}" fill="#2a1a10" opacity=".7"/>`;if(i<n)g+=seated(c.x,c.y-2*s,s*.95,(p.a/1e4|0)+i)}
-  g+=x.shape=="c"?`<ellipse cx="${f1(cx)}" cy="${f1(cy+2)}" rx="${f1(tw/2)}" ry="${f1(th/2)}" fill="#000" opacity=".2"/><ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(tw/2)}" ry="${f1(th/2)}" fill="${fine?"#f7f1e6":"#8a5634"}" stroke="${fine?"#d9cfbf":"#5a3420"}"/>`
-   :`<rect x="${f1(cx-tw/2)}" y="${f1(cy-th/2+2)}" width="${f1(tw)}" height="${f1(th)}" rx="3" fill="#000" opacity=".2"/><rect x="${f1(cx-tw/2)}" y="${f1(cy-th/2)}" width="${f1(tw)}" height="${f1(th)}" rx="3" fill="${fine?"#f7f1e6":"#8a5634"}" stroke="${fine?"#d9cfbf":"#5a3420"}"/>`;
-  if(fine)g+=`<rect x="${f1(cx-1)}" y="${f1(cy-5*s)}" width="2" height="${f1(4*s)}" fill="#fff8e0"/><circle cx="${f1(cx)}" cy="${f1(cy-6*s)}" r="${f1(1.6*s+Math.sin(t/180+cx)*.3)}" fill="#ffcf5a"/>`;
-  if(p&&x.lines){const it=[];for(const l of x.lines){const k=l.course;for(let q=0;q<l.q&&it.length<14;q++)it.push(k=="wine"?"bottle":k=="drink"?"glass":k=="bill"?null:(l.id&&/marg|diav|funghi/.test(l.id)&&x.stage=="main")?"pizza":x.stage==k||(k=="main"&&x.stage=="main")||(k=="ent"&&x.stage=="ent")||(k=="des"&&x.stage=="des")?"plate":null)}
-   const shown=it.filter(Boolean);shown.forEach((k,i)=>{const a=(i+.5)/Math.max(1,shown.length)*Math.PI*2,px=cx+Math.cos(a)*tw*.3,py=cy+Math.sin(a)*th*.28;
-    g+=k=="glass"?`<rect x="${f1(px-1)}" y="${f1(py-5*s)}" width="${f1(2.2*s)}" height="${f1(5*s)}" rx=".6" fill="#f3c9a8" opacity=".85" stroke="#fff" stroke-width=".4"/>`:k=="bottle"?`<rect x="${f1(px-1.6*s)}" y="${f1(py-9*s)}" width="${f1(3.2*s)}" height="${f1(9*s)}" rx="1" fill="#3d1a1a"/>`
-     :k=="pizza"?`<circle cx="${f1(px)}" cy="${f1(py)}" r="${f1(4.2*s)}" fill="#e8b66a" stroke="#b4532d" stroke-width="1.2"/><circle cx="${f1(px-1)}" cy="${f1(py)}" r="${f1(1.2*s)}" fill="#a8321f"/>`:`<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(3.6*s)}" ry="${f1(2.2*s)}" fill="#fff" stroke="#ccc" stroke-width=".5"/><ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(1.8*s)}" ry="${f1(1*s)}" fill="${x.stage=="des"?"#6b3a24":"#c9922f"}"/>`});
-   if(x.stage=="bill")g+=`<rect x="${f1(cx+tw*.15)}" y="${f1(cy-2)}" width="${f1(7*s)}" height="${f1(4*s)}" fill="#1a1a1a"/>`}
-  for(const[i,c]of chairs.entries())if(Math.sin(c.a)>=0){g+=`<ellipse cx="${f1(c.x)}" cy="${f1(c.y+3*s)}" rx="${f1(4.5*s)}" ry="${f1(2.8*s)}" fill="#2a1a10" opacity=".75"/>`;if(i<n)g+=seated(c.x,c.y,s,(p.a/1e4|0)+i)}
-  if(talk===x.id)g+=`<g class="g-talk"><path d="M${f1(cx-9*s)} ${f1(cy-th/2-30*s)}h${f1(18*s)}a3 3 0 0 1 3 3v${f1(7*s)}a3 3 0 0 1-3 3h${f1(-10*s)}l-4 ${f1(4*s)}v${f1(-4*s)}h-4a3 3 0 0 1-3-3v${f1(-7*s)}a3 3 0 0 1 3-3z" fill="#fff" opacity=".92"/><text x="${f1(cx)}" y="${f1(cy-th/2-21*s)}" text-anchor="middle" font-size="${f1(9*s)}" fill="#333" font-family="monospace">…</text></g>`;
-  if(hl===x.id)g+=`<ellipse class="g-hl" cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(tw/2+14*s)}" ry="${f1(th/2+12*s)}" fill="none" stroke="#ffd34d" stroke-width="2.5"/>`;
-  g+=`<text x="${f1(cx)}" y="${f1(cy+th/2+16*s)}" text-anchor="middle" font-size="${f1(7*s)}" fill="#fff" opacity=".75" font-family="monospace">T${x.id}</text>`;
-  out+=g}
- return out}
-/* moving staff, placed by time so it looks the same on every redraw */
-function walkers(r,camId,fl,t,live){if(!live)return"";const busy=SAM.busyNight(r,SAM.syd(t).dow),ro=st.m.roster[r][busy?"busy":"quiet"];let g="";
- const room=M.ROOMS[r].find(x=>x[0]==camId);
- if(room&&(camId=="dining"||camId=="long"||camId=="private")){const tabs=fl.tabs.filter(x=>x.room==camId);if(!tabs.length)return"";const[, ,rx,ry,rw,rh]=room;
-  const n=camId=="dining"?Math.max(1,ro.waiter-1):1;for(let i=0;i<n;i++){const seg=Math.floor(t/7000+i*.37),fr=(t/7000+i*.37)%1,pick=k=>tabs[(SAM.h32("w"+i+k)%tabs.length)],a=pick(seg),b=pick(seg+1);
-   const pos=tb=>[.08+.84*(tb.x+tb.w/2-rx)/rw,.12+.8*(tb.y+tb.h-ry)/rh+.06],[u1,v1]=pos(a),[u2,v2]=pos(b),e=fr<.6?fr/.6:1,ee=e*e*(3-2*e),[x,y,s]=P(u1+(u2-u1)*ee,Math.min(.98,v1+(v2-v1)*ee));
-   g+=standing(x,y-8*s,s*.95,{shirt:"#f6f1e6",apron:"#1a1a1a",skin:SKIN[(i*2+3)%SKIN.length]})}
-  if(camId=="dining"&&Math.floor(t/45000)%3==0){const fr=(t/45000)%1,[x,y,s]=P(.1+.8*fr,.9);g+=standing(x,y-8*s,s,{shirt:"#2f2f38",skin:"#e6aa80",bald:true})+`<text x="${f1(x)}" y="${f1(y-28*s)}" text-anchor="middle" font-size="7" fill="#fff" font-family="monospace">BLAKE</text>`}}
- if(camId=="bar"){const n=ro.bar||1;for(let i=0;i<n;i++){const x=70+((t/3000+i*1.7)%1<.5?(t/3000+i*1.7)%1*2:2-((t/3000+i*1.7)%1)*2)*220,s=1.1;g+=standing(x,118,s,{shirt:"#2f2f38",apron:"#6b2a4a",skin:SKIN[(i*4+2)%SKIN.length]})}}
- if(camId=="kitchen"){const n=(ro.line||1)+(ro.larder||0);for(let i=0;i<n;i++){const x=60+i*(240/Math.max(1,n-1||1))+Math.sin(t/600+i)*8;g+=standing(x,120,1.25,{shirt:"#fff",apron:"#e8e1d2",hat:true,skin:SKIN[(i*5+1)%SKIN.length]})}
-  for(let i=0;i<6;i++)g+=`<path d="M${60+i*48-5} 50q5-${6+Math.sin(t/120+i)*3} 10 0" fill="#ff8a3d" opacity=".8"/>`}
- if(camId=="oven"){const n=ro.pizza||1;for(let i=0;i<n;i++)g+=standing(120+i*120+Math.sin(t/900+i)*14,168,1.3,{shirt:"#fff",apron:"#b4532d",skin:SKIN[(i*3+4)%SKIN.length]})}
- return g}
-function camDyn(r,camId,fl,t,live,light){let g="";const orca=M.unlockOn(st,r,"orca")&&((r=="pizza"&&camId=="long")||(r=="fine"&&camId=="dining"));
- if(orca){const[x1,y1]=P(.18,.2),[x2]=P(.82,.75),k=(t/9000)%2,dir=k<1?1:-1,ox=x1+20+(k<1?k:2-k)*(x2-x1-60),oy=y1-30+Math.sin(t/1500)*6;
-  g+=`<g transform="translate(${f1(ox)} ${f1(oy)}) scale(${dir} 1)"><path d="M-26 0q10-12 34-8q14 2 20 8q-6 8-20 9q-24 3-34-9z" fill="#111"/><path d="M-26 0l-10-8v16z" fill="#111"/><path d="M-4 -9l6-12 4 12z" fill="#111"/><ellipse cx="18" cy="-3" rx="5" ry="2.4" fill="#fff"/><path d="M-10 3q14 6 32 1" stroke="#fff" stroke-width="3" fill="none"/></g>`}
- g+=camTables(r,camId,fl,t);
- if(camId=="bar"){const bt=fl.tabs.filter(x=>x.room=="bar");let k=0;for(const x of bt)for(let i=0;i<2;i++){const sx=50+k*48;if(x.p&&i<x.p.n){g+=seated(sx,164,1.35,(x.p.a/1e4|0)+i)+`<rect x="${sx+8}" y="146" width="3" height="7" fill="#f3c9a8"/>`}g+=`<ellipse cx="${sx}" cy="186" rx="9" ry="3" fill="#2a1a10"/>`;k++}}
- g+=walkers(r,camId,fl,t,live);
- if(camId=="kitchen"){const q=fl.tabs.filter(x=>x.stage=="ent"||x.stage=="main").length;for(let i=0;i<Math.min(14,q);i++)g+=`<rect x="${28+i*22}" y="152" width="16" height="20" fill="#fffbe8" stroke="#aaa" stroke-width=".5"/><path d="M${31+i*22} 158h10M${31+i*22} 162h8M${31+i*22} 166h9" stroke="#555" stroke-width=".8"/>`;
-  g+=`<text x="12" y="230" fill="#123" font-size="10" font-family="monospace">TICKETS ON THE RAIL: ${q}</text>`}
- if(camId=="oven"){const pz=fl.tabs.filter(x=>x.stage=="main"&&x.lines&&x.lines.some(l=>/marg|diav|funghi/.test(l.id))).length;const glow=.55+.25*Math.sin(t/140);
-  g+=`<path d="M146 150q0-32 34-32t34 32z" fill="#ff7a2a" opacity="${live?glow.toFixed(2):.1}"/>`;for(let i=0;i<Math.min(4,pz);i++)g+=`<ellipse cx="${160+i*12}" cy="146" rx="7" ry="2.6" fill="#e8b66a" stroke="#a8321f"/>`;
-  g+=`<text x="12" y="230" fill="#3a2316" font-size="10" font-family="monospace">PIZZAS IN THE OVEN: ${Math.min(4,pz)}</text>`}
- if(camId=="cellar"&&live&&Math.floor(t/20000)%2==0){const fr=(t/20000)%1;g+=standing(40+fr*280,206,1.4,{shirt:"#2f2f38",apron:"#6b2a4a",skin:"#c68863"})}
- if(light=="closed")g+=`<rect width="360" height="240" fill="#020512" opacity=".66"/>`;else if(light=="prep")g+=`<rect width="360" height="240" fill="#bfd9ff" opacity=".12"/>`;else g+=`<rect width="360" height="240" fill="#ff9a3a" opacity="${r=="fine"?.1:.06}"/>`;
- return g}
 function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r];
  return`<svg class="g-mm" viewBox="0 0 360 410" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
   return`<g class="g-mmr${cams[cam]&&cams[cam][0]==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle">${n}</text></g>`}).join("")}
   ${r=="pizza"?`<g class="g-mmr${camId=="oven"?" on":""}" data-cam="4" role="button" tabindex="0" aria-label="Pizza oven"><circle cx="305" cy="350" r="26"/><text x="305" y="358" text-anchor="middle">Oven</text></g>`:""}</svg>`}
 
 /* ---------- the Cameras tab (home) ---------- */
+/* the cameras are the 3D room in js/room3d.js (a module that loads after this file); one canvas is moved into each new camera box.
+   Without WebGL the box shows a photo of the room instead. */
+const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
+function camPhoto(el){el.innerHTML=`<img class="cc3d-photo" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">This browser can't show the 3D cameras.</span>`}
+function mount3d(el,id){if(window.ROOM3D){ROOM3D.mount(el);ROOM3D.setCam(id);return}if(window.ROOM3D_FAILED)return camPhoto(el);
+ const ok=()=>{off();if(el.isConnected){ROOM3D.mount(el);ROOM3D.setCam(id)}},bad=()=>{off();if(el.isConnected)camPhoto(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
+ addEventListener("room3d-ready",ok);addEventListener("room3d-failed",bad)}
 function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}
  <div class="g-cols"><div class="g-camwrap">
- <div class="cctv" id="cctv"><svg id="camSvg" viewBox="0 0 360 240" role="img" aria-label="Camera ${cam+1}: ${list[cam][1]}"><g id="camBg"></g><g id="camDyn"></g></svg>
+ <div class="cctv" id="cctv"><div class="cc3d" id="cc3d" role="img" aria-label="Camera ${cam+1}: ${list[cam][1]}, 3D view"></div>
   <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
  <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"${i==cam?' aria-current="true"':""}><span>${c[1]}</span></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="replay" class="${camMode!=="room"?"on":""}">Replay last night</button><button data-m="room" class="${camMode==="room"?"on":""}">The room now</button></div>`:""}</div>
  <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,mo)}${complaintCard(r,mo)}${ideasCard()}</div></div></div>`);
  const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
- const v=V(),bg=v.querySelector("#camBg"),dyn=v.querySelector("#camDyn"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo);
- const camId=()=>list[cam][0];bg.innerHTML=roomBg(r,camId(),light,"c");
- const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;const nl=lightOf(mo);if(nl!==light){light=nl;bg.innerHTML=roomBg(r,camId(),light,"c")}}
+ const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="";
+ const camId=()=>list[cam][0];mount3d(box,camId());
+ const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;light=lightOf(mo)}
   const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
-  dyn.innerHTML=camDyn(r,camId(),fl,mo.vt,!!(mo.live||mo.replay),light);const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
+  const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key=open+":"+Math.round(lvl*10);
+  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({open,level:lvl})}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:light=="prep"?"PREP":"CLOSED"};
  frame();every(frame,mo.live?250:160);
  const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams();setMood()};
