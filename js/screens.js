@@ -223,5 +223,5 @@ function bXero(el){const opts=[["week","Since last Monday"],["month","The last f
 function route(h){stop();sync();document.body.classList.add("warm");let m;
  if(h=="play")hub();else if(h=="sam"||h=="sam-blake")home();else if(h=="sam-fine"||h=="sam-pizza")rest(h.slice(4));
  else if((m=h.match(/^sam-books(?:-(\w+))?$/)))books(BT.some(b=>b[0]==m[1])?m[1]:"journal");
- else if(!SAMM.route(h))home()}
+ else if(!SAMM.route(h)&&!KAREN.route(h))home()}
 return{route,stop,sync,get st(){return st},takeAway:()=>{const a={away:ctx.away,first:ctx.first};ctx.away=null;ctx.first=false;return a},reset:()=>{SAM.reset();st=null;sync()},save,flag,ic,samFace,head,slider,bindSl,stepper,bindStep,seg,bindSeg,bars,m0,m2,n0,stars,jEntry,download,EMB,every,setRaf:f=>{raf=f},plTable}})();

@@ -254,7 +254,7 @@ Outcome 3: Gesture is appreciated even if the AC stays the same.
 [4] Kids loved the plain pasta. Adults enjoyed the specials. Good family spot.
 [1] Cold garlic bread and a lukewarm main. Won’t be returning.
 [5] Follow-up date went even better than the first. Tiramisu still perfect.
-[3] Frugal night out. House wine was drinkable and the bill didn’t sting.
+[3] Cheap night out. House wine was drinkable and the bill didn’t sting.
 [4] Function group of twelve fitted well. Food came out together, mostly.
 [5] Old favourite. They still do the soft gnocchi the way we like it.
 [2] Overcooked pasta and the waiter forgot the side. Average at best.
@@ -264,7 +264,7 @@ Outcome 3: Gesture is appreciated even if the AC stays the same.
 [5] Best service in the area. Blake sorted a last-minute booking without fuss.
 [1] Lost our reservation and then the steak was cold in the middle. Avoid.
 [4] Good mid-week deal. Shared mains and the house red was decent.
-[5] Pairing table recommended the Nero d’Avola. It lifted the whole meal.
+[5] The sommelier recommended the Nero d’Avola. It lifted the whole meal.
 [3] Family meal was okay. High chair took ages and the kids menu was limited.
 [4] Regular visit. Same as always, which is exactly what we wanted.
 [2] Music too loud to talk and the coffee was weak. Food was better.
@@ -275,8 +275,8 @@ Outcome 3: Gesture is appreciated even if the AC stays the same.
 [1] Waited forever, wrong order, then an extra charge on the bill. Never again.
 [4] Solid date night. Cosy, good pasta, and they didn’t rush us.
 [5] The ragu has been excellent three visits in a row. Consistency wins.
-[3] Frugal table. We shared and it worked, but the garlic bread was average.
-[4] Old couple happy. Soft gnocchi and a quiet corner. Just right.
+[3] We shared everything to keep it cheap. It worked, but the garlic bread was average.
+[4] Forty years married and still coming here. Soft gnocchi and a quiet corner. Just right.
 [2] Air con freezing and the chairs hard. Food rescued it somewhat.
 [5] Best tiramisu in Sydney. Ordered it twice in one sitting.
 [4] First date went well enough that we’re going back. Good sign.

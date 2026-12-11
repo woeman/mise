@@ -1,6 +1,6 @@
 /* Mise — the page's hash router. The game (js/game.js) takes #sam (home: cameras or floor plan), #sam-cams, #sam-floor, #sam-menu,
    #sam-staff, #sam-decor, #sam-more and #sam-fine / #sam-pizza (pick a venue). The older screens keep #play (Sim Hub), #sam-blake (Blake's office),
-   #sam-books-*, #sam-learn, #sam-learn-N, #sam-daily, #sam-room. Margin sends its old #play and #sam links here. */
+   #sam-books-*, #sam-learn, #sam-learn-N, #sam-daily, #sam-room, and #sam-karen (Karen Battle, js/karen.js). Margin sends its old #play and #sam links here. */
 {
 function route(){SAMUI.stop();MUI.stop();let h=location.hash.slice(1);if(!/^(play|sam)(-[a-z0-9-]+)?$/.test(h))h="sam";
  if(!MUI.route(h))SAMUI.route(h);window.scrollTo(0,0)}
