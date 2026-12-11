@@ -28,6 +28,13 @@ for (const l of D["Overheard Table Snippets"]) {
   const k = TAG[m[1].toLowerCase()]; if (!k) throw new Error("unknown snippet tag: " + m[1]);
   (overheard[k] ||= []).push(m[2].trim());
 }
+/* kids-table.md: Grok's kids'-table chatter, heard at family tables. An entry may be a short exchange (two quoted lines). */
+for (const f of ["kids-table.md", "kids-table-2.md"]) {
+  for (const block of read(f).split(/\n(?=- )/)) {
+    const q = [...block.matchAll(/"([^"]+)"/g)].map(m => m[1].trim()); if (!q.length) continue;
+    (overheard.kids ||= []).push(q.join("\u201d \u201c"));
+  }
+}
 const complaints = [];
 for (const block of D["Small Complaints"].join("\n").split(/\n\s*\n/)) {
   const lines = block.split("\n").map(s => s.trim()).filter(Boolean); if (!lines.length) continue;
