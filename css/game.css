@@ -163,7 +163,7 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .g-cmpr{margin:10px 0 0;font-size:15px;line-height:1.4}
 /* reviews */
 .g-rev blockquote{margin:10px 0 0;padding:0 0 10px;border-bottom:1px solid var(--w-line)}.g-rev blockquote:last-of-type{border-bottom:0}
-.g-rev blockquote p{margin:4px 0 0;font-size:15px;line-height:1.4}.g-rev cite{display:block;margin-top:2px;font-size:13px;font-style:normal;color:var(--w-mute)}.g-char{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--w-gold);background:color-mix(in srgb,var(--w-gold) 10%,var(--w-card));font-size:14px;line-height:1.4}.g-char .mute{display:block;margin-top:2px;font-size:13px;color:var(--w-mute)}.g-rev .w-stars{color:var(--w-gold);letter-spacing:1px}.g-rev .w-stars i{font-style:normal;opacity:.25}
+.g-rev blockquote p{margin:4px 0 0;font-size:15px;line-height:1.4}.g-rev cite{display:block;margin-top:2px;font-size:13px;font-style:normal;color:var(--w-mute)}.g-char{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--w-gold);background:color-mix(in srgb,var(--w-gold) 10%,var(--w-card));font-size:14px;line-height:1.4}.g-char .mute{display:block;margin-top:2px;font-size:13px;color:var(--w-mute)}.g-char::after{content:"";display:table;clear:both}.g-face{float:left;width:56px;height:56px;border-radius:50%;object-fit:cover;margin:0 10px 4px 0}.g-rev .w-stars{color:var(--w-gold);letter-spacing:1px}.g-rev .w-stars i{font-style:normal;opacity:.25}
 /* Karen Battle */
 .kb-foe{display:flex;gap:12px;align-items:center}.kb-face{width:76px;height:76px;flex:none}
 .kb-foe h4{margin:2px 0}.kb-m{flex:1;display:grid;gap:8px;min-width:0}
