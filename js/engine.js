@@ -38,6 +38,8 @@ const REST={
   menu:[["Margherita pizza",24,6,.45],["Spaghetti carbonara",28,7,.35],["Garlic bread",12,2,.4],["House wine (glass)",13,3,.5],["Gelato",9,2,.2]],
   sens:"Pizza and pasta buyers watch the price. There are three other places on the same street."}};
 const RIDS=["fine","pizza"];
+/* the Mise game layer (js/mise.js) registers itself here: menu-driven spend, roster by role, decor and unlocks */
+let L=null;const setLayer=x=>{L=x};
 const SAM_PAY=150000,OWNER_DRAW=200000,OWNERS=["You","Frank"],CAPITAL=50000,WK=52;
 
 /* ---------- daily events (the same for every player on the same Sydney day) ---------- */
@@ -54,10 +56,10 @@ const EVK=["rain","footy","critic","tomato","heat","hols","fest"];
 function dayEvent(ymd){const r=rng(h32("ev"+ymd));return r()<.4?EVK[Math.floor(r()*EVK.length)]:"none"}
 
 /* ---------- chart of accounts. Codes are our own, for the Xero export. Debit balances are positive. ---------- */
-const ACC=[["090","Cash at bank","Asset"],["111","Takings to bank: Il Margine","Asset"],["112","Takings to bank: Trattoria Pronto","Asset"],
+const ACC=[["090","Cash at bank","Asset"],["160","Fit-out and decor","Asset"],["111","Takings to bank: Il Margine","Asset"],["112","Takings to bank: Trattoria Pronto","Asset"],
  ["800","Accounts payable","Liability"],["814","Wages payable","Liability"],["815","Tips held for staff","Liability"],
  ["960","Owner's capital: You","Equity"],["961","Owner's capital: Frank","Equity"],["970","Drawings: You","Equity"],["971","Drawings: Frank","Equity"],
- ["200","Sales revenue","Revenue"],["310","Cost of food sold","Expense"],["477","Casual wages","Expense"],["478","Salaries","Expense"],["469","Rent","Expense"],["470","Lease, insurance and utilities","Expense"]];
+ ["200","Sales revenue","Revenue"],["310","Cost of food sold","Expense"],["477","Casual wages","Expense"],["478","Salaries","Expense"],["469","Rent","Expense"],["470","Lease, insurance and utilities","Expense"],["480","Staff training and meals","Expense"]];
 const CODE=Object.fromEntries(ACC.map(a=>[a[1],a[0]]));
 const TILL={fine:"Takings to bank: Il Margine",pizza:"Takings to bank: Trattoria Pronto"};
 
@@ -67,9 +69,9 @@ function fresh(now){const t0=lastMonday(now),sp=syd(t0);
  const st={v:2,t:t0,day:sp.ymd,born:t0,jn:0,bal:{},journal:[],days:[],weeks:[],away:null,r:{},best:{room:0},daily:{},lessons:{},flags:{}};
  for(const rid of RIDS){const c=REST[rid];st.r[rid]={set:{price:c.price.def,early:0,busy:c.casual.busy,quiet:c.casual.quiet,qual:"std",shut:[]},rep:c.rep0,cur:null,hist:[]}}
  post(st,{t:t0,r:"",desc:"You and Frank each put $50,000 into the business",lines:[["Cash at bank",2*CAPITAL,0],["Owner's capital: You",0,CAPITAL],["Owner's capital: Frank",0,CAPITAL]]});
- st.wk={start:sp.ymd};monday(st,t0,sp,true);dayRow(st,sp.ymd);return st}
+ if(L)L.ensure(st);st.wk={start:sp.ymd};monday(st,t0,sp,true);dayRow(st,sp.ymd);return st}
 function load(now=Date.now()){let st=null;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(!st||st.v!==2||!st.r||!st.r.fine)st=fresh(now);return st}
+ if(!st||st.v!==2||!st.r||!st.r.fine)st=fresh(now);else if(L)L.ensure(st);return st}
 function save(st){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function reset(){try{localStorage.removeItem(KEY)}catch(e){}}
 
@@ -91,9 +93,13 @@ function demandQ(rid,o){const c=REST[rid],x=o.x,early=x<c.early.to,P=early?o.P*(
 /* one quarter hour of trade. Pure: reads the state, changes nothing */
 function tickCalc(st,rid,t){const sp=syd(t);if(!isOpenAt(rid,sp))return null;const R=st.r[rid],set=R.set,c=REST[rid];
  if(set.shut.includes(sp.ymd))return{closed:true};
- const ek=dayEvent(sp.ymd),S=staffOn(rid,set,sp.dow),rnd=rng(h32(rid+t)),x=sp.h+sp.m/60;
- const{P,d:base}=demandQ(rid,{x,P:set.price,early:set.early,dow:sp.dow,rep:R.rep,q:set.qual,ev:ek});
+ const ek=dayEvent(sp.ymd),rnd=rng(h32(rid+t)),x=sp.h+sp.m/60;
  const sr=v=>{const f=Math.floor(v);return f+(rnd()<v-f?1:0)};
+ if(L&&st.m){const m=L.mods(st,rid,sp.dow,ek),{d:b0}=demandQ(rid,{x,P:c.price.def,dow:sp.dow,rep:R.rep,ev:ek});
+  const d=sr(b0*m.dm*(.8+.4*rnd())),cap=sr(m.cap/4),served=Math.min(d,cap),lost=d-served,o=L.orders(st,rid,t,served,ek);
+  return{t,sp,P:served?r2(o.rev/served):m.spend,S:m.staff+2,q:"std",served,lost,rev:o.rev,food:o.food,wages:m.wpt,ek,dish:o.dish}}
+ const S=staffOn(rid,set,sp.dow);
+ const{P,d:base}=demandQ(rid,{x,P:set.price,early:set.early,dow:sp.dow,rep:R.rep,q:set.qual,ev:ek});
  const d=sr(base*(.8+.4*rnd())),cap=sr(staffCap(c,S)/4),served=Math.min(d,cap),lost=d-served;
  return{t,sp,P,S,q:set.qual,served,lost,rev:served*P,food:served*c.food[set.qual]*EV[ek].cost,wages:(S-2)*c.casual.rate*c.casual.shift/((c.to-c.from)*4),ek}}
 
@@ -105,10 +111,12 @@ function closeService(st,rid,t){const R=st.r[rid],s=R.cur;if(!s)return;R.cur=nul
  post(st,{t,r:rid,desc:`${c.name}: casual wages, ${nm}, ${s.staff-2} casuals (paid on Monday)`,lines:[["Casual wages",s.wages,0],["Wages payable",0,s.wages]]});
  const d=dayRow(st,s.ymd)[rid];d.open++;d.covers+=s.covers;d.lost+=s.lost;d.rev=r2(d.rev+s.rev);d.food=r2(d.food+s.food);d.wages=r2(d.wages+s.wages);d.tips=(d.tips||0)+tip;
  s.end=t;R.hist.unshift(s);R.hist.length=Math.min(R.hist.length,3);
- if(st.away){st.away.services++;st.away.covers+=s.covers;st.away.lost+=s.lost;st.away.rev+=s.rev}}
+ if(st.away){const a=st.away;a.services++;a.covers+=s.covers;a.lost+=s.lost;a.rev+=s.rev;
+  const b=(a.by||(a.by={}))[rid]||(a.by[rid]={services:0,covers:0,lost:0,rev:0,contrib:0,dish:{}});b.services++;b.covers+=s.covers;b.lost+=s.lost;b.rev=r2(b.rev+s.rev);b.contrib=r2(b.contrib+s.rev-s.food-s.wages);
+  for(const k in s.dish||{})b.dish[k]=(b.dish[k]||0)+s.dish[k]}}
 
 /* the week's fixed costs, by restaurant (rent, lease, the head chef's and manager's salaries) */
-const weekFixed=rid=>{const c=REST[rid];return{rent:c.rent,lease:c.lease,sal:r2((c.head.chef+c.head.mgr)/WK)}};
+const weekFixed=(rid,st)=>{const c=REST[rid],x=L&&st&&st.m?L.upkeep(st,rid):0;return{rent:c.rent,lease:c.lease+x,sal:r2((c.head.chef+c.head.mgr)/WK)}};
 /* Monday 9 am: close last week's books, write the weekly summary, then bank, pay and draw for the new week */
 function monday(st,t,sp,first){
  if(!first){const from=st.wk.start,days=st.days.filter(d=>d.ymd>=from&&d.ymd<sp.ymd),w={from,to:days.length?days[days.length-1].ymd:from,made:sp.ymd,r:{}};
@@ -122,17 +130,17 @@ function monday(st,t,sp,first){
  const wp=-(st.bal["Wages payable"]||0);if(wp>0)post(st,{t,r:"",desc:"Pay last week's casual wages",lines:[["Wages payable",wp,0],["Cash at bank",0,wp]]});
  const tp=-(st.bal["Tips held for staff"]||0);if(tp>0)post(st,{t,r:"",desc:"Pass last week's tips on to the staff",lines:[["Tips held for staff",tp,0],["Cash at bank",0,tp]]});
  st.wk={start:sp.ymd,ho:r2(SAM_PAY/WK),draw:r2(2*OWNER_DRAW/WK)};
- const sal=RIDS.map(rid=>[rid,weekFixed(rid).sal]),ho=r2(SAM_PAY/WK);
+ const sal=RIDS.map(rid=>[rid,weekFixed(rid,st).sal]),ho=r2(SAM_PAY/WK);
  post(st,{t,r:"",desc:"Salaries for the week: each head chef and manager, and Blake (operations manager for both)",lines:[...sal.map(([rid,v])=>["Salaries",v,0,rid]),["Salaries",ho,0,"ho"],["Cash at bank",0,r2(sal.reduce((a,x)=>a+x[1],0)+ho),""]]});
- for(const rid of RIDS){const f=weekFixed(rid);st.wk[rid]=f;post(st,{t,r:rid,desc:`${REST[rid].name}: rent and lease for the week (paid whether busy or quiet)`,lines:[["Rent",f.rent,0],["Lease, insurance and utilities",f.lease,0],["Cash at bank",0,f.rent+f.lease]]})}
+ for(const rid of RIDS){const f=weekFixed(rid,st);st.wk[rid]=f;post(st,{t,r:rid,desc:`${REST[rid].name}: rent and lease for the week (paid whether busy or quiet)`,lines:[["Rent",f.rent,0],["Lease, insurance and utilities",f.lease,0],["Cash at bank",0,f.rent+f.lease]]})}
  const dr=r2(OWNER_DRAW/WK);post(st,{t,r:"",desc:"Owners' drawings for the week: you and Frank each take your share",lines:[["Drawings: You",dr,0],["Drawings: Frank",dr,0],["Cash at bank",0,2*dr]]})}
 
 function newDay(st,t,sp){const prev=st.days.find(x=>x.ymd===st.day);
  if(prev)for(const rid of RIDS){const R=st.r[rid],c=REST[rid],d=prev[rid];if(!d.covers)continue;
-  const avgP=d.rev/d.covers,walk=d.lost/(d.covers+d.lost),fair=c.fair[R.set.qual];
-  const target=Math.max(1,Math.min(5,3.4+(R.set.qual=="prem"?.7:0)-Math.max(0,(avgP-fair)/fair)*4+Math.max(0,(fair-avgP)/fair)*1.5-walk*5));
+  const avgP=d.rev/d.covers,walk=d.lost/(d.covers+d.lost),fair=L&&st.m?L.fair(st,rid):c.fair[R.set.qual];
+  const target=Math.max(1,Math.min(5,3.4+(L&&st.m?L.repBonus(st,rid):R.set.qual=="prem"?.7:0)-Math.max(0,(avgP-fair)/fair)*4+Math.max(0,(fair-avgP)/fair)*1.5-walk*5));
   R.rep=r2(R.rep+(target-R.rep)*.2);d.rep=R.rep}
- st.day=sp.ymd;dayRow(st,sp.ymd);for(const rid of RIDS){const R=st.r[rid];R.set.shut=R.set.shut.filter(y=>y>=sp.ymd)}}
+ st.day=sp.ymd;dayRow(st,sp.ymd);if(L&&st.m)L.newDay(st,sp);for(const rid of RIDS){const R=st.r[rid];R.set.shut=R.set.shut.filter(y=>y>=sp.ymd)}}
 
 /* run the restaurants forward to now, one quarter hour at a time */
 function advance(st,now=Date.now()){let t=st.t;if(now-t>MAXBACK){t=Math.floor((now-MAXBACK)/TICK)*TICK;for(const rid of RIDS)st.r[rid].cur=null}
@@ -140,8 +148,8 @@ function advance(st,now=Date.now()){let t=st.t;if(now-t>MAXBACK){t=Math.floor((n
   if(sp.dow===1&&sp.h===9&&sp.m===0&&st.wk.start!==sp.ymd)monday(st,t,sp);
   for(const rid of RIDS){const R=st.r[rid],x=tickCalc(st,rid,t);
    if(x&&!x.closed){const key=sp.ymd;if(R.cur&&R.cur.key!==key)closeService(st,rid,t);
-    if(!R.cur)R.cur={key,ymd:sp.ymd,start:t,covers:0,lost:0,rev:0,food:0,wages:0,staff:x.S,P:x.P,q:x.q,ticks:[]};
-    const s=R.cur;s.covers+=x.served;s.lost+=x.lost;s.rev=r2(s.rev+x.rev);s.food=r2(s.food+x.food);s.wages=r2(s.wages+x.wages);s.staff=Math.max(s.staff,x.S);s.P=R.set.price;s.ticks.push([t,x.served,x.lost,x.P])}
+    if(!R.cur)R.cur={key,ymd:sp.ymd,start:t,covers:0,lost:0,rev:0,food:0,wages:0,staff:x.S,P:x.P,q:x.q,ticks:[],dish:{}};
+    const s=R.cur;s.covers+=x.served;s.lost+=x.lost;s.rev=r2(s.rev+x.rev);s.food=r2(s.food+x.food);s.wages=r2(s.wages+x.wages);s.staff=Math.max(s.staff,x.S);s.P=R.set.price;s.ticks.push([t,x.served,x.lost,x.P]);if(x.dish){s.dish=s.dish||{};for(const k in x.dish)s.dish[k]=(s.dish[k]||0)+x.dish[k]}}
    else if(R.cur)closeService(st,rid,t)}
   t+=TICK;n++}
  st.t=t;return n}
@@ -244,4 +252,4 @@ function xlsx(st){const sh=workbookSheets(st),ct='<?xml version="1.0" encoding="
   ...sh.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(s[1],s[2])])];
  return zip(files)}
 
-return{KEY,TZ,TICK,DAY,REST,RIDS,EV,EVK,ACC,CODE,DOW,DAYN,OWNER_DRAW,SAM_PAY,WK,syd,clock,hh,h32,rng,r2,load,save,reset,fresh,advance,tickCalc,isOpenAt,status,nextOpen,parties,service,bestService,daily,pl,tb,totalProfit,workbookSheets,xlsx,xeroCsv,XERO_HEAD,staffCap,staffOn,busyNight,weekFixed,dayEvent,RNAME}})();
+return{setLayer,demandQ,post,KEY,TZ,TICK,DAY,REST,RIDS,EV,EVK,ACC,CODE,DOW,DAYN,OWNER_DRAW,SAM_PAY,WK,syd,clock,hh,h32,rng,r2,load,save,reset,fresh,advance,tickCalc,isOpenAt,status,nextOpen,parties,service,bestService,daily,pl,tb,totalProfit,workbookSheets,xlsx,xeroCsv,XERO_HEAD,staffCap,staffOn,busyNight,weekFixed,dayEvent,RNAME}})();

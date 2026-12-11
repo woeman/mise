@@ -13,17 +13,29 @@ Mise is a restaurant sim for Will, a lecturer who teaches first-year economics a
 
 | Path | What it holds |
 |---|---|
-| `index.html` | Page shell. Loads base.css and mise.css, then utils, engine, screens, modes, main. |
+| `index.html` | Page shell. Loads base.css, mise.css and game.css, then utils, engine, mise, screens, modes, game, main. |
 | `css/base.css` | Design tokens, fonts, page shell and small shared classes, taken from Margin. |
 | `css/mise.css` | Mise's warm trattoria look (`body.warm`). |
+| `css/game.css` | The phone-first game screens: top bar, bottom tabs, CCTV overlay, floor plan, menu, staff, decor. |
 | `js/utils.js` | Small helpers: `esc`, `R`, `pick`, `shuf`, `nf`, `$$`, `pct`, `mk`. |
 | `js/engine.js` | The engine (`SAM`): the two restaurants, the quarter-hour clock on Sydney time, catch-up while away, the double-entry journal, Monday consolidation, the .xlsx writer and the Xero CSV. No screen code. |
+| `js/mise.js` | The game layer (`MISE`), registered into the engine with `SAM.setLayer`: dish and wine catalogue with ingredient-based food cost, guest types that order real dishes, roster by role and capacity, named staff, decor and ambience, the silly unlocks, the floor-plan replay (`floor`), forecasts and Blake's suggestions. No screen code. |
+| `js/game.js` | The game screens (`MUI`): Cameras (home), Floor, Menu, Staff, Decor, More. CCTV views and the floor plan are drawn in code. |
 | `js/screens.js` | Sim Hub and Blake's screens (`SAMUI`): artwork drawn in code (Blake, the two dining rooms), live and replayed service, the books. |
 | `js/modes.js` | Learn lessons, the Daily Special and Read the Room (`SAMM`). Lessons link to the matching Margin notes. |
 | `js/main.js` | Hash router. |
 | `tests/smoke.js` | Playwright smoke test. |
 
 Code names (`SAM`, `SAMUI`, `samFace`, the `sam-` routes) date from when the manager was called Sam. Only the player-facing text changed to Blake.
+
+## The game layer (Mise prototype)
+
+- `#sam` opens the game: a CCTV camera of the dining room (or the floor plan, a setting). Tabs: `#sam-cams`, `#sam-floor`, `#sam-menu`, `#sam-staff`, `#sam-decor`, `#sam-more`. `#sam-fine` and `#sam-pizza` pick a venue. The old home is `#sam-blake` (Blake's office).
+- Game state is `st.m` in the same save. `MISE.ensure` adds it to old saves on load, so existing players keep their books. Bump `st.m.ver` (call `MISE.touch`) after any change so the cached menu view and forecasts refresh.
+- With the layer on, a tick's takings and food cost come from actual parties ordering actual dishes (`MISE.orders`, seeded by tick), so the floor plan's bills are the same orders the books count. Demand still comes from the engine's curve, scaled by the menu's price level and ambience; capacity is the tightest role or the seats.
+- Silly unlocks (orca tank, the moon) need net worth, are labelled fantasy, and do nothing while `st.m.classMode` is on.
+- Purchases post to the journal: decor and unlocks to `160 Fit-out and decor` (an asset), training and staff meals to `480 Staff training and meals`, unlock upkeep to lease each Monday.
+- Not built yet from the design doc: weekend lunch hours, the bottle shop, cellar stock and waste, complaints and Karen Battle, rivals, weekly goals and the report card, custom dishes, lesson modes on the new engine, the art drop-in.
 
 ## The sim
 
@@ -35,7 +47,7 @@ Code names (`SAM`, `SAMUI`, `samFace`, the `sam-` routes) date from when the man
 - Accounting rules shown to students: tips are a liability (held for staff), not revenue; casual wages and food are accrued at the service and paid on Monday; drawings reduce equity and never appear in the P&L.
 - Every price, cost and demand setting is a made-up game number. Keep saying so in the UI. Real pay rates: point to the Fair Work Ombudsman's Pay Guide, don't quote them.
 - The Xero export follows the manual journal import layout as we understand it (`*Narration, *Date, Description, *AccountCode, *TaxRate, *Amount, TrackingName1, TrackingOption1`). It hasn't been checked against Xero's own template, so the in-app guide tells students to compare headings first.
-- Menu items (`REST[rid].menu`: name, price, food cost, share of guests who order it) drive the order ticker only. They are the hook for Will's opt-in menu designer later.
+- `REST[rid].menu` and `REST[rid].price` still drive the lessons and the Daily Special, which use the simpler one-average-bill model in `SAM.service`. The live restaurants use the game layer's menu.
 - Art style is warmer than the banknote look (`body.warm` in `css/mise.css`): terracotta awning, cream, basil and candlelight. Keep fonts the same.
 
 ## Checking your work
@@ -45,5 +57,7 @@ npm install
 npx playwright install chromium
 npm test
 ```
+
+In a cloud session where Playwright can't download a browser, run `CHROME_PATH=/usr/bin/google-chrome npm test`.
 
 Also open `index.html` in a browser (or `npm run serve`) and look at the screens you changed on a phone-sized window.
