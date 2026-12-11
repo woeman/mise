@@ -17,6 +17,7 @@ Mise is a restaurant sim for Will, a lecturer who teaches first-year economics a
 | `css/base.css` | Design tokens, fonts, page shell and small shared classes, taken from Margin. |
 | `css/mise.css` | Mise's warm trattoria look (`body.warm`). |
 | `css/game.css` | The phone-first game screens: top bar, bottom tabs, CCTV overlay, floor plan, menu, staff, decor. |
+| `css/luxe.css` | Loaded last. The evening look: dark theme, Cormorant headings, photo header, brass buttons, Sim Hub hero (`.lx-*`). Change colours and type here. |
 | `js/utils.js` | Small helpers: `esc`, `R`, `pick`, `shuf`, `nf`, `$$`, `pct`, `mk`. |
 | `js/engine.js` | The engine (`SAM`): the two restaurants, the quarter-hour clock on Sydney time, catch-up while away, the double-entry journal, Monday consolidation, the .xlsx writer and the Xero CSV. No screen code. |
 | `js/mise.js` | The game layer (`MISE`), registered into the engine with `SAM.setLayer`: dish and wine catalogue with ingredient-based food cost, guest types that order real dishes, roster by role and capacity, named staff, decor and ambience, the silly unlocks, the floor-plan replay (`floor`), forecasts and Blake's suggestions. No screen code. |
