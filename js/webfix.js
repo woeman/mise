@@ -99,7 +99,7 @@ function question(s,n){const w=s.weeks&&s.weeks[0];if(!w||!w.r)return null;const
   ()=>({q:"Which restaurant had more guests last week?",opts:["Il Margine","Trattoria Pronto"],a:F.covers>P.covers?0:1,why:`Il Margine had ${U.n0(F.covers)} guests and Pronto had ${U.n0(P.covers)}.`,ok:F.covers!=P.covers}),
   ()=>{const x=P.covers?P.rev/P.covers:0,f=y=>"$"+y.toFixed(2);return{q:"What did the average guest spend at Pronto last week? (Takings ÷ guests)",opts:[f(x),f(x*1.18),f(x*.84)],a:0,why:`${m0(P.rev)} ÷ ${U.n0(P.covers)} guests = ${f(x)} a head.`,ok:P.covers>0}},
   ()=>{const x=F.rev?100*F.food/F.rev:0;return{q:"What share of Il Margine's takings went on food and drink cost last week?",opts:[Math.round(x)+"%",Math.round(x+9)+"%",Math.max(1,Math.round(x-9))+"%"],a:0,why:`${m0(F.food)} ÷ ${m0(F.rev)} = ${Math.round(x)}%.`,ok:F.rev>0&&x>10}},
-  ()=>({q:"Which restaurant made more profit last week?",opts:["Il Margine","Trattoria Pronto"],a:F.net>P.net?0:1,why:`Il Margine made ${m0(F.net)} and Pronto made ${m0(P.net)}, after rent, wages and food.`,ok:F.net!=P.net})];
+  ()=>({q:"Which restaurant made more profit last week?",opts:["Il Margine","Trattoria Pronto"],a:F.net>P.net?0:1,why:`Il Margine made ${m0(F.net)} and Pronto made ${m0(P.net)}, after all its costs.`,ok:F.net!=P.net})];
  for(let i=0;i<4;i++){const o=Q[(n+i)%4]();if(o.ok){const ord=o.opts.map((t,j)=>({t,j})).sort((a,b)=>SAM.h32(n+a.t)-SAM.h32(n+b.t));return{...o,opts:ord.map(x=>x.t),a:ord.findIndex(x=>x.j==o.a),w}}}
  return null}
 
@@ -120,7 +120,7 @@ function page(){const s=st(),w=web(s),key=weekKey(),n=weekNo(key),C=CH[n%CH.leng
    <ul class="wf-checks" id="wf-res" aria-live="polite"></ul></section>
   <section class="w-card"><h4>How guests see it</h4><p class="small mute">A safe preview: links and photos are switched off, and nothing on it can run.</p><iframe class="wf-prev" id="wf-prev" sandbox="" title="Preview of the ${esc(v.name)} page"></iframe></section>
   <section class="w-card" id="wf-q">${qCard(w,Q)}</section>
-  <p class="w-foot">Each page you finish lifts that restaurant's bookings by 1%, up to 4% (Pronto +${boost("pizza")}%, Il Margine +${boost("fine")}% so far). It's a game number, not a real-world one.${xpOn()?" Finishing the week's page adds 30 study XP to your Margin profile, and a right books answer 10 more. Games can add up to a tenth of what you earn studying.":""}</p></div></div>`;
+  <p class="w-foot">Each page you finish lifts that restaurant's bookings by 1%, up to 4% (<span id="wf-boost">Pronto +${boost("pizza")}%, Il Margine +${boost("fine")}% so far</span>). It's a game number, not a real-world one.${xpOn()?" Finishing the week's page adds 30 study XP to your Margin profile, and a right books answer 10 more. Games can add up to a tenth of what you earn studying.":""}</p></div></div>`;
  const v0=V(),ta=v0.querySelector("#wf-src");
  U.bindSeg(v0,"wv",x=>{w.wk.src[rid]=ta.value;w.rid=x;U.save();page()});
  v0.querySelector("#wf-reset").onclick=()=>{ta.value=C.start(v);update(C,v,w,rid,ta.value,true)};
@@ -131,10 +131,11 @@ function update(C,v,w,rid,src,store){const s=st(),res=run(C,v,src),ok=res.filter
  if(store){w.wk.src[rid]=src}
  let note="";
  if(all&&!w.wk.site[rid]){w.wk.site[rid]=1;const d=w.done[rid]||(w.done[rid]=[]);if(!d.includes(C.id)){d.push(C.id);M.touch(s)}
-  if(!w.wk.xp){w.wk.xp=1;const g=xp(30,"Mise weekly website challenge");note=g?` +${g} study XP added to Margin.`:""}store=true}
+  if(!w.wk.xp){w.wk.xp=1;const g=xp(30,"Mise weekly website challenge");note=g?` +${g} study XP added to Margin${g<30?" (games can add up to a tenth of your study XP)":""}.`:xpOn()?" Your game XP is at its limit for now; study in Margin to make room.":""}store=true}
  if(store)U.save();
  el.querySelector("#wf-res").innerHTML=res.map(r=>`<li class="${r.ok?"ok":""}"><b>${r.ok?"✓":"○"}</b><span>${esc(r.label)}${r.ok?"":`<small>${esc(r.hint)}</small>`}</span></li>`).join("");
  el.querySelector("#wf-state").innerHTML=w.wk.site[rid]?`<b class="wf-done">Done for ${v.short} this week.</b>${note}${w.wk.site.fine&&w.wk.site.pizza?"":` You can do the other restaurant's site too.`}`:`${ok} of ${res.length} checks pass. Edit the HTML below; the checks update as you type.`;
+ const b=el.querySelector("#wf-boost");if(b)b.textContent=`Pronto +${Math.min(4,w.done.pizza.length)}%, Il Margine +${Math.min(4,w.done.fine.length)}% so far`;
  el.querySelector("#wf-prev").srcdoc=preview(src)}
 
 function qCard(w,Q){if(!Q)return`<h4>Books question</h4><p class="small">Your first Monday summary isn't in yet. Next Monday there'll be a question on last week's books here.</p>`;

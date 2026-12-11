@@ -241,3 +241,4 @@ button.w-link{background:none;border:0;padding:0;cursor:pointer}
 .wf-opts .w-btn{min-height:46px;text-transform:none;letter-spacing:0;font:600 15px/1.2 var(--body)}
 .wf-opts .w-btn.right{background:var(--w-basil);color:#fff8ea;box-shadow:none;opacity:1}
 .wf-opts .w-btn.wrong{box-shadow:inset 0 0 0 2px var(--w-tom);color:var(--w-tom);opacity:1}
+.wf-row .w-seg button{white-space:nowrap}
