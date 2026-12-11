@@ -177,7 +177,7 @@ const hasBank=()=>typeof BANK!="undefined";
 // what the camera's microphone picks up right now: a line from one occupied table every eight seconds (real time, so replays stay readable)
 function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const slot=Math.floor(Date.now()/8000),fresh=Date.now()%8000<6500;if(!fresh)return null;
  if(camId=="kitchen"||camId=="oven"){const L=BANK.shouts;return{id:null,text:"“"+L[SAM.h32("sh"+slot)%L.length]+"”"}}
- const G=r=="fine"&&BANK.margine,sell=()=>({id:null,text:`Sommelier: “${G.upsell[SAM.h32("up"+slot)%G.upsell.length]}”`});
+ const G=r=="fine"?BANK.margine:BANK.pronto,sell=()=>({id:null,text:`${r=="fine"?"Sommelier":"Waiter"}: “${G.upsell[SAM.h32("up"+slot)%G.upsell.length]}”`});
  if(G&&(camId=="cellar"||(camId=="bar"&&SAM.h32("ub"+slot)%2)))return sell();
  const tabs=fl.tabs.filter(x=>x.room==camId&&x.p&&x.stage!="empty"&&x.stage!="reset");if(!tabs.length)return null;
  const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,L=BANK.overheard[type]||BANK.overheard.regular,reg=regularAt(r,tb);
@@ -197,12 +197,16 @@ function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;cons
 const BAND={frugal:"low",family:"low",big:"high",date:"medium",follow:"medium",regular:"medium"};
 function characterAt(r,x){const p=x.p,band=p&&BANK.characters&&BAND[p.type];if(!band)return null;const h=SAM.h32("ch"+p.s+x.id);if(h%4)return null;
  const L=BANK.characters.filter(c=>c.spend==band&&!(r=="fine"&&c.pizza));return L.length?L[(h>>2)%L.length]:null}
-// at Il Margine every regulars' table is one of Grok's six regulars, who keep to their own nights
-function regularAt(r,x){const p=x.p,G=r=="fine"&&p&&p.type=="regular"&&hasBank()&&BANK.margine;if(!G)return null;return G.regulars[SAM.h32("rg"+SAM.syd(p.s).ymd+x.id)%G.regulars.length]}
+// every regulars' table is one of Grok's six regulars for that venue, who keep to their own nights
+function regularAt(r,x){const p=x.p,G=p&&p.type=="regular"&&hasBank()&&(r=="fine"?BANK.margine:BANK.pronto);if(!G)return null;return G.regulars[SAM.h32("rg"+SAM.syd(p.s).ymd+x.id)%G.regulars.length]}
 // three wine-list notes a day at Il Margine, from Grok's list for its cellar
 function cellarCard(){const G=rid()=="fine"&&hasBank()&&BANK.margine;if(!G)return"";const day=SAM.syd(Date.now()).ymd,L=G.cellar,out=[];
  for(let i=0;out.length<3&&i<30;i++){const w=L[SAM.h32("wl"+day+i)%L.length];if(!out.includes(w))out.push(w)}
  return`<section class="w-card g-rev g-cel"><h4>On the wine list tonight</h4>${out.map(w=>`<blockquote><p><b>${esc(w.name)}</b> · ${esc(w.grape)}, ${esc(w.from)}. ${esc(w.note)}</p><cite>${w.glass?"By the glass":"Bottle only"}${w.cellar?" · from the cellar":""}</cite></blockquote>`).join("")}<p class="small mute">A new three each day.</p></section>`}
+// four lines a day from Trattoria Pronto's specials board (Grok's), without the board's prices
+function boardCard(){const G=rid()=="pizza"&&hasBank()&&BANK.pronto;if(!G)return"";const day=SAM.syd(Date.now()).ymd,L=G.specials,out=[];
+ for(let i=0;out.length<4&&i<40;i++){const x=L[SAM.h32("sb"+day+i)%L.length];if(!out.includes(x))out.push(x)}
+ return`<section class="w-card g-board"><h4>On the board today</h4><ul>${out.map(x=>`<li><b>${esc(x.dish)}</b> · ${esc(x.note)}</li>`).join("")}</ul><p class="small mute">The chalkboard changes each day.</p></section>`}
 function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pronto|pizza/i:/Il Margine/i,
  L=BANK.reviews.concat((BANK.characters||[]).filter(c=>!(r=="fine"&&c.pizza)).map(c=>({stars:c.stars,text:c.review,by:c.name}))).filter(x=>!other.test(x.text)),day=SAM.syd(Date.now()).ymd,out=[];
  for(let i=0;out.length<3&&i<40;i++){const x=L[SAM.h32("rv"+day+r+i)%L.length];if(!out.includes(x))out.push(x)}
@@ -331,7 +335,7 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">More</h2>
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
  <div class="w-modes"><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a></div>
- ${cellarCard()}${reviewsCard()}
+ ${cellarCard()}${boardCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
  <div class="w-row"><div><b>Class mode</b><span class="small mute g-blk">Switches off the fantasy unlocks so the numbers stay realistic.</span></div><button class="w-toggle ${cls?"on":""}" id="oCls" aria-pressed="${cls}" aria-label="Class mode"><i></i></button></div>
