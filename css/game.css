@@ -201,6 +201,8 @@ body.warm .app:has(.g-page){padding-bottom:0}
 /* wide screens: the camera on the left, the venue map and the night's cards on the right */
 @media(min-width:1000px){
  body.mise .app{max-width:1180px}
+ .g-row .g-ven{flex:0 1 440px;margin-left:auto}
+ .g-top{padding-left:20px;padding-right:20px}
  .g-tabs{width:min(720px,100%);border:1px solid var(--w-line);border-bottom:0;border-radius:16px 16px 0 0}
  .g-toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
  .g-page:not(:has(.g-cols)) .g-body{max-width:760px;margin:0 auto}
@@ -211,5 +213,6 @@ body.warm .app:has(.g-page){padding-bottom:0}
  .g-cols .g-camnav,.g-cols .g-cmode{padding-left:0;padding-right:0;margin-left:0;margin-right:0}
  .g-cols .g-mapbox{display:block;margin-top:14px;padding:10px 14px 12px;border-radius:14px;background:var(--w-card);border:1px solid var(--w-line);text-align:center}
  .g-cols .g-mapbox .g-h5{margin:0}
+ .g-cols .g-mm{width:250px}
  .g-cols .g-side>.pad{padding-left:0;padding-right:0}
 }
