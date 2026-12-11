@@ -186,14 +186,22 @@ function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const 
  if(reg)return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${reg.name.replace(/ \(.*\)$/,"")}: “${reg.chat[SAM.h32("rc"+slot+tb.id)%reg.chat.length]}”`};
  return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
 const kbOf=()=>st.m.kb||(st.m.kb={cp:{},won:0,lost:0});
-function complaintOf(r,mo){if(!hasBank()||!mo.svc)return null;const key=SAM.syd(mo.svc.start).ymd+r,L=BANK.complaints,tabs=M.layout(r,st);
- return{key,c:L[SAM.h32("cp"+key)%L.length],t:tabs[SAM.h32("ct"+key)%tabs.length].id}}
-function complaintCard(r,mo){const x=complaintOf(r,mo);if(!x||kbOf().cp[x.key]!=null)return"";
- return`<section class="w-card g-cmp" id="gCmp"><div class="g-blake">${U.samFace("worry")}<div><span class="w-kicker">${mo.live?"Just now":"Last night"} · Table ${x.t}</span><h4>“${esc(x.c.says)}”</h4></div></div>
+// two days in three the complaint is one of Grok's fuller scenarios (complaints-1.md), costed in money, reputation and morale;
+// otherwise a quick one from diners.md. Scenarios tied to one venue (wine pairing, risotto, kids' chips) only show there.
+function complaintOf(r,mo){if(!hasBank()||!mo.svc)return null;const key=SAM.syd(mo.svc.start).ymd+r,tabs=M.layout(r,st),t=tabs[SAM.h32("ct"+key)%tabs.length].id,
+  S=(BANK.scenarios||[]).filter(s=>!s.at||s.at==r);
+ if(S.length&&SAM.h32("cs"+key)%3)return{key,t,s:S[SAM.h32("cp"+key)%S.length]};
+ const L=BANK.complaints;return{key,t,c:L[SAM.h32("cp"+key)%L.length]}}
+const fx=o=>{const n=(v,w)=>v?`${v>0?"+":"−"}${Math.abs(v)} ${w}`:"";return[o.money?`−$${Math.abs(o.money)}`:"",n(o.rep,"rep"),n(o.morale,"morale")].filter(Boolean).join(" · ")||"No cost"};
+function complaintCard(r,mo){const x=complaintOf(r,mo);if(!x||kbOf().cp[x.key]!=null)return"";const when=mo.live?"Just now":"Last night";
+ if(x.s)return`<section class="w-card g-cmp" id="gCmp"><div class="g-blake">${U.samFace("worry")}<div><span class="w-kicker">${when} · Table ${x.t} · ${esc((M.TYPES[x.s.type]||{}).n||"")}</span><h4>${esc(x.s.title)}</h4></div></div>
+  <p class="g-cmpw">${esc(x.s.what)}</p><p class="small">Blake asks how you'd like it handled.</p><div class="g-cmpo">${x.s.options.map((o,i)=>`<button class="w-btn ghost" data-i="${i}">${esc(o.do)}<small class="g-cmpfx">${fx(o)}</small></button>`).join("")}</div></section>`;
+ return`<section class="w-card g-cmp" id="gCmp"><div class="g-blake">${U.samFace("worry")}<div><span class="w-kicker">${when} · Table ${x.t}</span><h4>“${esc(x.c.says)}”</h4></div></div>
   <p class="small">Blake asks how you'd like it handled.</p><div class="g-cmpo">${x.c.options.map((o,i)=>`<button class="w-btn ghost" data-i="${i}">${esc(o.do)}</button>`).join("")}</div></section>`}
-function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;const x=complaintOf(rid(),moment(rid()));if(!x)return;
- box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];M.touch(st);save();
-  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(x.c.options[i].do)}</b><br>${esc(x.c.options[i].then)}</p>`})}
+function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;const r=rid(),x=complaintOf(r,moment(r));if(!x)return;
+ box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();if(k.cp[x.key]!=null)return;k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];
+  const o=(x.s||x.c).options[i];if(x.s)M.complaint(st,r,o,`complaint at table ${x.t}, ${x.s.title}`);M.touch(st);save();
+  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(o.do)}</b><br>${esc(o.then)}${x.s?`<br><span class="small">${fx(o)}</span>`:""}</p>`})}
 // reviews for this venue: three a day, skipping any that name the other restaurant
 // one table in four holds a character from diners-2.md, matched to how the table spends; never at a function, never pizza at Il Margine
 const BAND={frugal:"low",family:"low",big:"high",date:"medium",follow:"medium",regular:"medium"};

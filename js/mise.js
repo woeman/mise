@@ -200,6 +200,10 @@ function buyDecor(st,rid,k){const lvl=st.m.decor[rid][k]||0;if(lvl>=4)return fal
 function train(st,rid,pid,stat){const p=st.m.team[rid].find(x=>x.id===pid);if(!p||p[stat]>=5)return false;
  spend(st,rid,450,"Staff training and meals",`${REST[rid].name}: ${stat=="speed"?"speed":"upselling"} course for ${p.name}`);p[stat]++;touch(st);return true}
 function staffMeal(st,rid){spend(st,rid,320,"Staff training and meals",`${REST[rid].name}: staff meal before service`);st.m.morale[rid]=Math.min(100,st.m.morale[rid]+8);touch(st)}
+// a complaint handled your way (text/grok-bank/complaints-1.md): what you comp or refund comes out of the bank,
+// reputation moves a little (it drifts back toward where service puts it), and staff morale moves two points per step
+function complaint(st,rid,o,desc){if(o.money<0)spend(st,rid,-o.money,"Complaints: comps and refunds",`${REST[rid].name}: ${desc}`);
+ const R=st.r[rid];R.rep=Math.round(Math.max(1,Math.min(5,R.rep+.03*o.rep))*100)/100;st.m.morale[rid]=Math.max(0,Math.min(100,st.m.morale[rid]+2*o.morale));touch(st)}
 function hire(st,rid,role){const r=rng(h32("hire"+rid+st.m.hired++)),used=new Set(st.m.team[rid].map(p=>p.name));let nm=NAMES[Math.floor(r()*NAMES.length)];for(let i=0;i<40&&used.has(nm);i++)nm=NAMES[Math.floor(r()*NAMES.length)];
  const p={id:rid+"h"+st.m.hired,name:nm,role,speed:1+Math.floor(r()*4),upsell:1+Math.floor(r()*4)};st.m.team[rid].push(p);touch(st);return p}
 function setRoster(st,rid,night,role,n){const max=st.m.team[rid].filter(p=>p.role===role).length;st.m.roster[rid][night][role]=clamp(n,1,max);touch(st)}
@@ -242,5 +246,5 @@ function floor(st,rid,svc,vt){const tabs=layout(rid,st).map(x=>({...x,free:0,p:n
  return out}
 
 return{PANTRY,TARGET,CATN,COURSES,MENU,WINE,TYPES,ROLES,DECOR,UNL,ROOMS,CAMS,STAGES,STAY,GLASSES,ensure,touch,view,dishCost,priceOf,wPrice,costTag,orders,mods,caps,sample,
- ambience,priceLevel,fair,repBonus,upkeep,newDay,forecast,week,suggestions,apply,netWorth,buyDecor,decorCost,train,staffMeal,hire,setRoster,setPrice,resetMenu,buyUnlock,toggleUnlock,unlockOn,active,layout,floor,evCost}})();
+ ambience,priceLevel,fair,repBonus,upkeep,newDay,forecast,week,suggestions,apply,netWorth,buyDecor,decorCost,train,staffMeal,complaint,hire,setRoster,setPrice,resetMenu,buyUnlock,toggleUnlock,unlockOn,active,layout,floor,evCost}})();
 SAM.setLayer(MISE);

@@ -59,7 +59,7 @@ function dayEvent(ymd){const r=rng(h32("ev"+ymd));return r()<.4?EVK[Math.floor(r
 const ACC=[["090","Cash at bank","Asset"],["160","Fit-out and decor","Asset"],["111","Takings to bank: Il Margine","Asset"],["112","Takings to bank: Trattoria Pronto","Asset"],
  ["800","Accounts payable","Liability"],["814","Wages payable","Liability"],["815","Tips held for staff","Liability"],
  ["960","Owner's capital: You","Equity"],["961","Owner's capital: Frank","Equity"],["970","Drawings: You","Equity"],["971","Drawings: Frank","Equity"],
- ["200","Sales revenue","Revenue"],["310","Cost of food sold","Expense"],["477","Casual wages","Expense"],["478","Salaries","Expense"],["469","Rent","Expense"],["470","Lease, insurance and utilities","Expense"],["480","Staff training and meals","Expense"]];
+ ["200","Sales revenue","Revenue"],["310","Cost of food sold","Expense"],["477","Casual wages","Expense"],["478","Salaries","Expense"],["469","Rent","Expense"],["470","Lease, insurance and utilities","Expense"],["480","Staff training and meals","Expense"],["481","Complaints: comps and refunds","Expense"]];
 const CODE=Object.fromEntries(ACC.map(a=>[a[1],a[0]]));
 const TILL={fine:"Takings to bank: Il Margine",pizza:"Takings to bank: Trattoria Pronto"};
 
