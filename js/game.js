@@ -31,11 +31,15 @@ function tabbar(){return`<nav class="g-tabs" aria-label="Sections">${TABS.map(([
 function shell(body){V().innerHTML=`<div class="g-page">${topbar()}<div class="g-body">${body}</div>${tabbar()}</div>`;
  V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)});bindMusic()}
 /* ---------- music: the mood follows how full the room is (js/music.js) ---------- */
-let busyMood=false;
-function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc)return"calm";if(!mo.live&&!mo.replay)return"calm";
- const fl=M.floor(st,r,mo.svc,mo.vt),n=fl.tabs.length||1,full=fl.tabs.filter(x=>x.p).length/n,sp=SAM.syd(mo.vt),c=REST[r];
- if(sp.h*60+sp.m>=c.to*60-30&&full<.5)return"close";              // last half hour with the room emptying
- busyMood=busyMood?full>=.4:full>=.6;return busyMood?"busy":"calm"} // a little give so it doesn't flick between tracks
+let busyMood="";
+function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc||(!mo.live&&!mo.replay))return"calm";
+ const fl=M.floor(st,r,mo.svc,mo.vt),n=fl.tabs.length||1,full=fl.tabs.filter(x=>x.p).length/n,sp=SAM.syd(mo.vt),c=REST[r],now=sp.h*60+sp.m;
+ // a little give at each step so it doesn't flick between tracks
+ busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
+ if(busyMood)return busyMood;
+ if((now>=c.to*60-30||sp.h>=21)&&full<.5)return"close";             // late, with the room emptying
+ if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&M.CAMS[r][cam][0]=="cellar")return"close"; // the wine cellar on a quiet night
+ return sp.h<16?"lunch":"calm"}
 function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
 const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
 function musicBtn(){const o=MUSIC.on();return`<button class="g-mus ${o?"on":""}" id="gMus" aria-pressed="${o}" aria-label="Music ${o?"on":"off"}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE}${o?"":'<path d="M3 3l18 18"/>'}</svg></button>`}
@@ -162,7 +166,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
   dyn.innerHTML=camDyn(r,camId(),fl,mo.vt,!!(mo.live||mo.replay),light);const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:light=="prep"?"PREP":"CLOSED"};
  frame();every(frame,mo.live?250:160);
- const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams()};
+ const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams();setMood()};
  v.querySelector("#camPrev").onclick=()=>go(cam-1);v.querySelector("#camNext").onclick=()=>go(cam+1);v.querySelectorAll(".g-dots button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
  v.querySelectorAll(".g-mmr").forEach(g=>{const f=()=>{const i=+g.dataset.cam;if(i>=0)go(i)};g.onclick=f;g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
  const cc=v.querySelector("#cctv");let x0=null;cc.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});cc.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cam+(dx<0?1:-1))});
