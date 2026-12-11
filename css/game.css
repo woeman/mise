@@ -36,8 +36,9 @@ body.warm .app:has(.g-page){padding-bottom:0}
 
 /* CCTV */
 .g-camwrap{margin-top:10px}
-.g-mapbox{padding:0 max(12px,env(safe-area-inset-left,0px));display:flex;justify-content:center}
-.g-mm{width:118px;height:auto;display:block;margin-bottom:8px}
+/* the venue map is too small to read on a phone, where the named camera buttons do its job; it shows on wide screens */
+.g-mapbox{display:none}
+.g-mm{width:200px;height:auto;display:block;margin:6px auto 4px}
 .g-mmr rect,.g-mmr circle{fill:var(--w-card);stroke:var(--w-line);stroke-width:3;cursor:pointer}
 .g-mmr text{font:700 22px var(--body);fill:var(--w-mute);pointer-events:none}
 .g-mmr.on rect,.g-mmr.on circle{fill:var(--w-terra);stroke:#7a3018}
@@ -54,11 +55,12 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .cctv.small{margin-top:6px}
 .g-hl{animation:gpulse 1s infinite}
 .g-camnav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px max(10px,env(safe-area-inset-left,0px)) 0}
-.g-camnav>button{width:48px;height:44px;border-radius:12px;font:600 28px/1 var(--body);color:var(--w-terra);background:var(--w-card);border:1px solid var(--w-line)}
-.g-dots{display:flex;gap:4px}
-.g-dots button{width:26px;height:44px;display:grid;place-items:center}
-.g-dots button::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--w-line)}
-.g-dots button.on::after{background:var(--w-terra);width:14px;height:14px}
+.g-camnav>button{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0 0 4px;border-radius:12px;font:600 28px/1 var(--body);color:var(--w-terra);background:var(--w-card);border:1px solid var(--w-line)}
+/* the cameras by name, so you can see where each one points without the map */
+.g-dots{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px}
+.g-dots::-webkit-scrollbar{display:none}
+.g-dots button{flex:none;min-height:40px;padding:0 12px;border-radius:99px;scroll-snap-align:center;font:700 12px/1 var(--cap);letter-spacing:.04em;color:var(--w-mute);background:var(--w-card);border:1px solid var(--w-line);white-space:nowrap}
+.g-dots button.on{color:#fff6e6;background:var(--w-terra);border-color:#7a3018}
 .g-cmode{margin:8px max(10px,env(safe-area-inset-left,0px)) 0}
 
 /* cards */
@@ -195,3 +197,19 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .g-board li b{color:#fff}
 
 .w-frank::after{content:"";display:block;clear:both}.w-fface{float:left;width:48px;height:48px;border-radius:50%;margin:2px 10px 4px 0;object-fit:cover}
+
+/* wide screens: the camera on the left, the venue map and the night's cards on the right */
+@media(min-width:1000px){
+ body.mise .app{max-width:1180px}
+ .g-tabs{width:min(720px,100%);border:1px solid var(--w-line);border-bottom:0;border-radius:16px 16px 0 0}
+ .g-toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+ .g-page:not(:has(.g-cols)) .g-body{max-width:760px;margin:0 auto}
+ .g-body>.g-away{max-width:none;margin:14px 20px 0}
+ .g-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:22px;align-items:start;padding:0 20px}
+ .g-cols .g-camwrap{position:sticky;top:96px;margin-top:14px}
+ .g-cols .cctv{margin:0}
+ .g-cols .g-camnav,.g-cols .g-cmode{padding-left:0;padding-right:0;margin-left:0;margin-right:0}
+ .g-cols .g-mapbox{display:block;margin-top:14px;padding:10px 14px 12px;border-radius:14px;background:var(--w-card);border:1px solid var(--w-line);text-align:center}
+ .g-cols .g-mapbox .g-h5{margin:0}
+ .g-cols .g-side>.pad{padding-left:0;padding-right:0}
+}

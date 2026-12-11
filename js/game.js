@@ -155,12 +155,13 @@ function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r];
 function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}
- <div class="g-camwrap"><div class="g-mapbox">${miniMap(r,list[cam][0])}</div>
+ <div class="g-cols"><div class="g-camwrap">
  <div class="cctv" id="cctv"><svg id="camSvg" viewBox="0 0 360 240" role="img" aria-label="Camera ${cam+1}: ${list[cam][1]}"><g id="camBg"></g><g id="camDyn"></g></svg>
   <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
- <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
+ <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"${i==cam?' aria-current="true"':""}><span>${c[1]}</span></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="replay" class="${camMode!=="room"?"on":""}">Replay last night</button><button data-m="room" class="${camMode==="room"?"on":""}">The room now</button></div>`:""}</div>
- <div class="pad">${nightCard(r,mo)}${complaintCard(r,mo)}${ideasCard()}</div>`);
+ <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,mo)}${complaintCard(r,mo)}${ideasCard()}</div></div></div>`);
+ const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
  const v=V(),bg=v.querySelector("#camBg"),dyn=v.querySelector("#camDyn"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo);
  const camId=()=>list[cam][0];bg.innerHTML=roomBg(r,camId(),light,"c");
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;const nl=lightOf(mo);if(nl!==light){light=nl;bg.innerHTML=roomBg(r,camId(),light,"c")}}
