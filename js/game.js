@@ -261,16 +261,21 @@ function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Ta
 /* ---------- the Menu tab: menu and wine pricing with game-calculated food cost ---------- */
 /* ChatGPT's art batch 2 (art/batch-2/web): dish photos, wine labels, table stage icons and Il Margine room photos */
 const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",diav:"salami-pizza",prawn:"seafood-linguine",fish:"market-fish",steak:"steak",tira:"tiramisu",
-  agno:"#agnolotti",carpac:"#beef-carpaccio",tart:"#chocolate-tart",risotto:"#mushroom-risotto",osso:"#osso-buco",duck:"#roast-duck",scallop:"#scallop-crudo",tagl:"#truffle-tagliolini"},
+  agno:"#agnolotti",carpac:"#beef-carpaccio",tart:"#chocolate-tart",risotto:"#mushroom-risotto",osso:"#osso-buco",duck:"#roast-duck",scallop:"#scallop-crudo",tagl:"#truffle-tagliolini",
+  burrata:{pizza:"#burrata",fine:"#burrata-heirloom-tomato"},calam:"#fried-calamari",salumi:"#salumi-board",funghi:"#funghi-truffle-pizza",vodka:"#spaghetti-alla-vodka",
+  carb:"#carbonara",rocket:"#rocket-parmesan-salad",pots:"#rosemary-potatoes",gelato:"#gelato",lamb:"#lamb-rump",greens:"#charred-greens",affo:"#affogato",
+  beer:"#drink-draught-beer",spritz:"#drink-spritz",negroni:"#drink-negroni",martini:"#drink-martini"},
  WINE_ART={pinot:"ora-di-vetro",monte:"piega-del-sasso",verm:"sarta-del-vento",sangio:"poggio-del-rigo",nebb:"filo-di-bruma",amber:"tvalmori"},
  STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
 // "#name" is from the next batch (art/batch-next/web), Il Margine's plates; the portraits there are matched to Grok's regulars by look
-const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="#"?ARTN+"dish-"+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
+// batch 3 added the rest of both menus and the bar drinks; burrata is a different plate at each restaurant
+const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="#"?ARTN+(k.startsWith("#drink-")?"":"dish-")+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
+ dishArt=(id,r)=>{const a=DISH_ART[id];return a&&typeof a=="object"?a[r]:a},
  FACE={"Marco Pell":"aldo","Julian Voss (no relation)":"ivo","Nia Sol":"mara","Sera Quinn":"nella","Tomas Reed":"remy","Elira Voss":"rina"};
 const artImg=(f,cls,w,h)=>`<img class="${cls}" src="${f.includes("/")?f:ART2+f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.view(st,r,ev);
  const row=d=>{const it=v0.items.find(x=>x.id===d.id),sh=it.cost/it.p,tag=M.costTag(sh,d.cat);
-  return`<li class="g-dish" data-id="${d.id}">${DISH_ART[d.id]?artImg(dishSrc(DISH_ART[d.id]),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
+  return`<li class="g-dish" data-id="${d.id}">${dishArt(d.id,r)?artImg(dishSrc(dishArt(d.id,r)),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
   ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
   ${pstep("p:"+d.id,it.p,1)}</li>`};
  const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
