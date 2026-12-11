@@ -68,7 +68,7 @@ const ROLES={
  fine:[{id:"waiter",n:"Section waiters",one:"section waiter",rate:7,pay:36,load:"all"},{id:"bar",n:"Bartenders",one:"bartender",rate:22,pay:36,load:"drinks"},{id:"line",n:"Hot line cooks",one:"line cook",rate:9,pay:40,load:"line"},
   {id:"larder",n:"Larder and pastry",one:"larder cook",rate:19,pay:36,load:"larder"},{id:"dish",n:"Dishwashers",one:"dishwasher",rate:30,pay:30,load:"all"}]};
 const ROSTER0={pizza:{busy:{waiter:6,bar:2,pizza:2,line:3,dish:2},quiet:{waiter:4,bar:1,pizza:1,line:2,dish:1}},fine:{busy:{waiter:5,bar:2,line:3,larder:1,dish:1},quiet:{waiter:3,bar:1,line:2,larder:1,dish:1}}};
-const NAMES=["Gio","Mia","Sam","Luca","Ava","Noah","Chloe","Marco","Isla","Tom","Zara","Ben","Lily","Raf","Ana","Jack","Ella","Leo","Nina","Kai","Rosa","Finn","Lucia","Ollie","Bea","Dom","Sofia","Theo","Priya","Matteo","Jess","Arlo","Gemma","Nico","Hana","Ruby"];
+const NAMES=["Gio","Mia","Sid","Luca","Ava","Noah","Chloe","Marco","Isla","Tom","Zara","Ben","Lily","Raf","Ana","Jack","Ella","Leo","Nina","Kai","Rosa","Finn","Lucia","Ollie","Bea","Dom","Sofia","Theo","Priya","Matteo","Jess","Arlo","Gemma","Nico","Hana","Iris"];
 
 /* ---------- decor and ambience ---------- */
 const DECOR=[["light","Lighting","Pendants, candles and dimmers"],["furn","Furniture","Chairs, banquettes and linen"],["art","Art and walls","Prints, mirrors and plaster"],["music","Music","Speakers and a better playlist"],["plants","Plants","Olive trees, herbs and hanging vines"]];
