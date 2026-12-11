@@ -1,14 +1,20 @@
 /* Mise — background music (MUSIC). Gemini's tracks in music/, one per mood of the room:
-   calm    "The View from Table Four"  quiet dinner service, prep, and the room before opening
+   prep    "Unfolding the Linens"      before service: the room before opening, and Blake's office
+   calm    "The View from Table Four"  quiet dinner service at Trattoria Pronto
+   fine    "The Linen Tablecloth"      quiet dinner service at Il Margine
    lunch   "Midday at the Trattoria"   a quiet room before 4 pm
    busy    "Piazza Stroll at Noon"     a full room
    slammed "Panic at the Trattoria"    a packed room, nearly every table taken
-   close   "Second Glass of Red"       late in the evening as the room empties, and Il Margine's wine cellar camera on a quiet night
-   Each file is 1.3 to 1.9 MB of AAC with a crossfade baked into its loop point, so it loops without a seam.
+   close   "Second Glass of Red"       late at Il Margine as the room empties, and its wine cellar camera on a quiet night
+   late    "After the Last Plate"      late at Trattoria Pronto as the room empties
+   office  "The First Course"          the books, lessons and the two quick games
+   battle  "Table Four Is Waiting"     the Karen Battle
+   Each file is 1 to 1.9 MB of AAC with a crossfade baked into its loop point, so it loops without a seam.
    Phones block sound until the player touches the page, so nothing loads or plays before the first tap or key.
    On/off is kept in localStorage "mise-music" (apart from the game save). Moods change with a 3 second crossfade. */
 const MUSIC=(()=>{
-const TRACKS={calm:"music/table-four.m4a",lunch:"music/midday.m4a",busy:"music/piazza-stroll.m4a",slammed:"music/panic.m4a",close:"music/second-glass.m4a"};
+const TRACKS={prep:"music/prep-linens.m4a",calm:"music/table-four.m4a",fine:"music/linen-tablecloth.m4a",lunch:"music/midday.m4a",busy:"music/piazza-stroll.m4a",
+ slammed:"music/panic.m4a",close:"music/second-glass.m4a",late:"music/last-plate.m4a",office:"music/first-course.m4a",battle:"music/battle-table-four.m4a"};
 const KEY="mise-music",FADE=3,LEVEL=.55;
 let ctx=null,master=null,want="calm",cur=null,unlocked=false;const bufs={},loading={},subs=new Set();
 const on=()=>{try{return localStorage.getItem(KEY)!=="off"}catch(e){return true}};

@@ -32,14 +32,14 @@ function shell(body){V().innerHTML=`<div class="g-page">${topbar()}<div class="g
  V().querySelectorAll(".g-ven button").forEach(b=>b.onclick=()=>{if(b.dataset.v===rid())return;st.m.venue=b.dataset.v;cam=0;sel=null;hl=null;replayFrom=0;save();show(tab)});bindMusic()}
 /* ---------- music: the mood follows how full the room is (js/music.js) ---------- */
 let busyMood="";
-function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc||(!mo.live&&!mo.replay))return"calm";
+function roomMood(){const r=rid(),mo=moment(r);if(!mo.svc||(!mo.live&&!mo.replay))return"prep";
  const fl=M.floor(st,r,mo.svc,mo.vt),n=fl.tabs.length||1,full=fl.tabs.filter(x=>x.p).length/n,sp=SAM.syd(mo.vt),c=REST[r],now=sp.h*60+sp.m;
  // a little give at each step so it doesn't flick between tracks
  busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
  if(busyMood)return busyMood;
- if((now>=c.to*60-30||sp.h>=21)&&full<.5)return"close";             // late, with the room emptying
+ if((now>=c.to*60-30||sp.h>=21)&&full<.5)return r=="fine"?"close":"late";             // late, with the room emptying
  if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&M.CAMS[r][cam][0]=="cellar")return"close"; // the wine cellar on a quiet night
- return sp.h<16?"lunch":"calm"}
+ return sp.h<16?"lunch":r=="fine"?"fine":"calm"}
 function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
 const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
 function musicBtn(){const o=MUSIC.on();return`<button class="g-mus ${o?"on":""}" id="gMus" aria-pressed="${o}" aria-label="Music ${o?"on":"off"}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE}${o?"":'<path d="M3 3l18 18"/>'}</svg></button>`}
