@@ -1,242 +1,506 @@
 [
   {
     "id": "head-chef",
-    "name": "Alessandro Ricci",
+    "name": "Luca Moretti",
     "age": 42,
     "role": "head chef",
-    "backstory": "Trained in Bologna then spent a decade in Melbourne kitchens before moving to the Illawarra for the surf and slower pace. Runs a tight pass but still jumps on the line when it gets slammed. Dreams of a proper wood oven one day.",
-    "stats": {"speed": 7, "skill": 9, "charm": 6, "reliability": 8},
-    "wage_per_hour": 42.50,
+    "backstory": "Grew up in a family kitchen in Wollongong helping his nonna with Sunday sauces. Worked his way through Sydney restaurants before returning south to open his own place. Known for calm under pressure and a fierce loyalty to local producers.",
+    "stats": {
+      "speed": 7,
+      "skill": 9,
+      "charm": 6,
+      "reliability": 9
+    },
+    "wage_per_hour": 38.5,
     "training_options": [
-      {"name": "Advanced pasta masterclass", "cost": 850, "raises": "skill"},
-      {"name": "Leadership coaching", "cost": 600, "raises": "charm"}
+      {
+        "name": "Advanced menu development workshop",
+        "cost": 450,
+        "stat": "skill"
+      },
+      {
+        "name": "Leadership coaching for kitchen teams",
+        "cost": 320,
+        "stat": "charm"
+      }
     ],
     "morale_events": [
-      {"event": "A critic praised the new ragù. Alessandro bought the whole kitchen a round after service.", "effect": "morale +15"},
-      {"event": "The oven thermostat failed mid-service. He stayed until 1 am fixing it himself.", "effect": "morale -5, reliability +1"},
-      {"event": "His daughter’s school concert clashed with a fully booked Friday. He almost called in sick.", "effect": "morale -10"}
+      {
+        "event": "A long-time supplier delivers late for the second week running, forcing last-minute menu changes.",
+        "effect": "morale -5"
+      },
+      {
+        "event": "Receives a handwritten thank-you note from a regular guest about the new special.",
+        "effect": "morale +8"
+      },
+      {
+        "event": "Has to cover an extra shift when the sous is sick during a busy Saturday.",
+        "effect": "morale -3"
+      }
     ],
     "poach_risk": "medium",
-    "why": "Strong reputation; bigger Sydney groups have already sounded him out."
+    "why": "Strong reputation means occasional approaches from Sydney restaurants, but family ties keep him local."
   },
   {
     "id": "sous-chef",
     "name": "Priya Nair",
     "age": 31,
     "role": "sous chef",
-    "backstory": "Started as a kitchen hand in Parramatta and worked her way up. Obsessive about prep lists and waste. Quietly redesigning the mise en place system in her head every shift.",
-    "stats": {"speed": 8, "skill": 8, "charm": 5, "reliability": 9},
-    "wage_per_hour": 34.00,
+    "backstory": "Trained in Melbourne then moved to the Illawarra for the lifestyle. Brings precise technique and a quiet determination. Still sends money home to help her parents and dreams of one day running her own kitchen.",
+    "stats": {
+      "speed": 8,
+      "skill": 8,
+      "charm": 5,
+      "reliability": 8
+    },
+    "wage_per_hour": 32.0,
     "training_options": [
-      {"name": "Butcher course", "cost": 720, "raises": "skill"},
-      {"name": "Conflict resolution workshop", "cost": 450, "raises": "charm"}
+      {
+        "name": "Butcher skills intensive",
+        "cost": 280,
+        "stat": "skill"
+      },
+      {
+        "name": "Cost control and ordering course",
+        "cost": 190,
+        "stat": "reliability"
+      }
     ],
     "morale_events": [
-      {"event": "Caught a supplier short-changing the fish order and fixed it before service.", "effect": "morale +10"},
-      {"event": "Worked a double when the head chef was sick and still hit every ticket time.", "effect": "morale +5, reliability +1"},
-      {"event": "Overheard two chefs complaining about her lists. Went quiet for the rest of the week.", "effect": "morale -12"}
+      {
+        "event": "Gets full credit from the head chef for a successful new dish in front of the team.",
+        "effect": "morale +7"
+      },
+      {
+        "event": "Misses a family video call because service runs long.",
+        "effect": "morale -4"
+      },
+      {
+        "event": "Discovers a better local supplier for herbs and presents the saving to management.",
+        "effect": "morale +5"
+      }
     ],
     "poach_risk": "high",
-    "why": "Extremely competent and underpaid relative to Sydney sous rates."
+    "why": "Ambitious and skilled; larger restaurants regularly make offers."
   },
   {
     "id": "pizza-chef-1",
-    "name": "Luca Ferraro",
+    "name": "Jake Thompson",
     "age": 28,
     "role": "pizza chef 1",
-    "backstory": "Neapolitan parents, grew up stretching dough in the family shop in Wollongong. Can tell hydration by feel. Still surfs most mornings and sometimes arrives with salt in his hair.",
-    "stats": {"speed": 9, "skill": 8, "charm": 7, "reliability": 6},
-    "wage_per_hour": 31.50,
+    "backstory": "Started as a kitchen hand and fell in love with the wood oven. Self-taught on dough fermentation and protective of his starter. Lives nearby and rides to work most days.",
+    "stats": {
+      "speed": 8,
+      "skill": 7,
+      "charm": 7,
+      "reliability": 7
+    },
+    "wage_per_hour": 28.5,
     "training_options": [
-      {"name": "Wood-fired oven intensive", "cost": 950, "raises": "skill"},
-      {"name": "Time-management coaching", "cost": 300, "raises": "reliability"}
+      {
+        "name": "Wood-fired oven mastery weekend",
+        "cost": 220,
+        "stat": "skill"
+      },
+      {
+        "name": "Speed and consistency drills",
+        "cost": 150,
+        "stat": "speed"
+      }
     ],
     "morale_events": [
-      {"event": "Perfectly executed a 90-second pizza during a rush. The floor cheered.", "effect": "morale +12"},
-      {"event": "Missed the start of service because the swell was too good. Apologised with fresh focaccia.", "effect": "morale -8"},
-      {"event": "Taught the new pizza chef his nonna’s dough recipe after close.", "effect": "morale +8"}
+      {
+        "event": "A guest specifically asks for his pizza and sends a compliment through the waiter.",
+        "effect": "morale +6"
+      },
+      {
+        "event": "The oven temperature drops unexpectedly mid-service, stressing the whole pizza station.",
+        "effect": "morale -4"
+      },
+      {
+        "event": "Shares his starter with a new kitchen hand who shows real interest.",
+        "effect": "morale +4"
+      }
     ],
     "poach_risk": "medium",
-    "why": "Exceptional dough skills; other pizza places keep offering him cash."
+    "why": "Good pizza skills are in demand along the coast."
   },
   {
     "id": "pizza-chef-2",
-    "name": "Mia Chen",
-    "age": 24,
+    "name": "Sofia Alvarez",
+    "age": 26,
     "role": "pizza chef 2",
-    "backstory": "Career-changer from graphic design. Fell in love with pizza on a working holiday in Italy. Precise and fast, still learning the instinctive side of the oven.",
-    "stats": {"speed": 8, "skill": 6, "charm": 6, "reliability": 8},
-    "wage_per_hour": 29.00,
+    "backstory": "Moved from Sydney for a slower pace after burnout in a high-volume pizzeria. Excellent with toppings and presentation. Still figuring out whether she wants to stay long-term.",
+    "stats": {
+      "speed": 7,
+      "skill": 7,
+      "charm": 8,
+      "reliability": 6
+    },
+    "wage_per_hour": 27.8,
     "training_options": [
-      {"name": "Dough science workshop", "cost": 480, "raises": "skill"},
-      {"name": "Speed drills with head chef", "cost": 200, "raises": "speed"}
+      {
+        "name": "Creative topping workshop",
+        "cost": 180,
+        "stat": "skill"
+      },
+      {
+        "name": "Guest interaction for open kitchen",
+        "cost": 120,
+        "stat": "charm"
+      }
     ],
     "morale_events": [
-      {"event": "Her first solo Friday went smoothly. She bought everyone gelato.", "effect": "morale +10"},
-      {"event": "Burned a tray of pizzas when the oven spiked. Stayed back to clean without being asked.", "effect": "morale -6"},
-      {"event": "A regular specifically requested her margherita. She beamed for the rest of the shift.", "effect": "morale +9"}
+      {
+        "event": "Enjoys a rare quiet Tuesday and experiments with a new seasonal topping that gets added to the specials.",
+        "effect": "morale +5"
+      },
+      {
+        "event": "Has a disagreement with the other pizza chef over dough hydration.",
+        "effect": "morale -3"
+      },
+      {
+        "event": "Receives positive feedback from the owner after covering a busy Friday alone.",
+        "effect": "morale +6"
+      }
     ],
-    "poach_risk": "low",
-    "why": "Still building confidence; happy where she is for now."
+    "poach_risk": "medium",
+    "why": "Young and mobile; could be tempted back to the city."
   },
   {
     "id": "larder-chef",
-    "name": "Tom Brennan",
-    "age": 35,
+    "name": "Mei Chen",
+    "age": 34,
     "role": "larder chef",
-    "backstory": "Former barista who moved into kitchens for better hours with his kids. Excellent with salads, antipasti and cold prep. Keeps the fridge labelled like a library.",
-    "stats": {"speed": 6, "skill": 7, "charm": 8, "reliability": 9},
-    "wage_per_hour": 30.50,
+    "backstory": "Specialises in cold dishes, salads and desserts. Previously worked in a hotel kitchen. Brings organisation and a calm presence to the pass. Raises two kids with her partner in the suburbs.",
+    "stats": {
+      "speed": 6,
+      "skill": 8,
+      "charm": 6,
+      "reliability": 9
+    },
+    "wage_per_hour": 29.5,
     "training_options": [
-      {"name": "Charcuterie course", "cost": 680, "raises": "skill"},
-      {"name": "Wine and food matching", "cost": 350, "raises": "charm"}
+      {
+        "name": "Plating and presentation masterclass",
+        "cost": 250,
+        "stat": "skill"
+      },
+      {
+        "name": "Allergen and dietary management course",
+        "cost": 160,
+        "stat": "reliability"
+      }
     ],
     "morale_events": [
-      {"event": "His pickled vegetables were mentioned in a local blog. He printed the article for the pass.", "effect": "morale +11"},
-      {"event": "Had to leave early for a school pickup and felt guilty all evening.", "effect": "morale -4"},
-      {"event": "Reorganised the entire cold larder on his day off. Everyone found things faster.", "effect": "morale +7"}
+      {
+        "event": "Successfully handles a large table with multiple dietary requirements without a single issue.",
+        "effect": "morale +7"
+      },
+      {
+        "event": "Childcare falls through and she has to leave early, feeling guilty about the team.",
+        "effect": "morale -4"
+      },
+      {
+        "event": "Her new dessert special sells out two nights in a row.",
+        "effect": "morale +5"
+      }
     ],
     "poach_risk": "low",
-    "why": "Values the family-friendly roster more than extra money."
+    "why": "Settled with family and values the stable hours."
   },
   {
     "id": "kitchen-hand",
-    "name": "Jake Nguyen",
-    "age": 19,
+    "name": "Tom Riley",
+    "age": 22,
     "role": "kitchen hand",
-    "backstory": "First proper job. Keen, a bit chaotic, learning fast. Dreams of becoming a chef but is still terrified of the head chef’s silent stare.",
-    "stats": {"speed": 7, "skill": 4, "charm": 6, "reliability": 5},
-    "wage_per_hour": 26.00,
+    "backstory": "Just finished hospitality TAFE and is keen to learn everything. Works hard on the dish pit and prep. Still lives at home and is saving for a car.",
+    "stats": {
+      "speed": 7,
+      "skill": 4,
+      "charm": 6,
+      "reliability": 7
+    },
+    "wage_per_hour": 24.1,
     "training_options": [
-      {"name": "Basic knife skills", "cost": 250, "raises": "skill"},
-      {"name": "Punctuality mentoring", "cost": 150, "raises": "reliability"}
+      {
+        "name": "Basic knife skills course",
+        "cost": 140,
+        "stat": "skill"
+      },
+      {
+        "name": "Food safety refresher",
+        "cost": 90,
+        "stat": "reliability"
+      }
     ],
     "morale_events": [
-      {"event": "Successfully ran the dishwasher through a 120-cover night without a breakdown.", "effect": "morale +8"},
-      {"event": "Forgot to label a prep container. Got a quiet talking-to and looked crushed.", "effect": "morale -10"},
-      {"event": "The sous chef let him plate a simple salad. He took a photo for his mum.", "effect": "morale +12"}
+      {
+        "event": "Gets shown how to make the house dough by the pizza chef and feels included.",
+        "effect": "morale +6"
+      },
+      {
+        "event": "Drops a tray of clean glasses during a rush and feels embarrassed.",
+        "effect": "morale -3"
+      },
+      {
+        "event": "Is invited to stay for family meal and joins the conversation.",
+        "effect": "morale +4"
+      }
     ],
     "poach_risk": "low",
-    "why": "Still learning; not yet on anyone’s radar."
+    "why": "Early in career and happy to be learning."
   },
   {
     "id": "supervisor",
-    "name": "Elena Vasquez",
+    "name": "Rachel Bennett",
     "age": 38,
     "role": "supervisor",
-    "backstory": "Fifteen years front-of-house across Sydney and the coast. Calm under pressure, knows every regular’s drink and which tables hate being rushed. The unofficial mum of the floor.",
-    "stats": {"speed": 7, "skill": 8, "charm": 9, "reliability": 9},
-    "wage_per_hour": 33.00,
+    "backstory": "Has managed floors in both cafes and restaurants for over a decade. Excellent at reading the room and training new staff. Lives in the area with her partner and two dogs.",
+    "stats": {
+      "speed": 7,
+      "skill": 7,
+      "charm": 8,
+      "reliability": 9
+    },
+    "wage_per_hour": 31.2,
     "training_options": [
-      {"name": "Advanced wine service", "cost": 520, "raises": "skill"},
-      {"name": "Staff coaching certificate", "cost": 400, "raises": "charm"}
+      {
+        "name": "Conflict resolution for hospitality",
+        "cost": 210,
+        "stat": "charm"
+      },
+      {
+        "name": "Roster and labour cost workshop",
+        "cost": 180,
+        "stat": "reliability"
+      }
     ],
     "morale_events": [
-      {"event": "Defused a table complaint so smoothly the guests left a glowing review.", "effect": "morale +10"},
-      {"event": "Covered three sick calls in one week and looked exhausted by Sunday.", "effect": "morale -8"},
-      {"event": "Organised a surprise cake for a waiter’s birthday mid-service.", "effect": "morale +9"}
+      {
+        "event": "Successfully de-escalates a difficult table and receives thanks from the owner.",
+        "effect": "morale +6"
+      },
+      {
+        "event": "Has to mediate between two waiters after a mix-up with a large booking.",
+        "effect": "morale -2"
+      },
+      {
+        "event": "Organises a small team birthday celebration that everyone enjoys.",
+        "effect": "morale +5"
+      }
     ],
-    "poach_risk": "medium",
-    "why": "Excellent floor leader; hotels occasionally try to lure her."
+    "poach_risk": "low",
+    "why": "Values work-life balance and the local community."
   },
   {
     "id": "bartender-1",
-    "name": "Sam Okafor",
+    "name": "Alex Nguyen",
     "age": 29,
     "role": "bartender 1",
-    "backstory": "Worked cruise ships then settled in the Illawarra. Fast, precise, and can recommend a wine without sounding like a textbook. Keeps a tiny notebook of guest preferences.",
-    "stats": {"speed": 9, "skill": 8, "charm": 8, "reliability": 7},
-    "wage_per_hour": 30.00,
+    "backstory": "Trained in classic cocktails in Sydney before moving south. Knows the wine list well and enjoys recommending pairings. Plays in a local band on weekends.",
+    "stats": {
+      "speed": 8,
+      "skill": 7,
+      "charm": 9,
+      "reliability": 7
+    },
+    "wage_per_hour": 27.5,
     "training_options": [
-      {"name": "Classic cocktail masterclass", "cost": 450, "raises": "skill"},
-      {"name": "Speed pouring drills", "cost": 180, "raises": "speed"}
+      {
+        "name": "Advanced cocktail techniques",
+        "cost": 200,
+        "stat": "skill"
+      },
+      {
+        "name": "Wine and food matching course",
+        "cost": 170,
+        "stat": "charm"
+      }
     ],
     "morale_events": [
-      {"event": "Invented a new spritz that sold out two nights running.", "effect": "morale +11"},
-      {"event": "Had a run-in with a rude guest and needed a minute out the back.", "effect": "morale -7"},
-      {"event": "Trained the new bartender on the POS without being asked.", "effect": "morale +6"}
+      {
+        "event": "A guest praises a custom cocktail and leaves a generous tip specifically for the bar.",
+        "effect": "morale +7"
+      },
+      {
+        "event": "Runs out of a key spirit mid-service due to a stock ordering error.",
+        "effect": "morale -4"
+      },
+      {
+        "event": "Gets a night off to play a gig that goes well.",
+        "effect": "morale +5"
+      }
     ],
-    "poach_risk": "high",
-    "why": "Charismatic and skilled; city bars keep offering sign-on bonuses."
+    "poach_risk": "medium",
+    "why": "Charismatic and skilled; bars in busier areas sometimes reach out."
   },
   {
     "id": "bartender-2",
-    "name": "Hannah Brooks",
-    "age": 26,
+    "name": "Samira Haddad",
+    "age": 25,
     "role": "bartender 2",
-    "backstory": "Studied hospitality at TAFE. Solid all-rounder who prefers the quieter mid-week shifts. Getting more confident with wine but still double-checks the list.",
-    "stats": {"speed": 7, "skill": 6, "charm": 7, "reliability": 8},
-    "wage_per_hour": 28.50,
+    "backstory": "Studied hospitality and fell in love with natural wine. Still building speed but has excellent product knowledge. Shares a house with friends nearby.",
+    "stats": {
+      "speed": 6,
+      "skill": 6,
+      "charm": 8,
+      "reliability": 7
+    },
+    "wage_per_hour": 26.4,
     "training_options": [
-      {"name": "WSET Level 2", "cost": 650, "raises": "skill"},
-      {"name": "Guest engagement workshop", "cost": 280, "raises": "charm"}
+      {
+        "name": "Speed bartending drills",
+        "cost": 130,
+        "stat": "speed"
+      },
+      {
+        "name": "Natural wine education session",
+        "cost": 110,
+        "stat": "skill"
+      }
     ],
     "morale_events": [
-      {"event": "Handled a full bar alone when Sam was sick and didn’t drop a single ticket.", "effect": "morale +10"},
-      {"event": "Mis-poured an expensive bottle and offered to pay for it. The owner said no.", "effect": "morale +4"},
-      {"event": "A regular brought her a small plant for the bar. She talked about it all night.", "effect": "morale +8"}
+      {
+        "event": "Successfully recommends a wine pairing that impresses a knowledgeable table.",
+        "effect": "morale +6"
+      },
+      {
+        "event": "Feels overlooked when a more experienced bartender gets the better shifts.",
+        "effect": "morale -3"
+      },
+      {
+        "event": "Attends a wine tasting paid for by the restaurant and comes back enthusiastic.",
+        "effect": "morale +5"
+      }
     ],
-    "poach_risk": "low",
-    "why": "Content with the hours and the team."
+    "poach_risk": "medium",
+    "why": "Growing skills make her attractive to other venues."
   },
   {
     "id": "waiter-1",
-    "name": "Oscar Lindqvist",
-    "age": 23,
+    "name": "Liam O'Connor",
+    "age": 27,
     "role": "waiter 1",
-    "backstory": "Swedish backpacker who stayed. Excellent memory for orders and allergies. Still learning Australian slang and occasionally confuses ‘shout’ with actual shouting.",
-    "stats": {"speed": 8, "skill": 7, "charm": 8, "reliability": 7},
-    "wage_per_hour": 27.50,
+    "backstory": "Has worked front of house since leaving school. Reliable and good with regulars. Saving for a trip overseas next year.",
+    "stats": {
+      "speed": 8,
+      "skill": 6,
+      "charm": 8,
+      "reliability": 8
+    },
+    "wage_per_hour": 26.8,
     "training_options": [
-      {"name": "Allergen and dietary training", "cost": 220, "raises": "skill"},
-      {"name": "Upselling techniques", "cost": 190, "raises": "charm"}
+      {
+        "name": "Upselling and guest experience training",
+        "cost": 150,
+        "stat": "charm"
+      },
+      {
+        "name": "Wine service fundamentals",
+        "cost": 140,
+        "stat": "skill"
+      }
     ],
     "morale_events": [
-      {"event": "Remembered a guest’s complicated allergy from three months ago. The table was delighted.", "effect": "morale +9"},
-      {"event": "Dropped a tray of drinks on a busy Saturday. Apologised profusely and cleaned it himself.", "effect": "morale -9"},
-      {"event": "Got his first proper tip jar mention in a review.", "effect": "morale +7"}
+      {
+        "event": "A regular asks for him by name and leaves a positive review mentioning the service.",
+        "effect": "morale +7"
+      },
+      {
+        "event": "Has a run of difficult tables on a Friday night and feels drained.",
+        "effect": "morale -3"
+      },
+      {
+        "event": "Gets the shifts he requested for a family event.",
+        "effect": "morale +4"
+      }
     ],
-    "poach_risk": "medium",
-    "why": "Young, personable, and open to better money or travel."
+    "poach_risk": "low",
+    "why": "Happy with the team and the flexible roster."
   },
   {
     "id": "waiter-2",
-    "name": "Fatima Al-Masri",
-    "age": 27,
+    "name": "Emma Walsh",
+    "age": 24,
     "role": "waiter 2",
-    "backstory": "Studying nutrition part-time. Calm, observant, excellent with families and older guests. Keeps the floor moving without anyone noticing the effort.",
-    "stats": {"speed": 7, "skill": 7, "charm": 9, "reliability": 9},
-    "wage_per_hour": 28.00,
+    "backstory": "Studying part-time and working to support herself. Quick learner and friendly with guests. Still building confidence with larger sections.",
+    "stats": {
+      "speed": 7,
+      "skill": 5,
+      "charm": 8,
+      "reliability": 6
+    },
+    "wage_per_hour": 25.9,
     "training_options": [
-      {"name": "Advanced table service", "cost": 340, "raises": "skill"},
-      {"name": "Wine basics", "cost": 260, "raises": "charm"}
+      {
+        "name": "Section management workshop",
+        "cost": 120,
+        "stat": "reliability"
+      },
+      {
+        "name": "Menu knowledge quiz and coaching",
+        "cost": 80,
+        "stat": "skill"
+      }
     ],
     "morale_events": [
-      {"event": "Turned a potentially bad review into a five-star by fixing a wrong order instantly.", "effect": "morale +10"},
-      {"event": "Had an exam the morning after a late close and looked wiped.", "effect": "morale -5"},
-      {"event": "Suggested a new kids’ activity sheet. Management printed them the next week.", "effect": "morale +8"}
+      {
+        "event": "Handles her largest section yet without mistakes and receives praise from the supervisor.",
+        "effect": "morale +6"
+      },
+      {
+        "event": "Mixes up an order during a rush and has to apologise to the table.",
+        "effect": "morale -4"
+      },
+      {
+        "event": "Gets help from a senior waiter who stays back to show her a better system.",
+        "effect": "morale +5"
+      }
     ],
-    "poach_risk": "low",
-    "why": "Study timetable fits the current roster perfectly."
+    "poach_risk": "medium",
+    "why": "Young and still exploring options."
   },
   {
     "id": "runner",
-    "name": "Leo Park",
-    "age": 18,
+    "name": "Noah Kim",
+    "age": 20,
     "role": "runner",
-    "backstory": "Still at school, works weekends and Friday nights. Fast on his feet, eager to learn, occasionally gets sections mixed up when the board is full.",
-    "stats": {"speed": 9, "skill": 4, "charm": 6, "reliability": 6},
-    "wage_per_hour": 25.50,
+    "backstory": "First proper hospitality job. Eager and fast on his feet. Studying at TAFE and lives with his parents nearby.",
+    "stats": {
+      "speed": 9,
+      "skill": 3,
+      "charm": 6,
+      "reliability": 7
+    },
+    "wage_per_hour": 23.5,
     "training_options": [
-      {"name": "Floor layout and section training", "cost": 120, "raises": "skill"},
-      {"name": "Reliability check-ins", "cost": 80, "raises": "reliability"}
+      {
+        "name": "Food running and timing course",
+        "cost": 100,
+        "stat": "skill"
+      },
+      {
+        "name": "Guest communication basics",
+        "cost": 90,
+        "stat": "charm"
+      }
     ],
     "morale_events": [
-      {"event": "Cleared and reset a six-top in under four minutes during the rush.", "effect": "morale +8"},
-      {"event": "Took a plate to the wrong table. The supervisor corrected him gently.", "effect": "morale -6"},
-      {"event": "The head chef let him try a staff meal pasta. He told all his mates.", "effect": "morale +10"}
+      {
+        "event": "Successfully runs a large table’s mains at the perfect moment and gets a nod from the chef.",
+        "effect": "morale +5"
+      },
+      {
+        "event": "Trips slightly while carrying plates but recovers without dropping anything.",
+        "effect": "morale -2"
+      },
+      {
+        "event": "Is included in the end-of-night debrief and feels part of the team.",
+        "effect": "morale +4"
+      }
     ],
     "poach_risk": "low",
-    "why": "School student; limited availability and not looking to move."
+    "why": "New to the industry and focused on learning."
   }
 ]
