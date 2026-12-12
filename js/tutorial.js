@@ -61,7 +61,7 @@ function adas(w){const k=140/190,AS=d=>[[70+d,180],[260+d,40]],AD=d=>[[70+d,40],
  return`<svg class="bt-adas" viewBox="0 0 320 222" role="img" aria-label="An aggregate demand and aggregate supply graph. The ${w.shift=="AS"?"aggregate supply":"aggregate demand"} curve has shifted to the ${w.dx<0?"left":"right"}.">
  <path d="M44 16V190H306" stroke="#a8977f" stroke-width="1.6" fill="none"/><text x="14" y="104" fill="#a8977f" font-size="11" transform="rotate(-90 14 104)" text-anchor="middle">Price level</text><text x="175" y="210" fill="#a8977f" font-size="11" text-anchor="middle">Real output (GDP)</text>
  ${ln(AS(0),B)}${ln(AD(0),B)}${lab(264,38,"AS",B)}${lab(264,192,"AD",B)}${drop(x1,y1,B)}
- ${ln(moved,N,1)}${lab(moved[w.shift=="AS"?1:1][0]+4,moved[1][1]+(w.shift=="AS"?-2:-6),w.shift+"₂",N)}${drop(x2,y2,N)}
+ ${ln(moved,N,1)}${w.shift=="AS"?lab(moved[1][0]+4,moved[1][1]+6,"AS₂",N):lab(moved[0][0]-12,moved[0][1]-8,"AD₂",N)}${drop(x2,y2,N)}
  <path d="M${ox} 110H${mx+(w.dx<0?8:-8)}" stroke="${N}" stroke-width="1.6" marker-end="url(#btArr)" opacity=".9"/>
  <defs><marker id="btArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${N}"/></marker></defs></svg>`}
 // the save's record of the two decisions, and what they do to demand
