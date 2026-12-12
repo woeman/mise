@@ -1,0 +1,50 @@
+/* Mise — the consumer credit tutorial (js/credit-tutorial.js, #sam-learn-credit). Loaded after luxe.css; uses its tokens.
+   Photographs run edge to edge at the top of a card. The Cedent's engraved plates sit on a cream mat, like a printed page. */
+.cr-listh{margin:26px 0 0;font-size:22px}
+.cr-list{margin-top:10px}
+
+.cr-prog{display:flex;gap:5px;margin:18px 0 0}
+.cr-prog i{flex:1;height:4px;border-radius:2px;background:var(--w-line);transition:background .25s}
+.cr-prog i.done{background:rgba(201,163,95,.55)}
+.cr-prog i.on{background:var(--w-brass)}
+
+.cr-card{margin-top:14px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,var(--w-card2),var(--w-card) 220px);border:1px solid var(--w-line);box-shadow:var(--w-sh);animation:cr-in .3s ease-out}
+@keyframes cr-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cr-card{animation:none}}
+.cr-in{padding:14px 16px 18px}
+.cr-h{font-size:30px;line-height:1.05;margin:4px 0 0}
+.cr-fig{margin:0}
+.cr-photo img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0d0a08}
+.cr-photo img.cr-fb{aspect-ratio:21/10;object-position:center 88%} /* the stand-in photos have a dark wall at the top: crop it */
+.cr-plate{padding:14px 14px 8px;background:radial-gradient(120% 90% at 50% 0%,#fbf5e8,#efe3cc);border-bottom:1px solid rgba(201,163,95,.45)}
+.cr-plate img{display:block;width:100%;max-height:300px;object-fit:contain;border:1px solid rgba(60,40,20,.25);box-shadow:0 0 0 4px #f8f1e2,0 0 0 5px rgba(140,100,50,.35)}
+.cr-plate figcaption{margin-top:10px;text-align:center;font:italic 500 14px/1.2 var(--lx-head,serif);color:#5a4630;letter-spacing:.04em}
+
+.cr-say{margin:12px 0 4px}
+.cr-say .w-bubble{font-size:16px;margin-bottom:10px}
+.cr-body>p{font-size:16px;line-height:1.5;margin-top:10px}
+.cr-lab{margin-top:14px;margin-bottom:8px;font:700 12px/1.3 var(--cap);letter-spacing:.1em;text-transform:uppercase;color:var(--w-mute)}
+.cr-key{margin-top:14px;padding:11px 13px;border-left:3px solid var(--w-brass);background:rgba(201,163,95,.07);border-radius:0 8px 8px 0;font-size:15px;line-height:1.45}
+.cr-note{font-size:13.5px !important;line-height:1.45;color:var(--w-mute);margin-top:12px}
+.cr-ways,.cr-steps{margin:10px 0 0;padding-left:22px;display:grid;gap:7px;font-size:16px;line-height:1.4}
+.cr-steps li::marker,.cr-ways li::marker{color:var(--w-brass);font-weight:700}
+.cr-tight{gap:4px;font-size:15px}
+.cr-body .w-seg button{white-space:normal;line-height:1.15;padding:4px 6px;font-size:12px}
+.cr-body .w-mini.cr-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr-body .w-mini b{font-size:19px}
+.cr-body .w-mini b.neg{color:var(--w-tom)}
+.cr-tbl{margin-top:12px;font-size:14px}
+.cr-tbl tr.tot th,.cr-tbl tr.tot td{color:var(--w-gold);font-weight:700}
+.cr-cost th small{display:block;font-weight:400;font-size:12px;color:var(--w-mute);white-space:normal}
+.cr-cost th{white-space:normal}
+.cr-cost td.neg{color:var(--w-tom)}
+
+.cr-q{margin-top:16px;padding-top:12px;border-top:1px solid var(--w-line)}
+.cr-q:first-child{border-top:0;padding-top:0}
+.cr-end{margin-top:18px}
+.cr-end .w-btn{text-align:center;line-height:1.2}
+.cr-again{display:block;margin:14px auto 4px;min-height:44px}
+
+.cr-nav{display:flex;gap:10px;margin-top:14px}
+.cr-nav .w-btn{flex:1}
+.cr-nav .w-btn:disabled{opacity:.35}
