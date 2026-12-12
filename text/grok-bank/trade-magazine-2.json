@@ -1,0 +1,149 @@
+{
+  "stories": {
+    "heat": [
+      {
+        "headline": "Heatwave tipped to thin out covers",
+        "standfirst": "Hot weather set to keep diners home at both casual and fine-dining rooms.",
+        "body": "Temperatures are forecast to climb sharply {when}. Casual rooms such as Forno Basso and pasta houses in the inner west already report softer books. Fine-dining operators at The Harbour Table and Lumen East are cutting sections. Prep lists are being trimmed across the board."
+      },
+      {
+        "headline": "Scorching conditions expected to quiet the floor",
+        "standfirst": "Operators across styles brace for fewer guests as heat builds.",
+        "body": "The Bureau warns of extreme heat building {when}. Walk-in trade at pizza spots like Brace e Fumo and pasta rooms is already lighter. Fine dining at Meridian and the Grey Room reports similar softness. Rosters are being shortened and dough production cut."
+      },
+      {
+        "headline": "Heat to suppress demand city-wide",
+        "standfirst": "Both casual and high-end rooms expect quieter service.",
+        "body": "Hot weather is due to settle over Sydney {when}. Casual operators at Piazza Luna and Pasta Gialla have trimmed their prep. Fine-dining venues including Atelier North report fewer reservations. Staff are being offered early finishes."
+      },
+      {
+        "headline": "Dining rooms set to empty as temperatures rise",
+        "standfirst": "Heatwave forecast leaves operators planning for soft trade.",
+        "body": "Forecasters say the heat will peak {when}. Casual pizza and pasta rooms such as Spicchio and Pasta Gialla are seeing cancellations. Fine-dining rooms at The Quiet Harbour report the same pattern. Owners are holding back on specials."
+      },
+      {
+        "headline": "Operators prepare for quiet heat night",
+        "standfirst": "Fewer covers expected everywhere as temperatures climb.",
+        "body": "A heatwave is expected to hit hard {when}. Casual rooms like Pala Lunga report lighter books than usual. Fine-dining operators at Lumen and Harbour Table are reducing sections. Extra water stations are being set up for staff."
+      },
+      {
+        "headline": "Heatwave to dampen trade",
+        "standfirst": "Casual and fine dining both brace for thinner covers.",
+        "body": "Temperatures are set to soar {when}. Pizza rooms including Forno Basso and pasta houses have cut dough orders. Fine-dining spots such as The Grey Room and Meridian East report softer private dining. Service teams are being kept lean."
+      }
+    ],
+    "hols": [
+      {
+        "headline": "School holidays to fill casual rooms early",
+        "standfirst": "Families expected to boost pizza and pasta trade while fine dining holds steady.",
+        "body": "School holidays begin {when}. Casual operators at Harbour Pasta House and Piazza Luna already see stronger early bookings. Fine-dining rooms such as The Quiet Room report no change in their books. Extra high-chairs and kids menus are being readied in the casual sector."
+      },
+      {
+        "headline": "Holiday families tipped to lift pizza covers",
+        "standfirst": "Casual rooms prepare for earlier, busier service; high-end trade unchanged.",
+        "body": "Families are expected to head out for dinner {when}. Pasta and pizza houses including Forno Basso and Brace e Fumo report fuller early books. Fine-dining venues like Meridian and Lumen East say numbers look normal. Staff are rostered for earlier starts in casual rooms."
+      },
+      {
+        "headline": "Casual rooms brace for holiday rush",
+        "standfirst": "School break brings more family parties to pizza and pasta spots.",
+        "body": "The school holidays start {when}. Casual operators at Spicchio and Pasta Gialla have increased dough production. Fine-dining rooms at The Harbour Table report ordinary reservation levels. Kids activity packs are being stocked at the casual venues."
+      },
+      {
+        "headline": "Early family trade set to lift casual sector",
+        "standfirst": "Holiday period favours pizza and pasta rooms; fine dining stays steady.",
+        "body": "Parents are booking family tables earlier {when}. Casual rooms such as Pala Lunga and Pasta Gialla see stronger early-evening demand. Fine-dining operators at Atelier North and the Grey Room report no shift. Service teams in casual spots are adding extra floor staff."
+      },
+      {
+        "headline": "Holidays to bring families to casual dining",
+        "standfirst": "Pizza and pasta operators expect busier early services.",
+        "body": "School holiday diners are due to appear {when}. Casual venues including Piazza Luna and Forno Basso have prepped extra pasta. Fine-dining rooms such as Lumen and Meridian East say their books are unchanged. Owners are watching early seating times closely."
+      },
+      {
+        "headline": "Casual rooms set for holiday family lift",
+        "standfirst": "More early covers expected in pizza and pasta houses; fine dining normal.",
+        "body": "Families will be out earlier {when}. Pasta houses and pizza rooms like Harbour Pasta House and Brace e Fumo report stronger books. Fine-dining spots including The Quiet Harbour report steady trade. Extra kids portions are being prepped in the casual kitchens."
+      }
+    ],
+    "fest": [
+      {
+        "headline": "Street festival set to lift walk-ins",
+        "standfirst": "Both casual and fine-dining rooms expect extra foot traffic from the event.",
+        "body": "A neighbourhood street festival is due to draw crowds {when}. Casual pizza rooms and fine-dining venues alike report interest in later tables. Operators at Harbour Pasta House and The Quiet Room are adding floor staff. Walk-ins are expected to rise across the board."
+      },
+      {
+        "headline": "Festival night to boost covers city-wide",
+        "standfirst": "Operators prepare for more walk-ins at both pizza houses and high-end rooms.",
+        "body": "Crowds from the street festival are tipped to spill into dining rooms {when}. Casual spots including Luna Pizza and pasta houses see stronger late books. Fine-dining venues such as Meridian and Lumen report the same lift. Extra staff are being rostered for the pass."
+      },
+      {
+        "headline": "Walk-ins expected to rise with street fest",
+        "standfirst": "Casual and fine dining both brace for busier service from festival traffic.",
+        "body": "The street festival is scheduled to run {when}. Operators at Piazza Luna and The Grey Room have increased floor numbers. Both casual and high-end rooms expect more unreserved tables. Prep on sauces and sides has been scaled accordingly."
+      },
+      {
+        "headline": "Festival draws extra trade to all rooms",
+        "standfirst": "Pizza, pasta and fine-dining venues prepare for stronger walk-in demand.",
+        "body": "Local festival crowds are expected to fill tables {when}. Casual rooms like Harbour Slice and fine-dining spots including Atelier East report fuller late sittings. Teams are checking stock on popular items. Walk-in capacity has been expanded."
+      },
+      {
+        "headline": "Street fest set to favour both sides of the trade",
+        "standfirst": "More foot traffic anticipated at casual rooms and white-tablecloth venues.",
+        "body": "Festival-goers are tipped to seek tables {when}. Operators at Eastside Pasta and The Lantern Room are staffing extra. Both casual and fine dining expect a rise in walk-ins. Dough and plating lists have been adjusted upward."
+      },
+      {
+        "headline": "Festival night lifts walk-ins across the board",
+        "standfirst": "Casual pizza houses and fine-dining rooms prepare for busier service.",
+        "body": "The street festival is due to bring extra covers {when}. Rooms such as Brick Oven House and Meridian have added sections. Walk-ins are expected at both ends of the market. Owners are watching the late seating closely."
+      }
+    ],
+    "none": [
+      {
+        "headline": "Quiet week ahead for most rooms",
+        "standfirst": "Operators report ordinary books with no major events flagged.",
+        "body": "Reservation levels look standard across casual and fine dining. No large functions or weather events are on the radar. Dough orders remain at normal volumes. The week is shaping as a steady, uneventful one."
+      },
+      {
+        "headline": "Ordinary trade expected through the week",
+        "standfirst": "Casual and high-end rooms see no unusual movement in books.",
+        "body": "Phone lines are quiet and reservations sit at normal levels. Operators at Harbour Pasta House and The Quiet Room report nothing out of the ordinary. Prep lists stay unchanged. It looks like a regular mid-week stretch."
+      },
+      {
+        "headline": "Steady books with no special drivers",
+        "standfirst": "Trade appears ordinary as the week opens without external pressure.",
+        "body": "Casual pizza rooms and fine-dining venues report standard demand. No festivals, games or weather systems are expected to shift covers. Sauce and dough production holds at usual rates. Owners describe the outlook as quiet."
+      },
+      {
+        "headline": "Normal week for Sydney dining rooms",
+        "standfirst": "Operators see ordinary reservation patterns with no events in view.",
+        "body": "Books at pasta houses and white-tablecloth rooms look typical. No major public events or cost spikes are flagged. Staff rosters stay at standard levels. The period is expected to pass without notable movement."
+      },
+      {
+        "headline": "Uneventful stretch for the trade",
+        "standfirst": "Casual and fine dining both report ordinary activity.",
+        "body": "Cover counts sit where they usually do for this time of year. Operators note no unusual enquiries or cancellations. Dough orders and specials remain standard. The week is tracking as a quiet one."
+      },
+      {
+        "headline": "Quiet outlook with ordinary demand",
+        "standfirst": "No external factors appear set to move the needle on covers.",
+        "body": "Reservation books across the city look unremarkable. Casual rooms and fine-dining venues report steady, normal trade. Prep volumes are unchanged from last week. Operators describe the coming days as ordinary."
+      }
+    ]
+  },
+  "around": [
+    "A chef at Riverside Pasta switched olive oil suppliers after a run of soft fruit from the previous mill.",
+    "Staff at The Quiet Room finished a new plating drill last night and will run it on the next service.",
+    "Harbour Pasta House took delivery of a new dough mixer after the old one failed mid-prep.",
+    "The Grey Room has moved its private dining room booking window earlier by thirty minutes.",
+    "Lumen East replaced two floor staff this week and is still finding the right pace on the pass.",
+    "A pasta house in the inner west ran a staff wine tasting after service to clear a slow-moving list.",
+    "Meridian has adjusted its bread service after guests asked for less oil on the tables.",
+    "Piazza Luna trialled a shorter kids menu for mid-week and will keep the change.",
+    "Atelier East finished a deep clean of the pastry section and restocked the walk-in.",
+    "The Lantern Room is training a new sommelier who started on the floor last month.",
+    "Brick Oven House repaired a cracked pizza stone and returned it to the oven rotation.",
+    "Solace has updated its reservation system after a software glitch double-booked two tables.",
+    "Eastside Pasta hired a part-time pastry cook to cover weekend specials.",
+    "The Private Room at Meridian ran a quiet service trial with fewer covers to test timing.",
+    "Harbour Slice swapped its mozzarella supplier after the last batch arrived too wet."
+  ]
+}
