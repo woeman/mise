@@ -11,4 +11,4 @@ Gemini's photographs of what guests see through Il Margine's glass wall (Dec 12)
 | `old-town-rain.jpg` | A stone lane after rain, warm shop lights | "Old town" on the Decor tab |
 | `city-terrace-winter.jpg` | A lit terrace over a city on a winter evening | "City terrace" on the Decor tab |
 
-`js/room3d.js` (`VIEW_SETS`, `showView`) draws the chosen photo onto a curved backdrop beyond the glass at its own 16:9 shape, with its horizon on the painted shore line, and fills past its edges with mirrored, softened strips. Until a photo loads, or if it fails, the painted harbour shows instead. The choice is saved in `st.m.view`; it is scenery only and touches neither ambience nor the books.
+`js/room3d.js` (`VIEW_SETS`, `showView`) draws the chosen photo onto a curved backdrop beyond the glass at its own 16:9 shape, with its horizon a little below the painted shore line (so the high cameras see the town and waterline through the glass), and fills past its edges with mirrored, softened strips. Until a photo loads, or if it fails, the painted harbour shows instead. The choice is saved in `st.m.view`; it is scenery only and touches neither ambience nor the books.

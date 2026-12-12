@@ -811,7 +811,8 @@ function paintView(mood) {
 
 // Gemini's photographs of the view (art/views/web), laid over the painted harbour once they load.
 // "harbour" follows the hour (golden hour by day and dusk, lights on the water at night); the others are one photo each.
-// hz is where the horizon sits in the photo (0 top, 1 bottom); it is lined up with the painted shore.
+// hz is where the horizon sits in the photo (0 top, 1 bottom). It is set a little below the painted shore (PH_SHORE),
+// so the high CCTV cameras see the town and the waterline through the glass, not only the water under the cliff.
 const VIEWS_ART = new URL("../art/views/web/", import.meta.url).href;
 const VIEW_SETS = {
   harbour: { day: "harbour-golden-hour", dusk: "harbour-golden-hour", night: "harbour-night", hz: 0.45 },
@@ -822,7 +823,7 @@ const VIEW_SETS = {
 };
 // the photo spans 90 degrees of a curved backdrop at its own 16:9 shape; past its edges it is mirrored and softened,
 // so a camera swinging wide sees no hard edge
-const PH_TH = 0.5 * Math.PI, PH_L = VIEW_R * PH_TH, PH_H = PH_L * 9 / 16, PH_PX = 1600, PH_PY = 900;
+const PH_SHORE = SHORE - 8.5, PH_TH = 0.5 * Math.PI, PH_L = VIEW_R * PH_TH, PH_H = PH_L * 9 / 16, PH_PX = 1600, PH_PY = 900;
 const PH_CW = Math.round(PH_PX * VIEW_TH / PH_TH), PH_SIDE = (PH_CW - PH_PX) / 2;
 const photoCanvas = document.createElement("canvas"); photoCanvas.width = PH_CW; photoCanvas.height = PH_PY;
 const photoTex = new THREE.CanvasTexture(photoCanvas); photoTex.colorSpace = THREE.SRGBColorSpace; photoTex.anisotropy = 4;
@@ -853,7 +854,7 @@ function showView() {
     x.save(); x.filter = "blur(5px) brightness(0.82)";
     x.translate(PH_CW, 0); x.scale(-1, 1); x.drawImage(im, im.naturalWidth * (1 - PH_SIDE / PH_PX), 0, im.naturalWidth * PH_SIDE / PH_PX, im.naturalHeight, 0, 0, PH_SIDE, PH_PY); x.restore();
     photoTex.needsUpdate = true;
-    const top = SHORE + set.hz * PH_H; photoMesh.position.y = top - PH_H / 2; // its horizon on the painted shore
+    const top = PH_SHORE + set.hz * PH_H; photoMesh.position.y = top - PH_H / 2;
     sea.position.y = top - PH_H; viewCols = [avg(x, PH_PY - 6, 6), avg(x, 0, 6)]; photoCols();
     photoMesh.visible = true; viewMesh.visible = false;
   });
