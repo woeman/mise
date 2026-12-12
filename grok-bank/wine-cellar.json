@@ -1,0 +1,32 @@
+[
+  {
+    "id": "w001",
+    "name": "Casa Bella Sangiovese",
+    "style": "red",
+    "grape": "Sangiovese",
+    "region": "Tuscany, Italy",
+    "vintage": "2022",
+    "cost_ex_gst": 12,
+    "list_price_bottle": 42,
+    "glass_ok": true,
+    "glasses_per_bottle": 5,
+    "rarity": "house",
+    "pairing": "Spaghetti Bolognese",
+    "upsell_line": "Our house red pairs perfectly with the rich meat sauce."
+  },
+  {
+    "id": "w002",
+    "name": "Vigna Nuova Pinot Grigio",
+    "style": "white",
+    "grape": "Pinot Grigio",
+    "region": "Veneto, Italy",
+    "vintage": "2023",
+    "cost_ex_gst": 10,
+    "list_price_bottle": 32,
+    "glass_ok": true,
+    "glasses_per_bottle": 5,
+    "rarity": "house",
+    "pairing": "Caprese Salad",
+    "upsell_line": "Light and crisp, ideal with the fresh tomatoes and mozzarella."
+  }
+]
