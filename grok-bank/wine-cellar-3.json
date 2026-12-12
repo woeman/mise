@@ -1,32 +1,32 @@
 [
   {
     "id": "w042",
-    "name": "Podere Fiorito Sangiovese",
+    "name": "Podere dei Cipressi Sangiovese",
     "style": "red",
     "grape": "Sangiovese",
     "region": "Tuscany, Italy",
-    "vintage": "2019",
-    "cost_ex_gst": 9,
-    "list_price_bottle": 28,
-    "glass_ok": true,
-    "glasses_per_bottle": 5,
-    "rarity": "house",
-    "pairing": "Spaghetti Bolognese",
-    "upsell_line": "A beautiful red that pairs wonderfully with the spaghetti bolognese."
-  },
-  {
-    "id": "w043",
-    "name": "Cascina del Sole Nebbiolo",
-    "style": "red",
-    "grape": "Nebbiolo",
-    "region": "Piedmont, Italy",
-    "vintage": "2020",
-    "cost_ex_gst": 10,
-    "list_price_bottle": 32,
+    "vintage": "2022",
+    "cost_ex_gst": 14,
+    "list_price_bottle": 45,
     "glass_ok": true,
     "glasses_per_bottle": 5,
     "rarity": "house",
     "pairing": "Osso Buco",
-    "upsell_line": "A beautiful red that pairs wonderfully with the osso buco."
+    "upsell_line": "Classic Tuscan red that loves slow-cooked meats."
+  },
+  {
+    "id": "w043",
+    "name": "Tenuta Alberelli Pinot Grigio",
+    "style": "white",
+    "grape": "Pinot Grigio",
+    "region": "Veneto, Italy",
+    "vintage": "2023",
+    "cost_ex_gst": 11,
+    "list_price_bottle": 35,
+    "glass_ok": true,
+    "glasses_per_bottle": 5,
+    "rarity": "house",
+    "pairing": "Seafood Pasta",
+    "upsell_line": "Crisp and refreshing with the day's catch."
   }
 ]
