@@ -19,8 +19,8 @@ const { chromium } = require('playwright');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on('pageerror', e => errors.push('page error: ' + e.message));
-  // Web fonts and three.js (from a CDN) may be blocked offline or in CI; any other failed request counts.
-  const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/;
+  // Web fonts, three.js (from a CDN) and Margin's optional study-XP script may be blocked offline or in CI; any other failed request counts.
+  const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|woeman\.github\.io\/margin\//;
   page.on('requestfailed', r => { if (!offline.test(r.url())) errors.push('failed request: ' + r.url()); });
   page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
@@ -66,7 +66,7 @@ const { chromium } = require('playwright');
   // 2. Every screen renders without sideways scroll.
   const lessons = await page.evaluate(() => SAMM.LESSONS.length);
   const routes = ['play', 'sam', 'sam-title', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-pass', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
-    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen'];
+    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen', 'sam-web'];
   const overflow = [];
   for (const r of routes) {
     await page.evaluate(h => { location.hash = h; }, r);
