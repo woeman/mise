@@ -1,1 +1,1 @@
-$(cat /tmp/wine-cellar-3.json)
+$(cat /home/workdir/artifacts/wine-cellar-3.json | base64 -w 0)
