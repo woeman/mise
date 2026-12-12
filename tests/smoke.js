@@ -5,13 +5,23 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 (async () => {
-  const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
+  // Served over http, because the 3D cameras are an ES module and browsers refuse modules from file://.
+  const root = path.resolve(__dirname, '..'), fs = require('fs'), http = require('http');
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+  const server = http.createServer((req, res) => {
+    const file = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
+    fs.readFile(file, (err, buf) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(buf); });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/index.html`;
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on('pageerror', e => errors.push('page error: ' + e.message));
-  // Web fonts may be blocked offline or in CI; any other failed request counts.
-  page.on('requestfailed', r => { if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url())) errors.push('failed request: ' + r.url()); });
+  // Web fonts and three.js (from a CDN) may be blocked offline or in CI; any other failed request counts.
+  const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/;
+  page.on('requestfailed', r => { if (!offline.test(r.url())) errors.push('failed request: ' + r.url()); });
   page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
   await page.waitForTimeout(500);
@@ -47,7 +57,7 @@ const { chromium } = require('playwright');
 
   // 2. Every screen renders without sideways scroll.
   const lessons = await page.evaluate(() => SAMM.LESSONS.length);
-  const routes = ['play', 'sam', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
+  const routes = ['play', 'sam', 'sam-title', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
     'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen'];
   const overflow = [];
   for (const r of routes) {
@@ -57,7 +67,13 @@ const { chromium } = require('playwright');
     if (w > 390) overflow.push(`${r} (${w}px)`);
   }
 
-  await browser.close();
+  // 3. The title page opens on #sam with one button into the game.
+  await page.evaluate(() => { location.hash = 'sam-more'; }); await page.waitForTimeout(60);
+  await page.evaluate(() => { location.hash = 'sam'; }); await page.waitForTimeout(120);
+  const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.w-btn').length === 1);
+  if (!titleOk) overflow.push('the title page is missing its one Enter button');
+
+  await browser.close(); server.close();
   const report = [
     ['Engine (Blake\'s restaurants)', simProblems],
     ['Sideways overflow', overflow],

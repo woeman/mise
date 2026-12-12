@@ -6,19 +6,24 @@ const U=SAMUI,M=MISE,REST=SAM.REST,RIDS=SAM.RIDS,V=()=>document.getElementById("
 const m0=x=>$$(Math.round(x),0),m2=x=>$$(x,2),n0=x=>Math.round(x).toLocaleString("en-AU");
 const kf=x=>Math.abs(x)>=1e6?(x<0?"−":"")+"$"+nf(Math.abs(x)/1e6,2)+"m":Math.abs(x)>=1e4?(x<0?"−":"")+"$"+n0(Math.abs(x)/1e3)+"k":m0(x);
 let st=null,tab="cams",cam=0,sel=null,hl=null,talk=null,timers=[],cached=null,welcome=null,arm=null,night="busy",replayFrom=0,camMode=null;
-function stop(){timers.forEach(clearInterval);timers=[]}
+function stop(){timers.forEach(clearInterval);timers=[];document.body.classList.remove("tp-on")}
 const every=(f,ms)=>timers.push(setInterval(f,ms));
 const save=()=>U.save();
 const rid=()=>st.m.venue;
 const short=r=>r=="fine"?"Il Margine":"Pronto";
 
-/* ---------- which moment the screens show: live service, or last night replayed at speed ---------- */
+/* ---------- which moment the screens show: live service; when closed the cameras show the room now (last night's replay is a tap away)
+   and the floor plan replays last night at speed ---------- */
 const SPEED=120;
 function moment(r){const R=st.r[r],now=Date.now(),s=SAM.status(st,r,now);
- if(R.cur&&s.open&&camMode!=="room")return{live:true,svc:R.cur,vt:now,s};
- const h=R.hist[0];if(h&&camMode!=="room"){if(!replayFrom)replayFrom=now;const len=h.end-h.start,vt=h.start+((now-replayFrom)*SPEED)%len;return{live:false,replay:true,svc:h,vt,s}}
+ if(R.cur&&s.open)return{live:true,svc:R.cur,vt:now,s};
+ const h=R.hist[0];if(h&&(camMode==="replay"||(tab!="cams"&&tab!="title"))){if(!replayFrom)replayFrom=now;const len=h.end-h.start,vt=h.start+((now-replayFrom)*SPEED)%len;return{live:false,replay:true,svc:h,vt,s}}
  return{live:false,svc:null,vt:now,s}}
-function lightOf(mo){if(mo.live||mo.replay)return"service";const r=rid(),n=SAM.nextOpen(st,r);return n&&n.t-Date.now()<2*36e5?"prep":"closed"}
+// the day behind the cameras: prep (from three hours before opening), the staff meal (the last half hour), service, closing up (an hour after), closed
+function lightOf(mo,r=rid()){if(mo.live||mo.replay)return"service";const now=Date.now(),n=SAM.nextOpen(st,r),h=st.r[r].hist[0];
+ if(n&&n.t-now<30*6e4)return"meal";if(n&&n.t-now<3*36e5)return"prep";if(h&&now-h.end<36e5&&now>=h.end)return"close";return"closed"}
+const PHASE_LABEL={service:"",prep:"PREP",meal:"STAFF MEAL",close:"CLOSING UP",closed:"CLOSED"};
+const roomOf=c=>c[2]||c[0];
 
 /* ---------- shell: top bar and bottom tabs ---------- */
 const TABS=[["cams","Cameras",'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/>'],["floor","Floor",'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="9" cy="9" r="2"/><circle cx="15.5" cy="15.5" r="2"/><rect x="13" y="6.5" width="5" height="4" rx="1"/><rect x="6" y="14" width="5" height="4" rx="1"/>'],
@@ -40,7 +45,7 @@ function roomMood(){const r=rid(),mo=moment(r),h=SAM.syd(Date.now()).h;
  busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
  if(busyMood)return busyMood;
  if((now>=c.to*60-30||sp.h>=21)&&full<.5)return r=="fine"?"close":"late";             // late, with the room emptying
- if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&M.CAMS[r][cam][0]=="cellar")return"close"; // the wine cellar on a quiet night
+ if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&roomOf(M.CAMS[r][cam])=="cellar")return"close"; // the wine cellar on a quiet night
  return sp.h<16?"lunch":r=="fine"?"fine":"calm"}
 function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
 const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
@@ -56,16 +61,16 @@ const STC={empty:"#d9c9ae",seated:"#5f86b3",ent:"#5f8f4e",main:"#c9922f",des:"#b
 
 function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r];
  return`<svg class="g-mm" viewBox="0 0 360 410" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
-  return`<g class="g-mmr${cams[cam]&&cams[cam][0]==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle">${n}</text></g>`}).join("")}
-  ${r=="pizza"?`<g class="g-mmr${camId=="oven"?" on":""}" data-cam="4" role="button" tabindex="0" aria-label="Pizza oven"><circle cx="305" cy="350" r="26"/><text x="305" y="358" text-anchor="middle">Oven</text></g>`:""}</svg>`}
+  return`<g class="g-mmr${cams[cam]&&roomOf(cams[cam])==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle">${n}</text></g>`}).join("")}
+  ${r=="pizza"?`<g class="g-mmr${camId=="oven"?" on":""}" data-cam="${cams.findIndex(c=>c[0]=="oven")}" role="button" tabindex="0" aria-label="Pizza oven"><circle cx="305" cy="350" r="26"/><text x="305" y="358" text-anchor="middle">Oven</text></g>`:""}</svg>`}
 
 /* ---------- the Cameras tab (home) ---------- */
 /* the cameras are the 3D room in js/room3d.js (a module that loads after this file); one canvas is moved into each new camera box.
    Without WebGL the box shows a photo of the room instead. */
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 function camPhoto(el){el.innerHTML=`<img class="cc3d-photo" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">This browser can't show the 3D cameras.</span>`}
-function mount3d(el,id){if(window.ROOM3D){ROOM3D.mount(el);ROOM3D.setCam(id);return}if(window.ROOM3D_FAILED)return camPhoto(el);
- const ok=()=>{off();if(el.isConnected){ROOM3D.mount(el);ROOM3D.setCam(id)}},bad=()=>{off();if(el.isConnected)camPhoto(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
+function mount3d(el,id,venue=rid()){const go=()=>{ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return camPhoto(el);
+ const ok=()=>{off();if(el.isConnected)go()},bad=()=>{off();if(el.isConnected)camPhoto(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
  addEventListener("room3d-ready",ok);addEventListener("room3d-failed",bad)}
 function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
@@ -74,22 +79,23 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
  <div class="cctv" id="cctv"><div class="cc3d" id="cc3d" role="img" aria-label="Camera ${cam+1}: ${list[cam][1]}, 3D view"></div>
   <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
  <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"${i==cam?' aria-current="true"':""}><span>${c[1]}</span></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
- ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="replay" class="${camMode!=="room"?"on":""}">Replay last night</button><button data-m="room" class="${camMode==="room"?"on":""}">The room now</button></div>`:""}</div>
- <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,mo)}${complaintCard(r,mo)}${ideasCard()}</div></div></div>`);
+ ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="room" class="${camMode!=="replay"?"on":""}">The room now</button><button data-m="replay" class="${camMode==="replay"?"on":""}">Replay last night</button></div>`:""}</div>
+ <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${complaintCard(r,{...mo,svc:mo.svc||h})}${ideasCard()}</div></div></div>`);
  const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
  const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="";
- const camId=()=>list[cam][0];mount3d(box,camId());
+ const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;light=lightOf(mo)}
   const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
-  const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key=open+":"+Math.round(lvl*10);
-  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({open,level:lvl})}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
-  ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:light=="prep"?"PREP":"CLOSED"};
+  const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key0=open+":"+Math.round(lvl*10);
+  const sh=SAM.syd(Date.now()),hr=sh.h+sh.m/60;const key=key0+":"+light+":"+Math.floor(hr*4);
+  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr})}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
+  ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:PHASE_LABEL[light]};
  frame();every(frame,mo.live?250:160);
- const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===list[cam][0])?hl:null;cams();setMood()};
+ const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===roomOf(list[cam]))?hl:null;cams();setMood()};
  v.querySelector("#camPrev").onclick=()=>go(cam-1);v.querySelector("#camNext").onclick=()=>go(cam+1);v.querySelectorAll(".g-dots button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
  v.querySelectorAll(".g-mmr").forEach(g=>{const f=()=>{const i=+g.dataset.cam;if(i>=0)go(i)};g.onclick=f;g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
  const cc=v.querySelector("#cctv");let x0=null;cc.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});cc.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cam+(dx<0?1:-1))});
- v.querySelectorAll(".g-cmode button").forEach(b=>b.onclick=()=>{camMode=b.dataset.m=="room"?"room":null;cams()});
+ v.querySelectorAll(".g-cmode button").forEach(b=>b.onclick=()=>{camMode=b.dataset.m=="replay"?"replay":null;replayFrom=0;cams()});
  bindAway(v);bindIdeas(v);bindComplaint(v)}
 /* ---------- the writing bank on the cameras: overheard lines at tables, shouts in the kitchen, one small complaint a night ---------- */
 const hasBank=()=>typeof BANK!="undefined";
@@ -141,7 +147,7 @@ function reviewsCard(){if(!hasBank())return"";const r=rid(),other=r=="fine"?/Pro
 // Il Margine's room photos, one a day; Trattoria Pronto has none yet
 function roomPhoto(r){if(r!="fine")return"";const P=["dining","bar","wine-wall"],f=P[SAM.h32("ph"+SAM.syd(Date.now()).ymd)%P.length];
  return`<img class="g-photo" src="${ART2}il-margine-${f}.jpg" alt="Il Margine's ${f=="wine-wall"?"wine wall":f=="bar"?"bar":"dining room"} at night" width="960" height="540" loading="lazy" decoding="async">`}
-function nightCard(r,mo){const R=st.r[r],svc=mo.svc,c=REST[r];if(!svc){const n=SAM.nextOpen(st,r);return`<section class="w-card g-night"><h4>${esc(mo.s.label)}</h4><p class="small">${n?`Blake opens ${c.name} at ${SAM.clock(n.sp)} ${n.sp.ymd===SAM.syd(Date.now()).ymd?"today":SAM.DAYN[n.sp.dow]}.`:""} Prep starts about two hours before. Every figure in Mise is a made-up game number.</p></section>`}
+function nightCard(r,mo){const R=st.r[r],svc=mo.svc,c=REST[r];if(!svc){const n=SAM.nextOpen(st,r);return`<section class="w-card g-night"><h4>${esc(mo.s.label)}</h4><p class="small">${n?`Blake opens ${c.name} at ${SAM.clock(n.sp)} ${n.sp.ymd===SAM.syd(Date.now()).ymd?"today":SAM.DAYN[n.sp.dow]}.`:""} Prep starts three hours before. Every figure in Mise is a made-up game number.</p></section>`}
  const best=topDish(r,svc.dish),nm=best?dishName(r,best[0]):null;
  return`<section class="w-card g-night">${roomPhoto(r)}<div class="w-sech"><h4>${mo.live?"Tonight so far":`Last night · ${SAM.DAYN[SAM.syd(svc.start).dow]}`}</h4><a class="w-link" href="#sam-floor">Floor plan</a></div>
  <div class="w-mini three"><div><span>Guests</span><b>${n0(svc.covers)}</b></div><div><span>Walked out</span><b>${n0(svc.lost)}</b></div><div><span>Spend a head</span><b>${m0(svc.covers?svc.rev/svc.covers:0)}</b></div><div><span>Takings</span><b>${m0(svc.rev)}</b></div><div><span>Food and drink cost</span><b>${m0(svc.food)}</b></div><div><span>Best seller</span><b class="g-small">${nm?esc(nm):"–"}</b></div></div></section>`}
@@ -149,7 +155,7 @@ function topDish(r,dish){const food=new Set(M.MENU[r].filter(d=>d.course!="drink
 function dishName(r,id){if(id.startsWith("w:")||id.startsWith("g:")){const w=M.WINE[r].find(x=>x.id===id.slice(2));return w?w.name+(id[0]=="g"?" (glass)":" (bottle)"):id}const d=M.MENU[r].find(x=>x.id===id);return d?d.name:id}
 
 /* ---------- while you were away, and Blake's ideas ---------- */
-function awayCard(a){if(a.first)return`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><h4>Welcome to Mise</h4><p class="small">I'm Blake. I run Trattoria Pronto and Il Margine for you and Frank. The cameras show the room live when we're open, and last night at speed when we're not. Tap Floor to see every table, and what's on its bill.</p></div></div><button class="w-btn full" id="gAwayOk">Show me the room</button></section>`;
+function awayCard(a){if(a.first)return`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><h4>Welcome to Mise</h4><p class="small">I'm Blake. I run both restaurants for you and Frank. Swipe the camera to look round. Floor shows every table.</p></div></div><button class="w-btn full" id="gAwayOk">Show me the room</button></section>`;
  const x=a.away;if(!x||!x.services)return"";const by=x.by||{};
  const row=r=>{const b=by[r];if(!b)return"";const best=topDish(r,b.dish);return`<div class="g-awr"><b>${REST[r].name}</b><span>${b.services} ${b.services>1?"services":"service"} · ${n0(b.covers)} guests · ${m0(b.rev)} takings${b.lost?` · ${n0(b.lost)} walked out`:""}${best?` · best seller ${esc(dishName(r,best[0]))}`:""}</span></div>`};
  return`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><span class="w-kicker">While you were away</span><h4>${n0(x.covers)} guests, ${m0(x.rev)} in takings</h4></div></div>${row("pizza")}${row("fine")}${x.weeks?`<p class="small">I closed the books on ${x.weeks>1?x.weeks+" Mondays":"Monday"} too. <a class="w-link" href="#sam-books-week">Weekly summary</a></p>`:""}<button class="w-btn ghost full" id="gAwayOk">Thanks, Blake</button></section>`}
@@ -251,7 +257,7 @@ function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),c
 /* ---------- the Decor tab: ambience, upgrades and the silly unlocks ---------- */
 function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netWorth(st),cash=st.bal["Cash at bank"]||0,cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} decor</h2></div>
- <div class="cctv small"><svg viewBox="0 0 360 240" role="img" aria-label="Preview of the dining room">${roomBg(r,"dining","service","d")}${camDyn(r,"dining",{tabs:M.layout(r,st).map(x=>({...x,stage:"empty"}))},Date.now(),false,"service")}</svg><div class="cc-ov" aria-hidden="true"><span class="cc-tl">PREVIEW · DINING ROOM</span></div></div>
+ <div class="cctv small"><div class="cc3d"><img class="cc3d-photo" src="${ROOM_PHOTO[r]}" alt="Preview of the dining room"></div><div class="cc-ov" aria-hidden="true"><span class="cc-tl">PREVIEW · DINING ROOM</span></div></div>
  <div class="pad"><section class="w-card g-amb"><div class="g-ring" style="--p:${amb}"><b>${amb}</b><span>ambience</span></div><p class="small">A better room lifts what guests think is a fair price and how kindly they review you. Dates and big spenders care most; families and frugal tables less.</p></section>
  <section class="w-card"><h4>Upgrades</h4>${M.DECOR.map(([k,n,hint])=>{const lv=d[k]||0,cost=M.decorCost(r,lv);return`<div class="g-dec"><div><b>${n}</b><span>${hint}</span><span class="g-dots5">${[1,2,3,4].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span></div>${lv<4?`<button class="w-btn g-buy" data-k="${k}">${m0(cost)}</button>`:`<span class="g-max">Top level</span>`}</div>`}).join("")}
  <p class="small mute">Paid from cash at bank (${m0(cash)}) and recorded as fit-out, an asset, so it adds to net worth. Costs are game numbers.</p></section>
@@ -279,8 +285,25 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  twoTap(v.querySelector("#oReset"),"Tap again to wipe the save",()=>{U.reset();st=U.st;welcome={first:true};location.hash="#sam-cams"})}
 
 /* ---------- router ---------- */
-function show(t){stop();tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
-function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|fine|pizza))?$/);if(!m)return false;
+/* ---------- the title page (#sam): the 3D kitchen at work behind, the name, one card, one button ---------- */
+function title(){stop();tab="title";document.body.classList.add("tp-on");const a=welcome&&!welcome.first&&welcome.away?welcome.away:null;if(a)welcome=null;
+ const ven=x=>{const s=SAM.status(st,x);return`<a class="tp-ven" href="#sam-${x}"><i class="${s.open?"on":""}" aria-hidden="true"></i><b>${REST[x].name}</b><span>${s.open?"Open now":esc(s.label.replace(/ · .*/,""))}</span></a>`};
+ const live=RIDS.some(x=>st.r[x].cur&&SAM.status(st,x).open);
+ V().innerHTML=`<div class="tp"><div class="tp-bg" id="tp3d" aria-hidden="true"></div><div class="tp-shade" aria-hidden="true"></div>
+  <div class="tp-top">${musicBtn()}</div>
+  <div class="tp-mid"><span class="tp-kick">Il Margine · Trattoria Pronto</span><h1 class="tp-name">Mise</h1><p class="tp-tag">Two restaurants. One tap to look in.</p></div>
+  <div class="tp-card"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>
+   ${a&&a.services?`<p class="tp-away">While you were away: ${n0(a.covers)} guests, ${m0(a.rev)}</p>`:""}
+   <div class="tp-vens">${ven("fine")}${ven("pizza")}</div>
+   <a class="w-btn full tp-go" href="#sam-${st.m.home||"cams"}">${live?"Watch service":"Enter"}</a>
+   <a class="tp-cctv" href="#sam-cams"><i aria-hidden="true"></i>CCTV</a></div></div>`;
+ const v=V();bindMusic();MUSIC.start();setMood();
+ const bg=v.querySelector("#tp3d");mount3d(bg,"title","fine");
+ const tick=()=>{if(!window.ROOM3D)return;const r="fine",R=st.r[r],on=!!(R.cur&&SAM.status(st,r).open),sh=SAM.syd(Date.now());
+  ROOM3D.setService({venue:r,open:on,level:on?.6:0,phase:on?"service":"prep",hour:sh.h+sh.m/60})};
+ tick();addEventListener("room3d-ready",tick,{once:true});every(tick,60000);every(()=>U.sync(),15000)}
+function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
+function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|fine|pizza|title))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");
- let t=m[1]||st.m.home||"cams";if(t=="fine"||t=="pizza"){st.m.venue=t;save();t="cams"}show(t);return true}
+ let t=m[1]||"title";if(t=="title"){title();return true}if(t=="fine"||t=="pizza"){st.m.venue=t;save();t="cams"}show(t);return true}
 return{route,stop}})();
