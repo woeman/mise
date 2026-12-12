@@ -1,0 +1,310 @@
+/* Mise — the consumer credit tutorial (js/credit-tutorial.js, #sam-learn-credit). Loaded after luxe.css; uses its tokens.
+   Photographs run edge to edge at the top of a card, with a slow push-in. The Cedent's engraved plates sit on a cream mat
+   with a thin double rule and a sepia wash, numbered like a book's plates, so they sit with the photographs.
+   Every animation is tied to something the player does and stops under prefers-reduced-motion. Each animated thing is
+   drawn in its finished state and animates *from* its start (fill-mode backwards), so with motion off it simply shows. */
+.cr-listh{margin:26px 0 0;font-size:22px}
+.cr-list{margin-top:10px}
+
+/* ---------- the page ---------- */
+.cr-page .w-head{background:linear-gradient(180deg,rgba(14,10,8,.5) 0%,rgba(14,10,8,.82) 62%,var(--w-bg) 100%),url(../art/title-concepts/web/the-pass.jpg) center 58%/cover}
+.cr-page,.cr-box{--cr-cream:#f6eedc;--cr-ink:#2a1d12;--cr-sepia:sepia(.32) saturate(.78) contrast(1.03)}
+
+/* ---------- progress: a brass rail with a diamond for each card ---------- */
+.cr-prog{position:relative;height:18px;margin:20px 7px 0}
+.cr-rail{position:absolute;left:0;right:0;top:8px;height:2px;border-radius:1px;background:var(--w-line);overflow:hidden}
+.cr-rail i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(201,163,95,.45),var(--w-brass));transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.cr-prog b{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--w-bg);border:1px solid #4a3a2c;transition:background .3s,border-color .3s,transform .3s,box-shadow .3s}
+.cr-prog b.done{background:rgba(201,163,95,.6);border-color:transparent}
+.cr-prog b.on{background:var(--w-brass);border-color:var(--w-brass);transform:rotate(45deg) scale(1.3);box-shadow:0 0 0 4px rgba(201,163,95,.16),0 0 14px rgba(216,178,106,.55)}
+.cr-progl{display:flex;justify-content:space-between;gap:12px;margin:10px 0 0;font:600 10.5px/1.3 var(--cap);letter-spacing:.16em;text-transform:uppercase;color:var(--w-mute)}
+.cr-progl span:first-child{color:var(--w-brass)}
+.cr-progl span:last-child{text-align:right}
+
+/* ---------- the card, and how it turns ---------- */
+.cr-card{margin-top:12px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,var(--w-card2),var(--w-card) 280px);border:1px solid var(--w-line);box-shadow:var(--w-sh),inset 0 0 0 1px rgba(201,163,95,.05)}
+.cr-card.cr-f{animation:cr-inf .45s cubic-bezier(.2,.8,.2,1)}
+.cr-card.cr-b{animation:cr-inb .45s cubic-bezier(.2,.8,.2,1)}
+.cr-card.cr-0{animation:cr-rise .45s ease-out}
+@keyframes cr-inf{from{opacity:0;transform:translateX(32px)}}
+@keyframes cr-inb{from{opacity:0;transform:translateX(-32px)}}
+@keyframes cr-rise{from{opacity:0;transform:translateY(10px)}}
+.cr-in{padding:16px 18px 22px}
+.cr-kick em{font-style:normal;color:var(--w-brass)}
+.cr-h{margin:6px 0 0;font:600 32px/1.04 var(--lx-head);letter-spacing:.005em;color:#f6ecda}
+.cr-rule{display:block;width:64px;height:5px;margin:12px 0 0;border-top:1px solid var(--w-brass);border-bottom:1px solid rgba(201,163,95,.4)}
+
+/* ---------- photographs ---------- */
+.cr-hero{margin:0;position:relative}
+.cr-ph{position:relative;overflow:hidden;aspect-ratio:16/9;background:#0d0a08}
+.cr-ph img{display:block;width:100%;height:100%;object-fit:cover;animation:cr-kb 9s ease-out backwards}
+@keyframes cr-kb{from{transform:scale(1.08)}}
+.cr-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(12,9,7,.18) 0%,rgba(12,9,7,0) 30%,rgba(12,9,7,0) 62%,rgba(35,27,21,.92) 100%),radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(0,0,0,.35))}
+
+/* the price tag that swings in over the dead oven */
+.cr-tag{position:absolute;right:16px;top:26px;min-width:104px;padding:12px 12px 9px;border-radius:4px 4px 7px 7px;background:linear-gradient(180deg,#faf3e3,#e9d7b4);color:var(--cr-ink);text-align:center;transform-origin:50% -18px;box-shadow:0 14px 22px -10px rgba(0,0,0,.85);animation:cr-swing 1.7s .4s cubic-bezier(.3,1.3,.4,1) backwards}
+.cr-tag::before{content:"";position:absolute;left:50%;top:-20px;width:1px;height:22px;background:rgba(246,232,205,.75)}
+.cr-tag i,.cr-fee i,.cr-ratetag i{position:absolute;left:50%;top:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#2a2017;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.cr-tag small{display:block;font:600 9px/1.2 var(--cap);letter-spacing:.16em;text-transform:uppercase;color:#7a5f3d}
+.cr-tag b{display:block;margin-top:2px;font:600 26px/1 var(--lx-head);font-variant-numeric:lining-nums}
+@keyframes cr-swing{0%{opacity:0;transform:translateY(-26px) rotate(-16deg)}30%{opacity:1;transform:rotate(10deg)}50%{transform:rotate(-6deg)}70%{transform:rotate(3deg)}85%{transform:rotate(-1deg)}100%{transform:none}}
+
+/* ---------- The Cedent's plates: cream mat, double rule, sepia wash ---------- */
+.cr-plate{padding:18px 16px 12px;background:radial-gradient(120% 90% at 50% 0%,#fcf6ea,#ecdec3);border-bottom:1px solid rgba(201,163,95,.45)}
+.cr-mat{display:block;width:100%;padding:12px 0;border:0;background:none;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.cr-mat img{display:block;width:auto;height:auto;max-width:calc(100% - 24px);max-height:290px;margin:0 auto;filter:var(--cr-sepia);outline:1px solid rgba(90,62,32,.4);outline-offset:4px;box-shadow:0 0 0 9px var(--cr-cream),0 0 0 10px rgba(140,100,50,.5),0 18px 26px -18px rgba(60,40,20,.6);animation:cr-rise .7s .1s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .4s}
+.cr-mat:hover img,.cr-mat:focus-visible img{transform:scale(1.012)}
+.cr-mat:focus-visible{outline:2px solid var(--w-brass);outline-offset:-2px}
+.cr-plate figcaption{margin-top:12px;text-align:center;font:italic 500 16px/1.2 var(--lx-head);color:#5a4630;letter-spacing:.02em}
+.cr-pl{display:block;margin-bottom:3px;font:600 9.5px/1.2 var(--cap);font-style:normal;letter-spacing:.26em;text-transform:uppercase;color:#9a7a4c}
+
+/* a small picture beside a line of text */
+.cr-inset{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;margin:16px 0 0;animation:cr-rise .5s .35s backwards}
+.cr-thumb{display:block;width:92px;min-height:44px;padding:5px;border:0;border-radius:2px;background:var(--cr-cream);box-shadow:0 0 0 1px rgba(201,163,95,.55),0 10px 18px -10px rgba(0,0,0,.95);cursor:zoom-in;transition:transform .25s,box-shadow .25s}
+.cr-thumb:hover,.cr-thumb:focus-visible{transform:translateY(-2px) rotate(-1deg);box-shadow:0 0 0 1px var(--w-brass),0 14px 22px -12px rgba(0,0,0,.95)}
+.cr-thumb img{display:block;width:100%;aspect-ratio:1;object-fit:cover;filter:var(--cr-sepia);outline:1px solid rgba(90,62,32,.35);outline-offset:2px}
+.cr-inset-photo .cr-thumb{padding:0;border-radius:8px;background:#0d0a08;overflow:hidden}
+.cr-inset-photo .cr-thumb img{filter:none;outline:0;aspect-ratio:4/3}
+.cr-inset figcaption{font-size:15px;line-height:1.42;color:var(--w-ink)}
+.cr-inset figcaption b{display:block;margin-bottom:2px;font:italic 600 18px/1.15 var(--lx-head);color:var(--w-gold)}
+
+/* the lightbox */
+.cr-box{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(8,6,5,.9);opacity:0;transition:opacity .25s;cursor:zoom-out}
+.cr-box.on{opacity:1}
+.cr-box figure{margin:0;max-width:min(920px,100%);padding:16px 16px 10px;background:var(--cr-cream);box-shadow:0 30px 60px -20px #000;transform:scale(.96);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.cr-box.on figure{transform:none}
+.cr-box img{display:block;max-width:100%;max-height:74vh;margin:0 auto;filter:var(--cr-sepia);outline:1px solid rgba(90,62,32,.4);outline-offset:4px}
+.cr-box.cr-boxp figure{padding:0;background:#0d0a08;overflow:hidden;border-radius:10px}
+.cr-box.cr-boxp img{filter:none;outline:0}
+.cr-box.cr-boxp figcaption{color:#d8c7ab;padding:0 14px 10px}
+.cr-box figcaption{margin-top:10px;text-align:center;font:italic 500 16px/1.3 var(--lx-head);color:#5a4630}
+.cr-boxx{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;border:1px solid rgba(201,163,95,.6);background:rgba(17,13,10,.8);color:#f3e8d4;font:400 28px/1 var(--lx-head);cursor:pointer}
+
+/* ---------- words ---------- */
+.cr-say{margin:14px 0 4px}
+.cr-say .w-bubble{font-size:16.5px;line-height:1.45;margin-bottom:10px;border:1px solid rgba(201,163,95,.16)}
+.cr-body>p{font-size:16.5px;line-height:1.55;margin-top:12px}
+.cr-lab{margin-top:18px;margin-bottom:8px;font:600 11px/1.3 var(--cap);letter-spacing:.18em;text-transform:uppercase;color:var(--w-brass)}
+.cr-key{margin-top:16px;padding:12px 14px;border-left:2px solid var(--w-brass);background:linear-gradient(90deg,rgba(201,163,95,.10),rgba(201,163,95,.03));border-radius:0 10px 10px 0;font-size:15.5px;line-height:1.5}
+.cr-note{font-size:14px !important;line-height:1.5;color:var(--w-mute);margin-top:14px;font-style:italic}
+.cr-steps{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;font-size:16px;line-height:1.45}
+.cr-steps li::marker{color:var(--w-brass);font:600 15px var(--lx-head)}
+.cr-tight{gap:5px;font-size:15.5px}
+.cr-checks li{animation:cr-rise .4s backwards}
+.cr-checks li:nth-child(2){animation-delay:.08s}.cr-checks li:nth-child(3){animation-delay:.16s}.cr-checks li:nth-child(4){animation-delay:.24s}
+.cr-cap{font-size:14px !important;color:var(--w-mute);font-style:italic;margin:0 !important}
+
+/* number boxes */
+.cr-body .w-mini.cr-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr-body .w-mini b{font-size:21px;transition:color .35s}
+.cr-body .w-mini b.neg{color:var(--w-tom)}
+.cr-swap{animation:cr-swap .35s ease-out}
+@keyframes cr-swap{from{opacity:0;transform:translateY(-6px)}}
+
+/* Blake's choices: wrap on a phone, every button at least 44 px tall */
+.cr-seg{display:flex;flex-wrap:wrap;gap:5px;padding:4px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--w-line)}
+.cr-seg button{flex:1 1 0;min-width:0;min-height:46px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:var(--w-mute);font:600 12.5px/1.2 var(--cap);letter-spacing:.06em;text-align:center;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s,transform .12s}
+.cr-seg button:hover{color:var(--w-ink)}
+.cr-seg button:active{transform:scale(.97)}
+.cr-seg button.on{background:linear-gradient(180deg,#30251b,#221a13);color:#f6ecda;box-shadow:inset 0 0 0 1px rgba(201,163,95,.65),0 6px 14px -10px rgba(0,0,0,.9)}
+.cr-seg button:focus-visible{outline:2px solid var(--w-brass);outline-offset:1px}
+.cr-five button{min-width:46px;font:600 18px/1 var(--lx-head)}
+.cr-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.cr-three button{flex-basis:28%}
+@media (max-width:520px){.cr-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- card 1: the four ways ---------- */
+.cr-ways{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cr-ways li{animation:cr-rise .5s var(--d,0s) cubic-bezier(.2,.8,.2,1) backwards}
+.cr-way{position:relative;display:block;width:100%;height:100%;padding:0;border:1px solid var(--w-line);border-radius:10px;overflow:hidden;background:rgba(0,0,0,.22);color:var(--w-ink);text-align:left;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s}
+.cr-way:hover,.cr-way:focus-visible{transform:translateY(-3px);border-color:rgba(201,163,95,.65);box-shadow:0 14px 24px -14px rgba(0,0,0,.95),0 0 0 1px rgba(201,163,95,.2)}
+.cr-way:focus-visible{outline:2px solid var(--w-brass);outline-offset:2px}
+.cr-wimg{display:block;aspect-ratio:4/3;overflow:hidden;background:#0d0a08}
+.cr-wimg img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s}
+.cr-way:hover .cr-wimg img{transform:scale(1.06)}
+.cr-wimg.cr-eng{padding:6px;background:var(--cr-cream)}
+.cr-wimg.cr-eng img{filter:var(--cr-sepia)}
+.cr-wn{position:absolute;left:8px;top:8px;min-width:28px;height:28px;padding:0 4px;border-radius:14px;background:rgba(17,13,10,.82);border:1px solid rgba(201,163,95,.6);color:var(--w-brass);font:600 11px/26px var(--cap);text-align:center;letter-spacing:.04em}
+.cr-wt{display:block;padding:9px 11px 11px}
+.cr-wt b{display:block;font:600 18px/1.1 var(--lx-head)}
+.cr-wt small{display:block;margin-top:3px;font-size:13px;line-height:1.3;color:var(--w-mute)}
+
+/* ---------- card 2: the till ---------- */
+.cr-till{position:relative;margin-top:16px;padding:14px 14px 6px;border-radius:12px;background:linear-gradient(180deg,#2b2119,#1a140f);border:1px solid rgba(201,163,95,.28);box-shadow:inset 0 1px 0 rgba(255,236,200,.05)}
+.cr-reg{position:relative;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:8px;background:#0c0907;border:1px solid rgba(201,163,95,.4);box-shadow:inset 0 0 22px rgba(216,178,106,.10)}
+.cr-regl{font:600 10px/1.2 var(--cap);letter-spacing:.2em;text-transform:uppercase;color:var(--w-mute)}
+.cr-regn{font:600 32px/1 var(--lx-head);color:#f3d79c;text-shadow:0 0 14px rgba(216,178,106,.45);font-variant-numeric:tabular-nums lining-nums;transition:color .5s}
+.cr-till.paid .cr-regn{color:#f1b39f;text-shadow:0 0 14px rgba(224,122,104,.35)}
+.cr-drawer{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;height:44px;margin:0 10px;padding:7px 7px 12px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#3d2d20,#291e15);border:1px solid rgba(201,163,95,.28);border-top:0;box-shadow:0 10px 16px -10px rgba(0,0,0,.9)}
+.cr-drawer::after{content:"";position:absolute;left:50%;bottom:4px;width:34px;height:4px;margin-left:-17px;border-radius:2px;background:linear-gradient(90deg,#8d6c3a,#e1c487,#8d6c3a)}
+.cr-drawer i{display:block;border-radius:2px;background:rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(0,0,0,.6);position:relative;overflow:hidden}
+.cr-drawer i::before{content:"";position:absolute;left:3px;right:3px;bottom:2px;height:75%;border-radius:1px;background:linear-gradient(180deg,#d9cba0,#a99a6c);transform-origin:bottom;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+.cr-till.paid .cr-drawer i::before{transform:scaleY(.12)}
+.cr-till.paid .cr-drawer i:nth-child(2)::before{transition-delay:.1s}.cr-till.paid .cr-drawer i:nth-child(3)::before{transition-delay:.2s}.cr-till.paid .cr-drawer i:nth-child(4)::before{transition-delay:.3s}.cr-till.paid .cr-drawer i:nth-child(5)::before{transform:scaleY(.6);transition-delay:.4s}
+.cr-till.open .cr-drawer{animation:cr-drawer .6s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes cr-drawer{from{transform:translateY(-34px)}}
+.cr-out{position:absolute;right:-4px;top:-2px;font:600 16px/1 var(--lx-head);color:var(--w-tom);opacity:0}
+.cr-till.paid .cr-out{animation:cr-float 1.5s ease-out}
+@keyframes cr-float{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+.cr-buf{margin-top:14px}
+.cr-bufbar{position:relative;height:16px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(-45deg,rgba(224,122,104,.22) 0 6px,rgba(224,122,104,.1) 6px 12px);border:1px solid var(--w-line)}
+.cr-bufleft{position:absolute;left:0;top:0;bottom:0;width:100%;z-index:1;background:linear-gradient(90deg,#b98d47,var(--w-gold));transition:width 1.3s cubic-bezier(.3,.7,.2,1)}
+.cr-till.paid .cr-bufleft{width:14.2857%}
+.cr-bufoven{position:absolute;right:0;top:0;bottom:0;width:85.7143%;display:flex;align-items:center;justify-content:center}
+.cr-bufoven span{font:600 9px/1 var(--cap);letter-spacing:.18em;text-transform:uppercase;color:#f1b39f}
+.cr-bufk{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px;color:var(--w-mute)}
+.cr-replay{display:flex;width:max-content;margin:4px auto 0}
+
+/* ---------- card 3: the four instalments ---------- */
+.cr-pips{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px;padding:14px 6px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--w-line)}
+.cr-pips::before{content:"";position:absolute;left:12.5%;right:12.5%;top:37px;height:1px;background:repeating-linear-gradient(90deg,rgba(201,163,95,.5) 0 4px,transparent 4px 9px)}
+.cr-pip{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px}
+.cr-pip i{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(201,163,95,.55);background:var(--w-card);transition:border-color .3s}
+.cr-pip i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2d9a0,#b88a43 70%);box-shadow:inset 0 -2px 4px rgba(0,0,0,.3);animation:cr-pop .5s var(--d) cubic-bezier(.3,1.5,.5,1) backwards;transition:background .3s}
+.cr-pip i b{position:relative;z-index:1;font:600 12px/1 var(--cap);color:#21160d;animation:cr-ink .3s calc(var(--d) + .15s) backwards}
+.cr-pip span{font:600 16px/1 var(--lx-head);font-variant-numeric:lining-nums}
+.cr-pip em{font:600 9.5px/1 var(--cap);font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:var(--w-tom);opacity:0;transform:translateY(-4px);transition:opacity .3s,transform .3s}
+.cr-pip.late i{border-color:var(--w-tom)}
+.cr-pip.late i::after{background:radial-gradient(circle at 35% 30%,#f4a593,#a8402e 70%)}
+.cr-pip.late em{opacity:1;transform:none}
+@keyframes cr-pop{from{transform:scale(0)}}
+@keyframes cr-ink{from{color:var(--w-mute)}}
+.cr-feerow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:66px;margin-top:10px}
+.cr-fee{position:relative;flex:none;margin:12px 8px 0 0;min-width:88px;padding:12px 10px 8px;border-radius:4px 4px 7px 7px;background:linear-gradient(180deg,#fbe9e2,#efc6b8);color:#5a1d10;text-align:center;transform-origin:50% -14px;box-shadow:0 12px 18px -10px rgba(0,0,0,.85);opacity:0;transform:translateY(-6px) rotate(-14deg);transition:opacity .25s,transform .25s}
+.cr-fee::before{content:"";position:absolute;left:50%;top:-13px;width:1px;height:14px;background:rgba(246,232,205,.6)}
+.cr-fee small{display:block;font:600 8.5px/1.2 var(--cap);letter-spacing:.16em;text-transform:uppercase;color:#8d3a26}
+.cr-fee b{display:block;margin-top:2px;font:600 22px/1 var(--lx-head)}
+.cr-fee.on{opacity:1;transform:none}
+.cr-fee.on.swing{animation:cr-swing 1.3s cubic-bezier(.3,1.3,.4,1)}
+.cr-nudge{animation:cr-shake .45s}
+
+/* ---------- card 4: the balance and how long it takes ---------- */
+.cr-bal{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin-top:16px}
+.cr-bal span{font:600 10.5px/1.2 var(--cap);letter-spacing:.18em;text-transform:uppercase;color:var(--w-mute)}
+.cr-bal b{font:600 40px/1 var(--lx-head);color:#f6ecda;font-variant-numeric:tabular-nums lining-nums;transition:color .4s,text-shadow .4s}
+.cr-bal.hot b{color:#f19580;text-shadow:0 0 20px rgba(224,122,104,.3)}
+.cr-bal small{flex-basis:100%;font-size:14px;color:var(--w-mute)}
+.cr-bal em{font-style:normal;color:var(--w-ink);font-variant-numeric:tabular-nums}
+.cr-time{margin-top:12px}
+.cr-tbar{position:relative;height:12px;border-radius:6px;background:rgba(0,0,0,.35);border:1px solid var(--w-line)}
+.cr-tbar i{position:absolute;left:0;top:0;bottom:0;width:1.2%;border-radius:6px;background:linear-gradient(90deg,var(--w-brass),var(--w-gold));box-shadow:0 0 10px rgba(216,178,106,.35);transition:width 1s cubic-bezier(.3,.7,.2,1),background .5s}
+.cr-tbar.long i{background:linear-gradient(90deg,var(--w-brass),#d9705c);box-shadow:0 0 12px rgba(224,122,104,.4)}
+.cr-tbar s{position:absolute;top:2px;bottom:2px;width:1px;background:rgba(239,228,209,.16);z-index:1}
+.cr-tk{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--w-mute)}
+.cr-tk span:nth-child(2){font-style:italic;opacity:.8}
+
+/* ---------- card 5: the two lenders ---------- */
+.cr-tbl{margin-top:12px;font-size:14.5px}
+.cr-tbl th{white-space:normal}
+.cr-tbl td{font-variant-numeric:tabular-nums;text-align:right}
+.cr-tbl tr.tot th,.cr-tbl tr.tot td{color:var(--w-gold);font-weight:700}
+.cr-rates{margin-top:14px;padding:12px 12px 8px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--w-line)}
+.cr-rg{padding:6px 0;opacity:.5;transition:opacity .35s}
+.cr-rg+.cr-rg{border-top:1px solid var(--w-line);margin-top:4px;padding-top:10px}
+.cr-rg.on{opacity:1}
+.cr-rg>b{font:600 18px/1.1 var(--lx-head)}
+.cr-rb{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--w-mute)}
+.cr-rb div{height:10px;border-radius:5px;background:rgba(255,236,200,.05);overflow:hidden}
+.cr-rb i{display:block;height:100%;width:var(--w);border-radius:5px;background:rgba(201,163,95,.45);animation:cr-grow 1.1s var(--d) cubic-bezier(.2,.8,.2,1) backwards}
+.cr-rb.c i{background:linear-gradient(90deg,var(--w-brass),var(--w-gold))}
+.cr-rg.on .cr-rb.c i{box-shadow:0 0 12px rgba(216,178,106,.55)}
+.cr-rb em{font-style:normal;text-align:right;color:var(--w-ink);font-variant-numeric:tabular-nums}
+.cr-axis{display:flex;justify-content:space-between;margin:6px 66px 0 112px;font-size:11px;color:var(--w-mute)}
+@keyframes cr-grow{from{width:0}}
+
+/* ---------- card 6: the credit report ---------- */
+.cr-rep{position:relative;margin-top:14px;padding:16px 16px 12px;border-radius:3px;background:linear-gradient(180deg,#f8f0e0,#ecdfc4);color:var(--cr-ink);box-shadow:0 16px 28px -16px rgba(0,0,0,.95);overflow:hidden}
+.cr-rep::before{content:"";position:absolute;inset:5px;border:1px solid rgba(110,80,40,.4);outline:1px solid rgba(110,80,40,.25);outline-offset:-4px;pointer-events:none}
+.cr-reph{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid rgba(90,70,48,.4)}
+.cr-reph span{font:600 10px/1.2 var(--cap);letter-spacing:.22em;text-transform:uppercase;color:#7a5f3d}
+.cr-reph b{font:600 21px/1 var(--lx-head)}
+.cr-repl{margin:10px 0 6px !important;font:italic 500 14.5px/1.3 var(--lx-head) !important;color:#5a4630}
+.cr-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.cr-months i{height:18px;border-radius:3px;background:#6c975b;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);animation:cr-pop .35s var(--d) cubic-bezier(.3,1.5,.5,1) backwards;transition:background .35s}
+.cr-months i.late{background:#d4952f}
+.cr-months i.miss{background:#b0412b}
+.cr-rows{list-style:none;margin:10px 0 0;padding:0}
+.cr-rows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px dashed rgba(90,70,48,.35);font-size:14.5px;line-height:1.3}
+.cr-rows li b{flex:none;font-weight:600}
+.cr-rows li span{text-align:right;color:#5a4630}
+.cr-rows li.late b{color:#94540f}
+.cr-rows li.def b{color:#a3311d}
+.cr-slide{animation:cr-slide .55s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes cr-slide{from{opacity:0;transform:translateX(-28px)}}
+.cr-stamp{position:absolute;right:14px;bottom:16px;padding:5px 12px 4px;border:3px double #b3321d;border-radius:4px;color:#b3321d;font:700 21px/1 var(--cap);letter-spacing:.16em;text-transform:uppercase;transform:rotate(-11deg);opacity:0;mix-blend-mode:multiply;pointer-events:none}
+.cr-rep.def .cr-stamp{opacity:.82}
+.cr-rep.stamped .cr-stamp{animation:cr-stamp .5s .55s cubic-bezier(.2,1.3,.4,1) backwards}
+.cr-rep.stamped{animation:cr-thud .25s 1s}
+@keyframes cr-stamp{from{opacity:0;transform:rotate(-24deg) scale(2.6)}}
+@keyframes cr-thud{50%{transform:translateY(2px) scale(.995)}}
+
+/* ---------- card 7: the rate tag ---------- */
+.cr-offer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:16px}
+.cr-ratetag{position:relative;width:112px;padding:16px 8px 10px;border-radius:5px 5px 10px 10px;background:linear-gradient(180deg,#faf3e3,#e7d4ae);color:var(--cr-ink);text-align:center;transform-origin:50% 0;box-shadow:0 16px 24px -12px rgba(0,0,0,.9)}
+.cr-ratetag small{display:block;font:600 8.5px/1.25 var(--cap);letter-spacing:.14em;text-transform:uppercase;color:#7a5f3d}
+.cr-ratetag b{display:block;margin-top:3px;font:600 30px/1 var(--lx-head);font-variant-numeric:lining-nums;transition:color .3s}
+.cr-ratetag span{display:block;margin-top:2px;font:italic 13px var(--lx-head);color:#7a5f3d}
+.cr-ratetag.bad{background:linear-gradient(180deg,#fbe9e2,#eec4b5)}
+.cr-ratetag.bad b{color:#a3311d}
+.cr-ratetag.flip{animation:cr-flip .44s ease-in-out}
+@keyframes cr-flip{0%{transform:perspective(500px) rotateX(0)}49.9%{transform:perspective(500px) rotateX(90deg)}50%{transform:perspective(500px) rotateX(-90deg)}100%{transform:perspective(500px) rotateX(0)}}
+.cr-offer .w-hint{margin:0;font-size:15px;line-height:1.45}
+
+/* ---------- card 8: the total cost of each, and Blake's pick ---------- */
+.cr-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font-size:12.5px;color:var(--w-mute)}
+.cr-legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+.cr-legend .s::before{background:rgba(201,163,95,.5)}
+.cr-legend .x::before{background:var(--w-tom)}
+.cr-costs{list-style:none;margin:8px 0 0;padding:0}
+.cr-costs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin:0 -10px;padding:11px 10px 12px;border-top:1px solid var(--w-line);border-radius:10px;animation:cr-rise .45s var(--d) backwards;transition:background .6s,box-shadow .6s}
+.cr-costs li:first-child{border-top:0}
+.cr-ct b{display:block;font:600 16px/1.25 var(--body)}
+.cr-ct small,.cr-cv small{display:block;font-size:12.5px;line-height:1.3;color:var(--w-mute)}
+.cr-cv{text-align:right}
+.cr-cv b{display:block;font:600 19px/1.15 var(--lx-head);font-variant-numeric:tabular-nums lining-nums}
+.cr-cv small.neg{color:var(--w-tom)}
+.cr-cb{grid-column:1/-1;display:flex;height:8px;margin-top:7px;border-radius:4px;overflow:hidden;background:rgba(255,236,200,.04)}
+.cr-cb i{display:block;flex:none;height:100%;width:var(--w);animation:cr-grow 1s calc(var(--d) + .2s) cubic-bezier(.2,.8,.2,1) backwards}
+.cr-cb i.s{background:rgba(201,163,95,.5)}
+.cr-cb i.x{background:linear-gradient(90deg,#c2533f,var(--w-tom));animation-delay:calc(var(--d) + .9s)}
+.cr-costs li.pick{background:rgba(201,163,95,.07);box-shadow:inset 0 0 0 1px rgba(201,163,95,.35)}
+.cr-pick{position:relative;overflow:hidden;display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;margin-top:18px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#2c2219,#1e1711);border:1px solid rgba(201,163,95,.35);transition:transform .7s cubic-bezier(.2,.8,.2,1),box-shadow .7s,border-color .7s}
+.cr-pick img{display:block;width:84px;height:105px;object-fit:cover;object-position:50% 18%;border-radius:8px;box-shadow:0 0 0 1px rgba(201,163,95,.55)}
+.cr-pick b{display:block;margin-top:3px;font:600 21px/1.12 var(--lx-head);color:#f6ecda}
+.cr-pick p{margin-top:5px;font-size:14.5px;line-height:1.4;color:var(--w-mute)}
+.cr-pick.up{transform:translateY(-4px);border-color:rgba(216,178,106,.75);box-shadow:0 20px 32px -18px rgba(0,0,0,.95),0 0 28px -6px rgba(216,178,106,.45)}
+.cr-pick::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(246,214,140,.16) 48%,rgba(255,240,200,.28) 50%,rgba(246,214,140,.16) 52%,transparent 65%);transform:translateX(-110%)}
+.cr-pick.up::after{animation:cr-sheen 1.4s .2s ease-in-out}
+@keyframes cr-sheen{to{transform:translateX(110%)}}
+
+/* ---------- card 9: the questions ---------- */
+.cr-q{margin-top:18px;padding-top:14px;border-top:1px solid var(--w-line)}
+.cr-q:first-child{border-top:0;padding-top:0}
+.cr-q .w-opt{transition:border-color .3s,background .3s}
+.cr-pulse{animation:cr-pulse .8s ease-out}
+@keyframes cr-pulse{0%{box-shadow:0 0 0 0 rgba(143,191,134,.65);transform:scale(1)}30%{transform:scale(1.015)}100%{box-shadow:0 0 0 16px rgba(143,191,134,0);transform:scale(1)}}
+.cr-shake{animation:cr-shake .5s}
+@keyframes cr-shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+.cr-rise{animation:cr-rise .45s .2s backwards}
+.cr-end{position:relative;overflow:hidden;margin-top:20px;text-align:center}
+.cr-end h4{font:600 30px/1.1 var(--lx-head) !important;letter-spacing:.01em !important;text-transform:none !important;color:var(--w-gold) !important}
+.cr-end p{text-align:center}
+.cr-end .w-btn{text-align:center;line-height:1.2}
+.cr-sprig{display:block;width:84px;height:84px;margin:2px auto 8px;border-radius:50%;object-fit:cover;background:var(--cr-cream);filter:sepia(.45) saturate(.85);box-shadow:0 0 0 3px var(--cr-cream),0 0 0 4px rgba(201,163,95,.7),0 10px 20px -10px #000}
+.cr-shine{animation:cr-rise .5s backwards}
+.cr-shine::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(246,214,140,.14) 46%,rgba(255,240,200,.3) 50%,rgba(246,214,140,.14) 54%,transparent 70%);transform:translateX(-110%);animation:cr-sheen 1.8s .4s ease-in-out}
+.cr-shine h4{animation:cr-glow 2.2s .3s ease-out}
+@keyframes cr-glow{40%{text-shadow:0 0 22px rgba(246,214,140,.75)}}
+.cr-shine .cr-sprig{animation:cr-pop .6s .2s cubic-bezier(.3,1.5,.5,1) backwards}
+.cr-again{display:block;margin:14px auto 4px;min-height:44px}
+
+/* ---------- Back and Next stay in reach on a phone ---------- */
+.cr-nav{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;margin:14px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(17,13,10,0),rgba(17,13,10,.92) 30%)}
+.cr-nav .w-btn{flex:1;min-height:50px}
+.cr-nav .w-btn:disabled{opacity:.35}
+
+/* ---------- lighter on small phones, and nothing moves for those who ask ---------- */
+@media (max-width:420px){.cr-h{font-size:29px}.cr-in{padding:14px 15px 20px}.cr-ph img{animation-duration:6s}.cr-rb{grid-template-columns:96px minmax(0,1fr) 54px}.cr-axis{margin-left:104px;margin-right:62px}}
+@media (prefers-reduced-motion:reduce){
+ .cr-page *,.cr-page *::before,.cr-page *::after,.cr-card,.cr-box,.cr-box *{animation:none !important;transition:none !important}
+ .cr-pick.up{transform:none}}
