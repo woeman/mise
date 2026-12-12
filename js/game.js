@@ -135,7 +135,8 @@ function regularAt(r,x){const p=x.p,G=p&&p.type=="regular"&&hasBank()&&(r=="fine
 // three wine-list notes a day at Il Margine, from Grok's list for its cellar
 function cellarCard(){const G=rid()=="fine"&&hasBank()&&BANK.margine;if(!G)return"";const day=SAM.syd(Date.now()).ymd,L=G.cellar,out=[];
  for(let i=0;out.length<3&&i<30;i++){const w=L[SAM.h32("wl"+day+i)%L.length];if(!out.includes(w))out.push(w)}
- return`<section class="w-card g-rev g-cel"><h4>On the wine list tonight</h4>${out.map(w=>`<blockquote><p><b>${esc(w.name)}</b> · ${esc(w.grape)}, ${esc(w.from)}. ${esc(w.note)}</p><cite>${w.glass?"By the glass":"Bottle only"}${w.cellar?" · from the cellar":""}</cite></blockquote>`).join("")}<p class="small mute">A new three each day.</p></section>`}
+ const shelf=["barolo-reserve","nebbiolo-single-vineyard","chianti-classico","house-sangiovese","sicilian-nero-davola","barossa-shiraz","georgian-amber","house-pinot-grigio","margaret-river-chardonnay","prosecco","dessert-vin-santo","cellar-oddity"];
+ return`<section class="w-card g-rev g-cel"><div class="g-shelf" aria-hidden="true">${shelf.map(b=>artImg(BOTTLES+b+".webp","",40,80)).join("")}</div><h4>On the wine list tonight</h4>${out.map(w=>`<blockquote><p><b>${esc(w.name)}</b> · ${esc(w.grape)}, ${esc(w.from)}. ${esc(w.note)}</p><cite>${w.glass?"By the glass":"Bottle only"}${w.cellar?" · from the cellar":""}</cite></blockquote>`).join("")}<p class="small mute">A new three each day.</p></section>`}
 // four lines a day from Trattoria Pronto's specials board (Grok's), without the board's prices
 function boardCard(){const G=rid()=="pizza"&&hasBank()&&BANK.pronto;if(!G)return"";const day=SAM.syd(Date.now()).ymd,L=G.specials,out=[];
  for(let i=0;out.length<4&&i<40;i++){const x=L[SAM.h32("sb"+day+i)%L.length];if(!out.includes(x))out.push(x)}
@@ -155,10 +156,14 @@ function topDish(r,dish){const food=new Set(M.MENU[r].filter(d=>d.course!="drink
 function dishName(r,id){if(id.startsWith("w:")||id.startsWith("g:")){const w=M.WINE[r].find(x=>x.id===id.slice(2));return w?w.name+(id[0]=="g"?" (glass)":" (bottle)"):id}const d=M.MENU[r].find(x=>x.id===id);return d?d.name:id}
 
 /* ---------- while you were away, and Blake's ideas ---------- */
+const AWAY_ART="art/away/web/away-";
+function awayScene(x){const lost=x.lost||Object.values(x.by||{}).reduce((t,b)=>t+(b.lost||0),0),per=x.covers/Math.max(1,x.services),h=SAM.syd(Date.now()).h;
+ if(lost>x.covers*.08)return"rough";if(x.weeks)return"delivery";if(h>=23||h<6)return"closing";if(per>=140)return lost?"busy":"great";if(h>=10&&h<16)return"quiet-lunch";
+ return SAM.h32("aw"+SAM.syd(Date.now()).ymd)%3?"calm":"function"}
 function awayCard(a){if(a.first)return`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><h4>Welcome to Mise</h4><p class="small">I'm Blake. I run both restaurants for you and Frank. Swipe the camera to look round. Floor shows every table.</p></div></div><button class="w-btn full" id="gAwayOk">Show me the room</button></section>`;
  const x=a.away;if(!x||!x.services)return"";const by=x.by||{};
  const row=r=>{const b=by[r];if(!b)return"";const best=topDish(r,b.dish);return`<div class="g-awr"><b>${REST[r].name}</b><span>${b.services} ${b.services>1?"services":"service"} · ${n0(b.covers)} guests · ${m0(b.rev)} takings${b.lost?` · ${n0(b.lost)} walked out`:""}${best?` · best seller ${esc(dishName(r,best[0]))}`:""}</span></div>`};
- return`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><span class="w-kicker">While you were away</span><h4>${n0(x.covers)} guests, ${m0(x.rev)} in takings</h4></div></div>${row("pizza")}${row("fine")}${x.weeks?`<p class="small">I closed the books on ${x.weeks>1?x.weeks+" Mondays":"Monday"} too. <a class="w-link" href="#sam-books-week">Weekly summary</a></p>`:""}<button class="w-btn ghost full" id="gAwayOk">Thanks, Blake</button></section>`}
+ return`<section class="w-card g-away" id="gAway"><img class="g-awimg" src="${AWAY_ART}${awayScene(x)}.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><div class="g-blake">${U.samFace("happy")}<div><span class="w-kicker">While you were away</span><h4>${n0(x.covers)} guests, ${m0(x.rev)} in takings</h4></div></div>${row("pizza")}${row("fine")}${x.weeks?`<p class="small">I closed the books on ${x.weeks>1?x.weeks+" Mondays":"Monday"} too. <a class="w-link" href="#sam-books-week">Weekly summary</a></p>`:""}<button class="w-btn ghost full" id="gAwayOk">Thanks, Blake</button></section>`}
 function bindAway(v){const b=v.querySelector("#gAwayOk");if(b)b.onclick=()=>{const c=v.querySelector("#gAway");if(c)c.remove()}}
 function ideasCard(){if(!cached||cached.ver!==st.m.ver||Date.now()-cached.t>6e4)cached={ver:st.m.ver,t:Date.now(),list:M.suggestions(st)};const L=cached.list;
  return`<section class="w-card g-ideas"><h4>Blake's ideas</h4>${L.length?`<p class="small mute">One tap each. Blake tried each change on a normal week's forecast.</p>${L.map((s,i)=>`<div class="g-idea"><div><b>${esc(s.t)}</b><span>About ${s.gain>0?"+":""}${m0(s.gain)} a week</span></div><button class="w-btn" data-i="${i}">Do it</button></div>`).join("")}`:`<p class="small">Blake thinks the settings are about right for now. Check back after a few nights.</p>`}<p class="small mute">Estimates use made-up game numbers. Reviews may shift after a price change.</p></section>`}
@@ -199,6 +204,8 @@ const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",
   carb:"#carbonara",rocket:"#rocket-parmesan-salad",pots:"#rosemary-potatoes",gelato:"#gelato",lamb:"#lamb-rump",greens:"#charred-greens",affo:"#affogato",
   beer:"#drink-draught-beer",spritz:"#drink-spritz",negroni:"#drink-negroni",martini:"#drink-martini"},
  WINE_ART={pinot:"ora-di-vetro",monte:"piega-del-sasso",verm:"sarta-del-vento",sangio:"poggio-del-rigo",nebb:"filo-di-bruma",amber:"tvalmori"},
+ // ChatGPT's bottle photos (art/wine/bottles/web), used only where the label matches the wine's name on the list
+ BOTTLES="art/wine/bottles/web/",BOTTLE_ART={house:"house-sangiovese",pinot:"house-pinot-grigio",sangio:"chianti-classico",nebb:"nebbiolo-single-vineyard",amber:"georgian-amber"},
  STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
 // "#name" is from the next batch (art/batch-next/web), Il Margine's plates; the portraits there are matched to Grok's regulars by look
 // batch 3 added the rest of both menus and the bar drinks; burrata is a different plate at each restaurant
@@ -211,7 +218,7 @@ function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.v
   return`<li class="g-dish" data-id="${d.id}">${dishArt(d.id,r)?artImg(dishSrc(dishArt(d.id,r)),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
   ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
   ${pstep("p:"+d.id,it.p,1)}</li>`};
- const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
+ const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
   <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} menu</h2><div class="w-card g-fc" id="mFc"></div>
  ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
@@ -227,8 +234,8 @@ const pstep=(k,val,step)=>`<div class="g-ps" data-k="${k}" data-s="${step}"><but
 
 /* ---------- the Staff tab: roster by role, capacity, morale, training ---------- */
 /* ChatGPT's staff portraits (art/staff): each person keeps one face, picked by their place in their role */
-const STAFF_ART="art/staff/web/",STAFF_FACES={waiter:["waiter-1","waiter-2","waiter-3","waiter-4","supervisor"],bar:["bartender-1","bartender-2"],
- pizza:["pizza-chef-1","pizza-chef-2"],line:["sous-chef","head-chef"],larder:["larder-chef"],dish:["dishwasher","kitchen-hand"]};
+const STAFF_ART="art/staff/web/",STAFF_FACES={waiter:["waiter-1","waiter-2","waiter-3","waiter-4","supervisor","r-waiter-1","r-waiter-2","r-runner","r-supervisor"],bar:["bartender-1","bartender-2","r-bartender-1","r-bartender-2"],
+ pizza:["pizza-chef-1","pizza-chef-2","r-pizza-chef-1","r-pizza-chef-2"],line:["sous-chef","head-chef","r-sous-chef","r-head-chef"],larder:["larder-chef","r-larder-chef"],dish:["dishwasher","kitchen-hand","r-kitchen-hand"]};
 function staffFace(team,p){const fs=STAFF_FACES[p.role];if(!fs)return"";const i=team.filter(q=>q.role===p.role).indexOf(p);
  return`<img class="g-sface" src="${STAFF_ART}${fs[(i<0?0:i)%fs.length]}.webp" alt="" loading="lazy">`}
 const moodIcon=m=>`<img class="g-mood" src="${STAFF_ART}mood-${m>=80?"proud":m>=60?"happy":m>=45?"tired":m>=30?"stressed":"fed-up"}.webp" alt="">`;
@@ -304,7 +311,7 @@ function title(){stop();tab="title";document.body.classList.add("tp-on");const a
   <div class="tp-top">${musicBtn()}</div>
   <div class="tp-mid"><span class="tp-kick">Il Margine · Trattoria Pronto</span><h1 class="tp-name">Mise</h1><p class="tp-tag">Two restaurants. One tap to look in.</p></div>
   <div class="tp-card"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>
-   ${a&&a.services?`<p class="tp-away">While you were away: ${n0(a.covers)} guests, ${m0(a.rev)}</p>`:""}
+   ${a&&a.services?`<p class="tp-away"><img src="${AWAY_ART}${awayScene(a)}.webp" alt="" width="64" height="36">While you were away: ${n0(a.covers)} guests, ${m0(a.rev)}</p>`:""}
    <div class="tp-vens">${ven("fine")}${ven("pizza")}</div>
    <a class="w-btn full tp-go" href="#sam-${st.m.home||"cams"}">${live?"Watch service":"Enter"}</a>
    <a class="tp-cctv" href="#sam-cams"><i aria-hidden="true"></i>CCTV</a></div></div>`;
