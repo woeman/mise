@@ -41,6 +41,45 @@ body:has(.tp) .bt-offer{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .bt-skip{background:none;border:0;padding:8px 4px;color:var(--w-mute,#a8977f);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 body.bt-on .g-toast{z-index:80}
 
+/* pictures: a strip of one or two scenes at the top of a step, and thumbnails on the decision options */
+.bt-pics{display:grid;gap:8px;margin:0 0 12px}
+.bt-pics.n2{grid-template-columns:1fr 1fr}
+.bt-pics figure{position:relative;margin:0;border-radius:12px;overflow:hidden;border:1px solid rgba(201,163,95,.35);background:#110d0a}
+.bt-pics img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.bt-pics.n1 img{aspect-ratio:21/9}
+.bt-pics figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(8,6,4,.85));font:600 14px/1.1 var(--lx-head,Georgia,serif);color:#f6ecda;letter-spacing:.02em}
+.bt-card.big .bt-face{max-height:min(32svh,280px);aspect-ratio:auto;height:min(32svh,280px)}
+.bt-card{max-height:calc(100svh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.bt-card.ask .bt-face{width:60px;height:75px}
+
+/* the two decisions */
+.bt-dec{margin-top:10px}
+.bt-dec>p{margin:0 0 8px;font-size:15px}
+.bt-news{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#110d0a;border:1px solid var(--w-line,#3a2d22)}
+.bt-news>div{flex:1;min-width:0}
+.bt-news b{display:block;font:600 30px/1.05 var(--lx-head,Georgia,serif);color:#f6ecda}
+.bt-news span:last-child{font-size:14px;color:var(--w-mute,#a8977f)}
+.bt-spark{flex:none;width:120px;height:40px}
+.bt-adas{display:block;width:100%;max-width:360px;height:auto;margin:0 auto 6px;background:#110d0a;border:1px solid var(--w-line,#3a2d22);border-radius:12px}
+.bt-dec .bt-q{margin:8px 0;font-weight:600;color:#f6ecda}
+.bt-opts{display:grid;gap:8px}
+.bt-opt{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px 6px 6px;border-radius:12px;border:1px solid rgba(201,163,95,.45);background:#1b1511;color:#efe4d1;font:inherit;text-align:left;cursor:pointer}
+.bt-opt:hover:not(:disabled){background:#2a2018}
+.bt-opt:focus-visible{outline:2px solid var(--w-brass,#c9a35f);outline-offset:2px}
+.bt-thumb{flex:none;width:84px;height:48px;border-radius:8px;object-fit:cover;background:#110d0a}
+.bt-opt.dish .bt-thumb{width:56px;height:56px;border-radius:50%}
+.bt-ot{min-width:0}
+.bt-ot b{display:block;font-size:16px;line-height:1.25}
+.bt-ot span{display:block;font-size:14px;color:var(--w-mute,#a8977f)}
+.bt-opt:disabled{cursor:default;opacity:.55}
+.bt-opt.on{opacity:1;border-color:var(--w-tom,#e07a68)}
+.bt-opt.right{opacity:1;border-color:#8fbf7a;box-shadow:0 0 0 1px #8fbf7a inset}
+.bt-res{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:15px;line-height:1.4;border-left:4px solid var(--w-tom,#e07a68);background:rgba(224,122,104,.10)}
+.bt-res.ok{border-left-color:#8fbf7a;background:rgba(143,191,122,.10)}
+.bt-res b{color:#f6ecda}
+.bt-fx{display:block;margin-top:6px;font-size:13px;color:var(--w-mute,#a8977f)}
+.bt-nav .w-btn:disabled{opacity:.5;cursor:default}
+
 /* ---------- Ask Blake ---------- */
 .ba{position:fixed;inset:0;z-index:75}
 .ba-shade{position:absolute;inset:0;background:rgba(8,6,4,.7)}

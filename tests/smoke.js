@@ -81,7 +81,8 @@ const { chromium } = require('playwright');
   const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.tp-go').length === 1 && document.querySelectorAll('.tp a.tp-ven').length === 2);
   if (!titleOk) overflow.push('the title page is missing its one Enter button');
 
-  // 4. Blake's quick tour: #sam-tour opens it on the title page, each step shows its card without sideways scroll, and Done closes it.
+  // 4. Blake's quick tour: #sam-tour opens it on the title page, each step shows its card without sideways scroll, the two decisions
+  //    wait for a pick and then explain it, and Done closes it.
   //    The Mise wordmark goes back to the title page, and Ask Blake answers a chip and a typed question.
   const tour = [];
   await page.evaluate(() => { TOUR.reset(); location.hash = 'sam-tour'; }); await page.waitForTimeout(400);
@@ -91,6 +92,12 @@ const { chromium } = require('playwright');
     if (!ok) tour.push(`tour step ${s + 1} did not show`);
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     if (w > 390) tour.push(`tour step ${s + 1} scrolls sideways (${w}px)`);
+    // the two decisions: Next waits for a pick, then the answer appears
+    if (ok && await page.evaluate(n => !!TOUR.STEPS[n].ask, s)) {
+      if (!await page.evaluate(() => document.querySelector('.bt-card [data-b="next"]').disabled)) tour.push(`tour step ${s + 1} lets you skip the decision`);
+      await page.click('.bt-card [data-pick]'); await page.waitForTimeout(100);
+      if (!await page.evaluate(() => !!document.querySelector('.bt-card .bt-res'))) tour.push(`tour step ${s + 1} gave no answer after a pick`);
+    }
     if (ok) await page.click('.bt-card [data-b="next"]');
     await page.waitForTimeout(400);
   }

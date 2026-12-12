@@ -1,11 +1,12 @@
 /* Mise — Blake's quick tour and Ask Blake (TOUR).
-   The tour: seven short steps that show a new owner round. Mise is an idle game, so it says that up front: Blake runs both
+   The tour: eight short steps, two of them quick decisions, that show a new owner round. Mise is an idle game, so it says that up front: Blake runs both
    restaurants whether you watch or not, and you can drop in and change anything whenever you like. Each step names a screen
    (`at`, a route) and a part of it to light up (`sel`); Blake's picture sits beside each line. It is offered once, on the first
    game screen you open, and starts again from More (#sam-tour) or from Ask Blake. Progress is kept in localStorage `mise-tour-v1`
    ({s: step, seen, done, off}), so a tour left half way can carry on.
-   Blake's pictures: each step asks for a pose in art/tutorial/web/blake-<pose>.webp (welcome, pointing, relaxed, listening, wave).
-   Until ChatGPT's poses land there, every picture falls back to the portrait in art/staff/web/ (onerror), so nothing breaks.
+   Blake's pictures: each step asks for a pose in art/tutorial/web/blake-<pose>.webp (welcome, thinking, pointing, relaxed, listening, wave).
+   Scenes and dishes: steps with `pics`, and the decision options, ask for pictures in art/tutorial/web/ too (see art/tutorial/README.md).
+   Until ChatGPT's pictures land there, each falls back to existing Mise art (onerror), so nothing breaks.
    Ask Blake: a sheet with Blake's written answers to common questions, picked from a list or matched to a typed question by keywords.
    Some answers read the save (last night, opening times, last week). Opened by any element with [data-ask] (the face button in
    the top bar and on the title page). It reads the save and never changes it. */
@@ -14,17 +15,64 @@ const KEY="mise-tour-v1",POSE="art/tutorial/web/blake-",FACE="art/staff/web/blak
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let S=load(),i=-1,box=null,raf=0,offerEl=null,sheet=null;
+// a picture slot: loads art/tutorial/web/<file> once ChatGPT's picture is saved there, and until then shows existing Mise art (fb)
+const ART="art/tutorial/web/",img=(file,fb,cls,w,h,alt="")=>`<img class="${cls}" src="${ART}${file}" onerror="this.onerror=null;this.src='${fb}'" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async">`;
+const strip=ps=>`<div class="bt-pics n${ps.length}">${ps.map(([f,fb,l])=>`<figure>${img(f,fb,"",480,270)}${l?`<figcaption>${l}</figcaption>`:""}</figure>`).join("")}</div>`;
 const pic=(pose,cls,fb=FACE,w=120,h=150)=>`<img class="${cls}" src="${POSE}${pose}.webp" onerror="this.onerror=null;this.src='${fb}'" alt="Blake" width="${w}" height="${h}" decoding="async">`;
 
 /* ---------- the steps ---------- */
 const STEPS=[
- {at:"sam-title",pose:"welcome",big:1,h:"Welcome to Mise. I'm Blake.",t:"You and Frank own two Italian restaurants. I run them for you every night, whether you're watching or not."},
- {at:"sam-title",sel:".tp-vens",pose:"pointing",h:"Two restaurants",t:"Il Margine is fine dining. Trattoria Pronto is busy and casual. Both open on real Sydney time, Tuesday to Sunday from 5 pm."},
- {at:"sam-cams",sel:".cctv",pose:"pointing",h:"Drop in any time",t:"The cameras show the room live during service. While you're away I keep trading, and I tell you how it went when you're back."},
- {at:"sam-cams",sel:".g-ideas",pose:"relaxed",h:"You're the laid-back owner",t:"Change anything you like, or tap one of my ideas. If you never touch a thing, that's fine. I've got it."},
+ {at:"sam-title",pose:"welcome",big:1,pics:[["scene-il-margine.webp","art/batch-2/web/il-margine-dining.jpg","Il Margine"],["scene-pronto.webp","art/3d/web/pronto-room.jpg","Trattoria Pronto"]],h:"Welcome to Mise. I'm Blake.",t:"You and Frank own two Italian restaurants: Il Margine, for fine dining, and Trattoria Pronto, busy and casual. I run them for you every night, whether you're watching or not."},
+ {at:"sam-title",pose:"thinking",ask:"dish",h:"First decision: a new meat main"},
+ {at:"sam-title",pose:"thinking",ask:"adas",h:"Second decision: next month's plan"},
+ {at:"sam-cams",sel:".cctv",pose:"pointing",h:"Drop in any time",t:"The cameras show the room live during service, Tuesday to Sunday from 5 pm, Sydney time. While you're away I keep trading, and I tell you how it went when you're back."},
+ {at:"sam-cams",sel:".g-ideas",pose:"relaxed",pics:[["scene-laid-back.webp","art/away/web/away-calm.webp"]],h:"You're the laid-back owner",t:"Change anything you like, or tap one of my ideas. If you never touch a thing, that's fine. I've got it."},
  {at:"sam-cams",sel:".g-tabs",pose:"pointing",h:"Look around when you're curious",t:"Floor, Menu, Staff and Decor are down here. More has the books, the weekly paper and a few games."},
  {at:"sam-cams",sel:"[data-ask]",pose:"listening",h:"Ask me anything",t:"Tap my picture up here whenever you have a question. It's there if you want it."},
- {at:"sam-cams",sel:".g-brand",pose:"wave",h:"That's the tour",t:"Tap Mise up here to get back to the front door. Add Mise to your home screen and check in whenever you like."}];
+ {at:"sam-cams",sel:".g-brand",pose:"wave",pics:[["scene-good-night.webp","art/away/web/away-great.webp"]],h:"That's the tour",t:"Tap Mise up here to get back to the front door. Add Mise to your home screen and check in whenever you like."}];
+
+/* ---------- the two decisions: one economy per tour (a recession, a boom or a cost shock), chosen at random and kept in S.w.
+   The first decision reads unemployment, the second reads an AD/AS graph. Each right call adds a made-up 1% to both restaurants'
+   demand for good (st.m.tour.ok, read by MISE.mods). Only the first answers to each count; a replayed tour asks again for practice. */
+const WORLDS={
+ down:{u:"6.8%",trend:"and rising",spark:[4.6,4.9,5.3,5.8,6.3,6.8],dish:"ragu",act:"lean",shift:"AD",dx:-1,
+  why:"With more people out of work, many households have less to spend. Diners trade down to cheaper dishes, and treats like steak are the first thing they cut.",
+  read:"Aggregate demand moved left: people are spending less. Real output falls and the price level dips. Quieter nights need fewer staff, and a price rise would push diners away."},
+ up:{u:"3.4%",trend:"and falling",spark:[4.4,4.2,4.0,3.8,3.6,3.4],dish:"steak",act:"staff",shift:"AD",dx:1,
+  why:"Jobs are easy to find and wages are rising, so diners are happy to treat themselves. Spending on treats like dry-aged steak grows faster than incomes.",
+  read:"Aggregate demand moved right: people are spending more. Real output rises and prices creep up. Busier nights need more hands, or diners wait and walk out."},
+ cost:{u:"4.7%",trend:"and steady",spark:[4.6,4.7,4.6,4.7,4.7,4.7],dish:"cheek",act:"price",shift:"AS",dx:-1,
+  why:"Unemployment is steady, so diners still come out, but budgets are careful. A dish that feels special without a big bill sells best.",
+  read:"Aggregate supply moved left: it costs more to produce, from food to power. The price level rises while real output slips. A small price rise protects your margin; more staff wouldn't bring more diners."}};
+const DISHES=[["steak","Dry-aged rib-eye","$56. A proper treat.","dish-rib-eye.webp","art/batch-2/web/dish-steak.webp"],["cheek","Slow-braised beef cheek","$36. Special, but not a splurge.","dish-beef-cheek.webp","art/batch-next/web/dish-osso-buco.webp"],["ragu","Pork and fennel sausage ragù","$27. Hearty and cheap.","dish-sausage-ragu.webp","art/batch-next/web/dish-spaghetti-alla-vodka.webp"]];
+const ACTS=[["staff","Add a waiter on Fridays and Saturdays","","plan-extra-waiter.webp","art/away/web/away-busy.webp"],["price","Raise menu prices by about 5%","","plan-new-prices.webp","art/batch-2/web/il-margine-bar.jpg"],["lean","Hold prices and roster one fewer casual","","plan-lean-roster.webp","art/away/web/away-quiet-lunch.webp"]];
+const world=()=>WORLDS[S.w]||(S.w=["down","up","cost"][Math.floor(Math.random()*3)],keep(),WORLDS[S.w]);
+function spark(v){const lo=Math.min(...v)-.3,hi=Math.max(...v)+.3,x=i=>8+i*(104/(v.length-1)),y=n=>34-(n-lo)/(hi-lo)*28;
+ return`<svg class="bt-spark" viewBox="0 0 120 40" aria-hidden="true"><path d="${v.map((n,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(n).toFixed(1)).join("")}" fill="none" stroke="#e07a68" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(v.length-1)}" cy="${y(v[v.length-1]).toFixed(1)}" r="3" fill="#e07a68"/></svg>`}
+// an AD/AS graph: AS slopes up, AD slopes down; one of them has shifted (dashed), with both equilibria marked
+function adas(w){const k=140/190,AS=d=>[[70+d,180],[260+d,40]],AD=d=>[[70+d,40],[260+d,180]],sh=38*w.dx;
+ // where AS (shifted by a) meets AD (shifted by b): 180-k(x-70-a) = 40+k(x-70-b)  =>  x = (140/k + 140 + a + b)/2
+ const eq=(a,b)=>{const x=(140/k+140+a+b)/2;return[x,180-k*(x-70-a)]};
+ const a2=w.shift=="AS"?sh:0,b2=w.shift=="AD"?sh:0,[x1,y1]=eq(0,0),[x2,y2]=eq(a2,b2);
+ const ln=(p,c,dash)=>`<path d="M${p[0][0]} ${p[0][1]}L${p[1][0]} ${p[1][1]}" stroke="${c}" stroke-width="2.6" fill="none"${dash?' stroke-dasharray="7 5"':""}/>`;
+ const lab=(x,y,t,c)=>`<text x="${x}" y="${y}" fill="${c}" font-size="13" font-weight="700">${t}</text>`;
+ const drop=(x,y,c)=>`<path d="M44 ${y.toFixed(1)}H${x.toFixed(1)}V190" stroke="${c}" stroke-dasharray="3 4" fill="none" opacity=".8"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${c}"/>`;
+ const B="#c9a35f",N="#e07a68",moved=w.shift=="AS"?AS(a2):AD(b2),mx=(moved[0][0]+moved[1][0])/2,ox=w.shift=="AS"?(AS(0)[0][0]+AS(0)[1][0])/2:(AD(0)[0][0]+AD(0)[1][0])/2;
+ return`<svg class="bt-adas" viewBox="0 0 320 222" role="img" aria-label="An aggregate demand and aggregate supply graph. The ${w.shift=="AS"?"aggregate supply":"aggregate demand"} curve has shifted to the ${w.dx<0?"left":"right"}.">
+ <path d="M44 16V190H306" stroke="#a8977f" stroke-width="1.6" fill="none"/><text x="14" y="104" fill="#a8977f" font-size="11" transform="rotate(-90 14 104)" text-anchor="middle">Price level</text><text x="175" y="210" fill="#a8977f" font-size="11" text-anchor="middle">Real output (GDP)</text>
+ ${ln(AS(0),B)}${ln(AD(0),B)}${lab(264,38,"AS",B)}${lab(264,192,"AD",B)}${drop(x1,y1,B)}
+ ${ln(moved,N,1)}${lab(moved[w.shift=="AS"?1:1][0]+4,moved[1][1]+(w.shift=="AS"?-2:-6),w.shift+"₂",N)}${drop(x2,y2,N)}
+ <path d="M${ox} 110H${mx+(w.dx<0?8:-8)}" stroke="${N}" stroke-width="1.6" marker-end="url(#btArr)" opacity=".9"/>
+ <defs><marker id="btArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${N}"/></marker></defs></svg>`}
+// the save's record of the two decisions, and what they do to demand
+function record(kind,pick,right){try{const st=SAMUI.st;if(!st||!st.m)return false;const T=st.m.tour||(st.m.tour={w:S.w,ok:0});if(T[kind]!=null)return false;
+ T[kind]=pick;T.w=T.w||S.w;if(right)T.ok=(T.ok||0)+1;T.at=Date.now();MISE.touch(st);SAMUI.save();return true}catch(e){return false}}
+function decision(c,s){const w=world(),dish=s.ask=="dish",opts=dish?DISHES:ACTS,right=dish?w.dish:w.act,picked=S["p"+s.ask];
+ const intro=dish?`<p>The chefs want one new meat main on both menus. Before you choose, here's this week's news from The Pass.</p>
+  <div class="bt-news"><div><span class="bt-k">Unemployment</span><b>${w.u}</b><span>${w.trend}</span></div>${spark(w.spark)}</div><p class="bt-q">Which dish should we add?</p>`
+ :`<p>The Pass printed this graph of the economy for the month ahead. The dashed curve shows what's changed.</p>${adas(w)}<p class="bt-q">Reading the graph, what should we do next month?</p>`;
+ const res=picked?`<div class="bt-res ${picked==right?"ok":"no"}"><b>${picked==right?"Good call.":`I'd have gone with ${esc((opts.find(o=>o[0]==right)||[])[1]).toLowerCase()}.`}</b> ${esc(dish?w.why:w.read)}${S["c"+s.ask]?` <span class="bt-fx">${picked==right?"That adds a made-up 1% to both restaurants' trade.":"No harm done; nothing changes."}</span>`:""}</div>`:"";
+ return`${intro}<div class="bt-opts" role="group" aria-label="${dish?"Pick a dish":"Pick a plan"}">${opts.map(([id,n,d,f,fb])=>`<button class="bt-opt${picked==id?" on":""}${picked&&id==right?" right":""}${dish?" dish":""}" data-pick="${id}" ${picked?"disabled":""}>${img(f,fb,"bt-thumb",dish?96:120,dish?96:68)}<span class="bt-ot"><b>${esc(n)}</b>${d?`<span>${esc(d)}</span>`:""}</span></button>`).join("")}</div>${res}`}
 const here=()=>{const h=location.hash.slice(1);return h==""||h=="sam"?"sam-title":h};
 const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.createElement("div");el.className="g-toast";el.setAttribute("role","status");document.body.appendChild(el)}
  el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2600)};
@@ -33,14 +81,17 @@ const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.cr
 function frame(){if(box)return;box=document.createElement("div");box.className="bt";
  box.innerHTML=`<div class="bt-shade"></div><div class="bt-ring" hidden></div><section class="bt-card" role="dialog" aria-modal="true" aria-labelledby="btH"></section>`;
  document.body.appendChild(box);document.body.classList.add("bt-on");addEventListener("keydown",keys)}
-function keys(e){if(!box)return;if(e.key=="Escape")end(false);else if(e.key=="ArrowRight")go(i+1);else if(e.key=="ArrowLeft"&&i>0)go(i-1)}
+function keys(e){if(!box)return;if(e.key=="Escape")end(false);else if(e.key=="ArrowRight"&&!(STEPS[i].ask&&!S["p"+STEPS[i].ask]))go(i+1);else if(e.key=="ArrowLeft"&&i>0)go(i-1)}
 function card(){const s=STEPS[i],last=i==STEPS.length-1,c=box.querySelector(".bt-card");
  c.className="bt-card"+(s.big?" big":"")+(s.sel?"":" mid");
- c.innerHTML=`<div class="bt-row">${pic(s.pose,"bt-face",s.big?HERO:FACE,s.big?240:120,s.big?300:150)}<div class="bt-txt"><span class="bt-k">Quick tour · ${i+1} of ${STEPS.length}</span><h3 id="btH">${esc(s.h)}</h3><p>${esc(s.t)}</p></div></div>
+ c.classList.toggle("ask",!!s.ask);const wait=s.ask&&!S["p"+s.ask];
+ c.innerHTML=`${s.pics?strip(s.pics):""}<div class="bt-row">${pic(s.pose,"bt-face",s.big?HERO:FACE,s.big?240:120,s.big?300:150)}<div class="bt-txt"><span class="bt-k">Quick tour · ${i+1} of ${STEPS.length}</span><h3 id="btH">${esc(s.h)}</h3>${s.t?`<p>${esc(s.t)}</p>`:""}</div></div>${s.ask?`<div class="bt-dec">${decision(c,s)}</div>`:""}
  <div class="bt-dots" aria-hidden="true">${STEPS.map((_,k)=>`<i class="${k==i?"on":k<i?"done":""}"></i>`).join("")}</div>
- <div class="bt-nav">${last?"":'<button class="bt-skip" data-b="skip">Skip tour</button>'}<span></span>${i?'<button class="w-btn ghost" data-b="back">Back</button>':""}<button class="w-btn" data-b="next">${last?"Done":i?"Next":"Show me round"}</button></div>`;
+ <div class="bt-nav">${last?"":'<button class="bt-skip" data-b="skip">Skip tour</button>'}<span></span>${i?'<button class="w-btn ghost" data-b="back">Back</button>':""}<button class="w-btn" data-b="next"${wait?" disabled":""}>${last?"Done":wait?"Pick one first":i?"Next":"Show me round"}</button></div>`;
+ c.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const w=world(),right=s.ask=="dish"?w.dish:w.act;S["p"+s.ask]=b.dataset.pick;S["c"+s.ask]=record(s.ask,b.dataset.pick,b.dataset.pick==right);keep();card();
+  const r=c.querySelector(".bt-res");if(r)r.scrollIntoView({block:"nearest"})});
  c.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{const k=b.dataset.b;if(k=="skip")end(false);else if(k=="back")go(i-1);else if(last)end(true);else go(i+1)});
- const n=c.querySelector('[data-b="next"]');if(n)n.focus({preventScroll:true})}
+ const n=c.querySelector(wait?"[data-pick]":'[data-b="next"]');if(n)n.focus({preventScroll:true})}
 // keep the ring on its target while the screen moves (the cameras redraw, the page scrolls, a card loads in)
 function track(){cancelAnimationFrame(raf);const s=STEPS[i];if(!box)return;const ring=box.querySelector(".bt-ring"),c=box.querySelector(".bt-card"),shade=box.querySelector(".bt-shade");
  const t=s.sel&&document.querySelector(s.sel);
@@ -58,13 +109,13 @@ function go(n){if(n<0||n>=STEPS.length)return;i=n;S.s=n;S.seen=1;keep();frame();
  setTimeout(find,80)}
 function end(done){cancelAnimationFrame(raf);if(box){box.remove();box=null}document.body.classList.remove("bt-on");removeEventListener("keydown",keys);
  S.s=-1;S.seen=1;if(done)S.done=1;keep();i=-1;if(!done)toast("You can take the tour again from More, or ask me any time.")}
-function start(){S.off=0;go(0)}
+function start(){S.off=0;delete S.w;delete S.pdish;delete S.padas;delete S.cdish;delete S.cadas;keep();go(0)}
 
 /* ---------- the one-time offer, on the first game screen opened ---------- */
 function hideOffer(){if(offerEl){offerEl.remove();offerEl=null}}
 function offer(){if(offerEl||box||S.done||S.off||sheet)return;const mid=S.s>0;if(S.seen&&!mid)return;
  offerEl=document.createElement("section");offerEl.className="bt-offer";offerEl.setAttribute("role","dialog");offerEl.setAttribute("aria-label","Blake's tour");
- offerEl.innerHTML=`<div class="bt-row">${pic("welcome","bt-face")}<div class="bt-txt"><h3>${mid?"Carry on the tour?":"New here? I'm Blake."}</h3><p>${mid?`You stopped at step ${S.s+1} of ${STEPS.length}.`:"I run your restaurants. Want a quick look round? It's seven short steps."}</p></div></div>
+ offerEl.innerHTML=`<div class="bt-row">${pic("welcome","bt-face")}<div class="bt-txt"><h3>${mid?"Carry on the tour?":"New here? I'm Blake."}</h3><p>${mid?`You stopped at step ${S.s+1} of ${STEPS.length}.`:"I run your restaurants. Want a quick look round? Eight short steps, with two quick decisions."}</p></div></div>
  <div class="bt-nav"><button class="bt-skip" data-o="no">Not now</button><span></span>${mid?'<button class="w-btn ghost" data-o="again">Start again</button>':""}<button class="w-btn" data-o="go">${mid?"Carry on":"Show me round"}</button></div>`;
  document.body.appendChild(offerEl);
  offerEl.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const k=b.dataset.o;hideOffer();if(k=="no"){S.off=1;S.s=-1;S.seen=1;keep();toast("No worries. The tour is under More, and my picture up top answers questions.")}else if(k=="again")start();else go(mid?S.s:0)})}
@@ -97,11 +148,12 @@ const QA=[
  {q:"What is The Pass?",k:["pass","paper","newspaper","trade paper","news","magazine","forecast"],a:()=>"The Pass is a trade paper that comes out every Monday. Its stories hint at the nights ahead, like rain, a big game or a food critic, so a careful reader can plan for them."},
  {q:"What about complaints?",k:["angry","complaint","complain","karen","rude","refund"],a:()=>"Now and then a diner complains, and the Cameras screen shows one a night for you to settle. If you want a proper stand-off, try Karen Battle under More."},
  {q:"Are the numbers real?",k:["real","made up","made-up","true","actual","accurate","fair work","award"],a:()=>"No. Every price, cost and effect in Mise is a made-up game number, and the restaurants and people are invented. For real pay rates, look at the Fair Work Ombudsman's Pay Guide."},
+ {q:"Why did the economy matter for my decisions?",k:["unemployment","economy","aggregate","demand","supply","ad/as","adas","graph","recession","boom","inflation","macro","decision","dish","why was"],a:()=>"What people earn and spend sets the mood in the dining room. When unemployment rises, diners trade down to cheaper dishes; when jobs are easy to find, they treat themselves. On the graph, demand moving left means quieter nights, demand moving right means busier ones, and supply moving left means costs are rising. Margin, the study app, explains it properly."},
  {q:"What is class mode?",k:["class mode","class","students","teacher","orca","moon","fantasy","unlock"],a:()=>"Class mode switches off the silly unlocks, like the orca tank, so the numbers stay realistic for a class. It's in Settings under More."},
  {q:"How do I get back to the start?",k:["title","front door","start screen","home screen","go back","back","main menu","start"],a:()=>"Tap Mise in the top left at any point and you're back at the front door."},
  {q:"How do I install it?",k:["install","home screen","phone","app","iphone","android","download"],a:()=>"On an iPhone, open Mise in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, then choose Install app or Add to Home screen from the menu."},
  {q:"Can you show me round again?",k:["tour","tutorial","help","show me","how does","explain","guide","learn"],a:()=>"Happy to. Tap the button below and I'll walk you round again.",tour:1}];
-const CHIPS=[0,1,2,3,4,7,16,20];
+const CHIPS=["Do I have to do anything?","What happens when I'm away?","How did we go last night?","When do we open?","How do I make more money?","Who is Frank?","Why did the economy matter for my decisions?","Can you show me round again?"].map(q=>QA.findIndex(x=>x.q==q)).filter(n=>n>=0);
 const norm=s=>" "+String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' -]+/g," ").replace(/\s+/g," ").trim()+" ";
 function match(text){const t=norm(text);let best=null,score=0;
  for(const x of QA){let s=0;for(const k of x.k)if(t.includes(" "+k+" ")||(k.length>4&&t.includes(k)))s+=k.includes(" ")?2:1;if(norm(x.q)===t)s+=9;if(s>score){score=s;best=x}}
