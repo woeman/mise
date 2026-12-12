@@ -231,6 +231,129 @@ wallGroup(P_WALLS, "front", () => {
   part(C.brass, BOX, 5.9, 1.2, 7.22, 0, 0.05, 0.4, 0.05); part(C.plasterDark, BOX, 0, 0.45, 7.0, 0, 20, 0.9, 0.1);
 });
 
+// out the front: the pavement with two café tables under a striped awning, the street, parked cars, lamps, and a painted row of
+// shopfronts across the road (repainted for day, dusk and night). The far side hides when a camera sits beyond it.
+const SC = { pave: mat(0xb9ad98, { roughness: 0.95 }), road: mat(0x2b2a2c, { roughness: 0.9 }), kerb: mat(0xd6ccba, { roughness: 0.9 }), line: mat(0xe8e2cf, { roughness: 0.8 }),
+  awnR: mat(0xb2432b, { roughness: 0.85 }), awnC: mat(0xf1e4cc, { roughness: 0.85 }), iron: mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 }), glass: mat(0x1d2730, { roughness: 0.1 }),
+  car: [mat(0x8a2a22, { roughness: 0.35, metalness: 0.4 }), mat(0x2e4a5a, { roughness: 0.35, metalness: 0.4 }), mat(0xd8cfb8, { roughness: 0.35, metalness: 0.4 })], tyre: mat(0x111111, { roughness: 0.8 }) };
+photo(SC.pave, "terracotta-tile.jpg", 0.6, 0.6, 0xcfc4b2);
+part(SC.pave, BOX, 0, 0.03, 8.7, 0, 30, 0.06, 3.0); part(SC.kerb, BOX, 0, 0.07, 10.25, 0, 30, 0.14, 0.18);
+part(SC.road, BOX, 0, 0.0, 13.3, 0, 60, 0.02, 6.0);
+for (let x = -28; x <= 28; x += 4) part(SC.line, BOX, x, 0.012, 13.3, 0, 2, 0.01, 0.12);
+part(SC.kerb, BOX, 0, 0.07, 16.35, 0, 60, 0.14, 0.18); part(SC.pave, BOX, 0, 0.03, 17.5, 0, 60, 0.06, 2.2);
+// the awning over the two windows, in stripes, on iron arms
+for (const xc of [-5.7, 0.3]) {
+  for (let i = 0; i < 8; i++) part(i % 2 ? SC.awnC : SC.awnR, BOX, xc - 1.5 + 0.1875 + i * 0.375, 2.7, 7.75, 0, 0.375, 0.04, 1.4, 0.42);
+  for (let i = 0; i < 8; i++) part(i % 2 ? SC.awnC : SC.awnR, BOX, xc - 1.5 + 0.1875 + i * 0.375, 2.32, 8.4, 0, 0.375, 0.28, 0.03);
+  for (const dx of [-1.45, 1.45]) part(SC.iron, CYL, xc + dx, 2.75, 7.75, 0, 0.03, 1.4, 0.03, Math.PI / 2 - 0.42);
+  for (const dx of [-0.8, 0.8]) { // a café table for two under each window
+    part(SC.iron, CYL, xc + dx, 0.37, 8.6, 0, 0.05, 0.72, 0.05); part(C.marble, ROUND, xc + dx, 0.74, 8.6, 0, 0.6, 0.03, 0.6);
+    for (const dz of [-0.45, 0.45]) { part(SC.iron, BOX, xc + dx, 0.45, 8.6 + dz, 0, 0.4, 0.04, 0.4); part(SC.iron, BOX, xc + dx, 0.7, 8.6 + dz * 1.45, 0, 0.4, 0.5, 0.03); }
+  }
+}
+part(C.woodDark, BOX, 3.2, 0.55, 7.6, 0, 0.06, 1.0, 0.6); part(C.woodDark, BOX, 3.2, 0.55, 7.6, 0.3, 0.6, 1.0, 0.04); // the menu board by the door
+plant(-9.2, 7.7, 0.7); plant(7.2, 7.7, 0.7);
+// street lamps along the kerb, lit after dark
+const lampHeads = [];
+for (const x of [-13, -4, 10.5]) { part(SC.iron, CYL, x, 2.0, 9.95, 0, 0.08, 4.0, 0.08); part(SC.iron, BOX, x, 4.05, 9.95, 0, 0.3, 0.1, 0.3); lampHeads.push([x, 3.9, 9.95]); }
+// parked cars and a scooter
+function car(x, z, m) {
+  part(m, BOX, x, 0.55, z, 0, 3.6, 0.6, 1.6); part(m, BOX, x - 0.2, 1.08, z, 0, 2.0, 0.5, 1.45);
+  part(SC.glass, BOX, x - 0.2, 1.08, z, 0, 2.02, 0.4, 1.47);
+  for (const [dx, dz] of [[-1.15, -0.78], [1.15, -0.78], [-1.15, 0.78], [1.15, 0.78]]) part(SC.tyre, CYL, x + dx, 0.32, z + dz, 0, 0.62, 0.22, 0.62, Math.PI / 2);
+}
+car(-8.5, 11.2, SC.car[0]); car(10.5, 11.2, SC.car[2]); car(1.5, 15.4, SC.car[1]);
+part(SC.car[1], BOX, -1.4, 0.45, 10.9, 0.2, 1.2, 0.35, 0.35); part(SC.tyre, CYL, -1.95, 0.22, 10.8, 0.2, 0.4, 0.1, 0.4, Math.PI / 2); part(SC.tyre, CYL, -0.85, 0.22, 11.0, 0.2, 0.4, 0.1, 0.4, Math.PI / 2);
+part(SC.iron, CYL, -1.05, 0.85, 10.95, 0, 0.03, 0.6, 0.03);
+flush();
+const lampGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(lampHeads.flat()), 3)),
+  new THREE.PointsMaterial({ size: 1.6, map: null, color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+lampGlow.frustumCulled = false; target.add(lampGlow);
+// the row of shopfronts across the road, painted on a canvas
+const ST_W = 2048, ST_H = 640, ST_X0 = -40, ST_X1 = 40, ST_Y1 = 25;
+const streetEnds = [];
+const streetCanvas = document.createElement("canvas"); streetCanvas.width = ST_W; streetCanvas.height = ST_H;
+const streetTex = new THREE.CanvasTexture(streetCanvas); streetTex.colorSpace = THREE.SRGBColorSpace; streetTex.anisotropy = 4;
+// the storeys above Pronto, seen only from the street camera (they'd block the CCTV boxes, which look down from above)
+wallGroup(P_WALLS, "upper", () => {
+  part(C.plaster, BOX, 0, 6.6, 7.1, 0, 20.4, 6.8, 0.2); part(C.woodDark, BOX, 0, 3.25, 7.25, 0, 20.4, 0.14, 0.3);
+  for (let f = 0; f < 2; f++) for (let x = -8.6; x <= 8.7; x += 2.15) {
+    part(C.window, BOX, x, 4.9 + f * 3, 7.22, 0, 0.9, 1.6, 0.05); part(mat(0x3f6a48, { roughness: 0.8 }), BOX, x - 0.68, 4.9 + f * 3, 7.24, 0, 0.42, 1.6, 0.04);
+    part(mat(0x3f6a48, { roughness: 0.8 }), BOX, x + 0.68, 4.9 + f * 3, 7.24, 0, 0.42, 1.6, 0.04); part(SC.iron, BOX, x, 4.1 + f * 3, 7.35, 0, 1.2, 0.05, 0.3);
+  }
+  part(C.plasterDark, BOX, 0, 10.1, 7.15, 0, 20.6, 0.3, 0.35);
+});
+// our side of the street beyond Pronto, and the far end of the street (a piazza and a bell tower against the sky)
+const endCanvas = document.createElement("canvas"); endCanvas.width = 512; endCanvas.height = 640;
+const endTex = new THREE.CanvasTexture(endCanvas); endTex.colorSpace = THREE.SRGBColorSpace;
+{
+  const near = new THREE.PlaneGeometry(30, 25), uv = near.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.375);
+  const nm = new THREE.Mesh(near, new THREE.MeshBasicMaterial({ map: streetTex, toneMapped: false })); nm.position.set(-25.2, 12.5, 7.15); P_WALLS.upper.add(nm);
+  const em = new THREE.Mesh(new THREE.PlaneGeometry(16, 20), new THREE.MeshBasicMaterial({ map: endTex, toneMapped: false })); em.position.set(-40, 10, 12.9); em.rotation.y = Math.PI / 2; P_WALLS.upper.add(em);
+  streetEnds.push(nm, em);
+}
+P_WALLS.upper.visible = false;
+let streetMesh = null;
+const streetShade = mood => { const k = mood === "night" ? 0.62 : mood === "dusk" ? 0.85 : 1; [streetMesh, ...streetEnds].forEach(m => m && m.material.color.setScalar(k)); };
+wallGroup(P_WALLS, "street", () => {
+  const m = streetMesh = new THREE.Mesh(new THREE.PlaneGeometry(ST_X1 - ST_X0, ST_Y1), new THREE.MeshBasicMaterial({ map: streetTex, side: THREE.DoubleSide, toneMapped: false }));
+  m.position.set((ST_X0 + ST_X1) / 2, ST_Y1 / 2, 18.65); m.rotation.y = Math.PI; target.add(m);
+});
+const STREET = {
+  day: { sky: ["#7fb0d8", "#cfe2ec"], walls: ["#d9a066", "#e6c48f", "#c9795a", "#efe0c4", "#b8654a", "#e2b07a"], lit: 0, glow: 0 },
+  dusk: { sky: ["#2b3266", "#e39a7a"], walls: ["#a86a4a", "#b8936a", "#93503e", "#c4ad8e", "#8a4a38", "#b07c56"], lit: 0.55, glow: 0.7 },
+  night: { sky: ["#05081a", "#1a2346"], walls: ["#4a3328", "#584634", "#40281f", "#5e5244", "#3a2219", "#54402c"], lit: 1, glow: 1 }
+};
+let streetMood = "";
+function paintStreet(mood) {
+  if (mood === streetMood) return; streetMood = mood;
+  const S = STREET[mood], x = streetCanvas.getContext("2d"), sx = ST_W / (ST_X1 - ST_X0), sy = ST_H / ST_Y1;
+  const X = v => (v - ST_X0) * sx, Y = v => ST_H - v * sy;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const g = x.createLinearGradient(0, 0, 0, ST_H); g.addColorStop(0, S.sky[0]); g.addColorStop(1, S.sky[1]); x.fillStyle = g; x.fillRect(0, 0, ST_W, ST_H);
+  if (mood === "night") for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; x.fillRect(rnd() * ST_W, rnd() * ST_H * 0.4, 1.5, 1.5); }
+  if (mood !== "day") { x.fillStyle = mood === "night" ? "#f4efe0" : "#ffe2b0"; x.beginPath(); x.arc(X(14), Y(21.5), 14, 0, 7); x.fill(); }
+  const shops = ["FORNO", "FIORI", "LIBRERIA", "GELATI", "CAFFÈ", "SARTORIA", "MERCATO", "VINI"];
+  let k = 0;
+  for (let bx = ST_X0; bx < ST_X1;) {
+    const w = 5 + rnd() * 4, h = 8 + rnd() * 8, col = pick(S.walls), floors = Math.floor((h - 3.6) / 2.8);
+    x.fillStyle = col; x.fillRect(X(bx), Y(h), w * sx + 1, h * sy);
+    x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(X(bx), Y(h), w * sx, 0.35 * sy); x.fillRect(X(bx + w) - 2, Y(h), 2, h * sy);
+    // upper windows with green shutters, some lit after dark
+    const nw = Math.max(2, Math.floor(w / 1.8));
+    for (let f = 0; f < floors; f++) for (let i = 0; i < nw; i++) {
+      const wx = bx + (i + 0.5) * w / nw - 0.4, wy = 4.3 + f * 2.8;
+      const lit = rnd() < 0.5 * S.lit;
+      x.fillStyle = lit ? (rnd() < 0.7 ? "#ffcf7a" : "#ffe9b8") : mood === "day" ? "#2a3440" : "#141a22"; x.fillRect(X(wx), Y(wy + 1.5), 0.8 * sx, 1.5 * sy);
+      x.fillStyle = mood === "day" ? "#3f6a48" : "#243a2a"; if (rnd() < 0.7) { x.fillRect(X(wx - 0.4), Y(wy + 1.5), 0.36 * sx, 1.5 * sy); x.fillRect(X(wx + 0.84), Y(wy + 1.5), 0.36 * sx, 1.5 * sy); }
+      if (rnd() < 0.25) { x.fillStyle = "#1c1b1a"; x.fillRect(X(wx - 0.3), Y(wy + 0.1), 1.4 * sx, 2); }
+    }
+    // the shopfront: a lit window, a striped awning and a painted sign
+    const lit = mood === "day" ? 0.25 : 0.5;
+    x.fillStyle = `rgba(255,${190 + Math.round(rnd() * 40)},120,${lit})`; x.fillRect(X(bx + 0.6), Y(2.9), (w - 1.2) * sx, 2.5 * sy);
+    x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(X(bx + w / 2 - 0.5), Y(2.7), 1.0 * sx, 2.7 * sy);
+    const awn = pick([["#b2432b", "#f1e4cc"], ["#2f6a4a", "#f1e4cc"], ["#2e4a7a", "#efe6d2"], ["#8a2a3a", "#f3e3c8"]]);
+    for (let i = 0; i < (w - 0.6) / 0.4; i++) { x.fillStyle = awn[i % 2]; x.fillRect(X(bx + 0.3 + i * 0.4), Y(3.6), 0.4 * sx + 1, 0.6 * sy); }
+    x.fillStyle = mood === "day" ? "#f6efe0" : "#ffe6b0"; x.font = `600 ${Math.round(0.5 * sy)}px Georgia, serif`; x.textAlign = "center";
+    x.fillText(shops[k++ % shops.length], X(bx + w / 2), Y(3.75));
+    bx += w;
+  }
+  streetTex.needsUpdate = true;
+  { // the end of the street: sky, low hills, a bell tower, the piazza's lamps
+    const e = endCanvas.getContext("2d"), W2 = 512, H2 = 640, g2 = e.createLinearGradient(0, 0, 0, H2); g2.addColorStop(0, S.sky[0]); g2.addColorStop(1, S.sky[1]);
+    e.fillStyle = g2; e.fillRect(0, 0, W2, H2);
+    e.fillStyle = mood === "day" ? "#8fa48a" : mood === "dusk" ? "#4a3c58" : "#10162a"; e.beginPath(); e.moveTo(0, H2); for (let i = 0; i <= 16; i++) e.lineTo(i * 32, H2 - 150 - Math.sin(i * 0.9) * 30 - (i % 3) * 12); e.lineTo(W2, H2); e.fill();
+    e.fillStyle = mood === "day" ? "#c98e5e" : mood === "dusk" ? "#6e4a3c" : "#2a1d18"; e.fillRect(220, H2 - 420, 70, 420); e.beginPath(); e.moveTo(212, H2 - 420); e.lineTo(255, H2 - 490); e.lineTo(298, H2 - 420); e.fill();
+    e.fillStyle = S.lit ? "#ffd98a" : "#2a2420"; e.fillRect(240, H2 - 395, 30, 40);
+    e.fillStyle = mood === "day" ? "#d9b48a" : mood === "dusk" ? "#7a5a48" : "#30241c"; e.fillRect(0, H2 - 120, W2, 120);
+    if (S.lit) for (let i = 0; i < 18; i++) { e.fillStyle = "#ffd58a"; e.fillRect(10 + i * 28, H2 - 100 + (i % 2) * 30, 6, 10); }
+    endTex.needsUpdate = true;
+  }
+  streetShade(mood);
+  lampGlow.material.opacity = S.glow; lampGlow.visible = S.glow > 0;
+}
+paintStreet("dusk");
+
 // pizza oven: brick dome on a base, an arched entrance with the fire showing through its mouth, a flue
 const OX = -5.2, OZ = -6.2, MOUTH_Z = OZ + 1.19;
 part(C.brick, BOX, OX, 0.5, OZ + 0.2, 0, 2.6, 1.0, 2.0);
@@ -657,6 +780,7 @@ const flameGeo = new THREE.ConeGeometry(0.022, 0.07, 6).translate(0, 0.035, 0);
 const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
 const softDot = canvasTex(64, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.4, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); });
 softDot.wrapS = softDot.wrapT = THREE.ClampToEdgeWrapping;
+lampGlow.material.map = softDot; lampGlow.material.needsUpdate = true;
 function makeCandles(spots, group, y = 0.9) {
   const flames = new THREE.InstancedMesh(flameGeo, flameMat, Math.max(1, spots.length));
   flames.frustumCulled = false; group.add(flames);
@@ -1048,6 +1172,7 @@ VENUES.pizza.cams = {
   long: { pos: [LX + 9, 8.5, 9], look: [LX - 0.6, 0.6, -0.8], width: 10.5 },
   oven: closer(P_PASS, [OX, 0.9, OZ + 0.6], 0.62, 8),
   cellar: closer(P_BAR, [-8.6, 1.2, -1], 0.7, 8),
+  street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, keep: ["front", "upper"] }, // stands outside the door, so the front wall stays
   hero: { orbit: { c: [0, 0.4, 0], r: 30, h: 17, a0: 0.6, speed: 0.035 }, width: 24 },
   title: { orbit: { c: [OX + 1.5, 1.0, OZ + 1.2], r: 7, h: 3.0, a0: 0.5, swing: 0.55, speed: 0.07 }, width: 7, fov: 48 }
 };
@@ -1058,6 +1183,7 @@ VENUES.fine.cams = {
   private: { pos: [-1, 7.5, 13], look: [7.6, 0.6, 4.8], width: 8 },
   kitchen: { pos: [-1.5, 6.5, 2.5], look: [8.6, 1.0, -4.1], width: 8.5 },
   cellar: { pos: [3, 6, -1.5], look: [-9.6, 1.5, -3.5], width: 8 },
+  view: { pos: [1.5, 2.1, -10.6], look: [-2, 0.2, -60], width: 3, fov: 50 },
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
@@ -1080,6 +1206,9 @@ function frame(t = clock.elapsedTime) {
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
   if (W.left) W.left.visible = p.x > -10.1; if (W.right) W.right.visible = p.x < 10.1;
+  if (W.street) W.street.visible = p.z < 18.4;
+  if (W.upper) W.upper.visible = false;
+  (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
 }
 function setCam(id) { camKey = V.cams[id] ? id : "dining"; frame(); }
 let lastW = 0, lastH = 0;
@@ -1134,7 +1263,7 @@ function moodOf(hour) { return hour >= 6.5 && hour < 17.5 ? "day" : hour >= 17.5
 // the game's service setting, with the day's phase and the Sydney hour (for the view out of Il Margine's windows)
 function setServiceAll(o) {
   if (o.venue) setVenue(o.venue);
-  if (typeof o.hour === "number") paintView(moodOf(o.hour));
+  if (typeof o.hour === "number") { paintView(moodOf(o.hour)); paintStreet(moodOf(o.hour)); }
   const ph = o.phase || (o.open ? "service" : "closed");
   setService(o);
   if (ph !== phase || (V.pianist && V.pianist.g.visible !== (ph === "service" && svcOpen))) applyPhase(ph);
