@@ -1,0 +1,102 @@
+[
+  {
+    "id": "cctv-01",
+    "camera": "dining room",
+    "text": "Table 4 waving for the bill"
+  },
+  {
+    "id": "cctv-02",
+    "camera": "dining room",
+    "text": "Couple at window sharing dessert"
+  },
+  {
+    "id": "cctv-03",
+    "camera": "pass",
+    "text": "Waiter clearing plates from table 9"
+  },
+  {
+    "id": "cctv-04",
+    "camera": "bar",
+    "text": "Wine bottle being poured at table 2"
+  },
+  {
+    "id": "cctv-05",
+    "camera": "dining room",
+    "text": "Group laughing quietly in the corner"
+  },
+  {
+    "id": "cctv-06",
+    "camera": "door",
+    "text": "Host seating a late arrival"
+  },
+  {
+    "id": "cctv-07",
+    "camera": "pass",
+    "text": "Kitchen pass light flashing for table 6"
+  },
+  {
+    "id": "cctv-08",
+    "camera": "dining room",
+    "text": "Someone checking the wine list carefully"
+  },
+  {
+    "id": "cctv-09",
+    "camera": "bar",
+    "text": "Empty glasses stacked at the bar"
+  },
+  {
+    "id": "cctv-10",
+    "camera": "dining room",
+    "text": "Table 11 asking for more bread"
+  },
+  {
+    "id": "cctv-11",
+    "camera": "dining room",
+    "text": "Candle being lit for an anniversary"
+  },
+  {
+    "id": "cctv-12",
+    "camera": "dining room",
+    "text": "Server adjusting a chair at table 8"
+  },
+  {
+    "id": "cctv-13",
+    "camera": "dining room",
+    "text": "Couple taking a photo of their pasta"
+  },
+  {
+    "id": "cctv-14",
+    "camera": "door",
+    "text": "Manager speaking with the front door"
+  },
+  {
+    "id": "cctv-15",
+    "camera": "dining room",
+    "text": "Table 3 finishing their main course"
+  },
+  {
+    "id": "cctv-16",
+    "camera": "bar",
+    "text": "Glasses being polished behind the bar"
+  },
+  {
+    "id": "cctv-17",
+    "camera": "dining room",
+    "text": "Late table still talking after dessert"
+  },
+  {
+    "id": "cctv-18",
+    "camera": "dining room",
+    "text": "Someone waving for attention near the window"
+  },
+  {
+    "id": "cctv-19",
+    "camera": "dining room",
+    "text": "Bill folder placed on table 5"
+  },
+  {
+    "id": "cctv-20",
+    "camera": "kitchen",
+    "text": "Room looking calm between courses"
+  }
+]
