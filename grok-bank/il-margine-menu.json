@@ -1,0 +1,142 @@
+{
+  "entrees": [
+    {
+      "name": "Scallop Crudo with Finger Lime",
+      "description": "Raw local scallops, finger lime pearls, chilli oil and micro herbs.",
+      "price": 32,
+      "cost": 11
+    },
+    {
+      "name": "Burrata with Heirloom Tomatoes",
+      "description": "Creamy burrata, ripe heirloom tomatoes, basil oil and sea salt.",
+      "price": 28,
+      "cost": 8.4
+    },
+    {
+      "name": "Beef Carpaccio with Aged Parmesan",
+      "description": "Thinly sliced eye fillet, shaved parmesan, rocket and lemon.",
+      "price": 30,
+      "cost": 9.9
+    },
+    {
+      "name": "Kingfish Crudo with Yuzu and Sesame",
+      "description": "Hiramasa kingfish, yuzu dressing, toasted sesame and shiso.",
+      "price": 34,
+      "cost": 11.9
+    },
+    {
+      "name": "Grilled Octopus with Chickpea Puree",
+      "description": "Charred octopus tentacles, silky chickpea puree, green olives and herbs.",
+      "price": 36,
+      "cost": 12.6
+    },
+    {
+      "name": "Foie Gras Torchon with Quince",
+      "description": "Seared foie gras torchon, warm brioche and quince paste.",
+      "price": 38,
+      "cost": 14.4
+    },
+    {
+      "name": "Crab and Avocado Salad with Citrus",
+      "description": "Fresh blue swimmer crab, avocado, citrus segments and dill.",
+      "price": 33,
+      "cost": 11.5
+    },
+    {
+      "name": "Roasted Beet and Goat Cheese Salad",
+      "description": "Roasted beets, whipped goat cheese, walnuts and honey vinaigrette.",
+      "price": 26,
+      "cost": 7.8
+    }
+  ],
+  "pastas": [
+    {
+      "name": "Agnolotti del Plin with Butter and Sage",
+      "description": "Hand-pinched veal-filled pasta in brown butter and sage.",
+      "price": 38,
+      "cost": 11.4
+    },
+    {
+      "name": "Tagliolini with Shaved Black Truffle",
+      "description": "Fresh egg pasta with black truffle, butter and parmesan.",
+      "price": 52,
+      "cost": 19.5
+    },
+    {
+      "name": "Mushroom Risotto with Wild Mushrooms",
+      "description": "Carnaroli rice with foraged mushrooms, stock and parmesan.",
+      "price": 44,
+      "cost": 14.1
+    },
+    {
+      "name": "Linguine with Local Prawns and Chilli",
+      "description": "Fresh linguine, coastal prawns, garlic, chilli and lemon.",
+      "price": 42,
+      "cost": 15.1
+    },
+    {
+      "name": "Pappardelle with Slow-Cooked Lamb Ragu",
+      "description": "Broad pasta ribbons with braised lamb ragu and pecorino.",
+      "price": 40,
+      "cost": 13.2
+    },
+    {
+      "name": "Risotto with Saffron and Osso Buco",
+      "description": "Saffron risotto topped with braised veal shank and gremolata.",
+      "price": 48,
+      "cost": 17.3
+    }
+  ],
+  "mains": [
+    {
+      "name": "Market Fish with Lemon and Greens",
+      "description": "Grilled local catch, lemon butter, seasonal greens and potatoes.",
+      "price": 58,
+      "cost": 20.9
+    },
+    {
+      "name": "Roast Duck Breast with Jus",
+      "description": "Duck breast, wilted greens, potato puree and red wine jus.",
+      "price": 62,
+      "cost": 23.0
+    },
+    {
+      "name": "Lamb Rump with Potato and Sauce",
+      "description": "Lamb rump, confit potato, greens and rosemary sauce.",
+      "price": 64,
+      "cost": 24.3
+    },
+    {
+      "name": "Osso Buco with Saffron Risotto",
+      "description": "Braised veal shank, saffron risotto and gremolata.",
+      "price": 66,
+      "cost": 24.9
+    }
+  ],
+  "desserts": [
+    {
+      "name": "Elevated Tiramisu",
+      "description": "Mascarpone, espresso-soaked ladyfingers and cocoa.",
+      "price": 20,
+      "cost": 5.6
+    },
+    {
+      "name": "Dark Chocolate Tart",
+      "description": "Rich dark chocolate tart with creme fraiche.",
+      "price": 22,
+      "cost": 6.6
+    },
+    {
+      "name": "Affogato",
+      "description": "Vanilla gelato drowned in hot espresso.",
+      "price": 16,
+      "cost": 4.5
+    },
+    {
+      "name": "Panna Cotta with Berry Compote",
+      "description": "Vanilla panna cotta with mixed berry compote and mint.",
+      "price": 18,
+      "cost": 5.4
+    }
+  ]
+}
