@@ -40,7 +40,7 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .g-mapbox{display:none}
 .g-mm{width:200px;height:auto;display:block;margin:6px auto 4px}
 .g-mmr rect,.g-mmr circle{fill:var(--w-card);stroke:var(--w-line);stroke-width:3;cursor:pointer}
-.g-mmr text{font:700 22px var(--body);fill:var(--w-mute);pointer-events:none}
+.g-mmr text{font:700 15px var(--body);fill:var(--w-mute);pointer-events:none}
 .g-mmr.on rect,.g-mmr.on circle{fill:var(--w-terra);stroke:#7a3018}
 .g-mmr.on text{fill:#fff6e6}
 .cctv{position:relative;margin:0 max(10px,env(safe-area-inset-left,0px));border-radius:14px;overflow:hidden;background:#0b0d10;box-shadow:0 14px 26px -16px rgba(0,0,0,.9);border:3px solid #1d1f22;touch-action:pan-y}
@@ -94,6 +94,11 @@ body.warm .app:has(.g-page){padding-bottom:0}
 .g-tab rect,.g-tab circle{stroke:rgba(0,0,0,.25);stroke-width:1}
 .g-tab.on rect,.g-tab.on circle{stroke:var(--w-ink);stroke-width:3}
 .g-kt{font:700 9px var(--cap);fill:var(--w-mute);letter-spacing:.08em}
+.g-room.terrace rect{fill:color-mix(in srgb,#c9b48a 22%,var(--w-card))}.g-room.oven rect{fill:color-mix(in srgb,#a35a3a 25%,var(--w-card))}
+.g-fx rect{fill:color-mix(in srgb,var(--w-line) 70%,var(--w-card));pointer-events:none}.g-fx text{pointer-events:none}
+.g-fx.counter rect{fill:#6e4226}.g-fx.counter .g-kt{fill:#f3e3c6}.g-fx.shelf rect{fill:#3a2618}.g-fx.oven rect{fill:#a35a3a}.g-fx.oven .g-kt{fill:#fff1dc}
+.g-fx.glass rect{fill:#9cc3cf;opacity:.7}.g-fx.wine rect{fill:#5a1a22}.g-fx.wine .g-kt{fill:#f1d9b8}.g-fx.piano rect{fill:#141414}.g-fx.piano .g-kt{fill:#e9e2d4}
+.g-fx.rail rect{fill:#bfae8c}.g-fx.door rect{fill:#c9922f}
 .g-tno{font:700 11px var(--body);fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2px;pointer-events:none}
 .g-tmin{font:600 9px var(--body);fill:#fff;pointer-events:none;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2px}
 .g-fnote{margin-top:8px}

@@ -12,6 +12,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -237,6 +238,8 @@ const SC = { pave: mat(0xb9ad98, { roughness: 0.95 }), road: mat(0x2b2a2c, { rou
   awnR: mat(0xb2432b, { roughness: 0.85 }), awnC: mat(0xf1e4cc, { roughness: 0.85 }), iron: mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 }), glass: mat(0x1d2730, { roughness: 0.1 }),
   car: [mat(0x8a2a22, { roughness: 0.35, metalness: 0.4 }), mat(0x2e4a5a, { roughness: 0.35, metalness: 0.4 }), mat(0xd8cfb8, { roughness: 0.35, metalness: 0.4 })], tyre: mat(0x111111, { roughness: 0.8 }) };
 photo(SC.pave, "terracotta-tile.jpg", 0.6, 0.6, 0xcfc4b2);
+// everything outside is one group, shown only while the front wall is: a camera that looks in over a cut-away front wall never sees the street floating there
+flush(); const outKeep = target; P_WALLS.out = new THREE.Group(); target.add(P_WALLS.out); target = P_WALLS.out;
 part(SC.pave, BOX, 0, 0.03, 8.7, 0, 30, 0.06, 3.0); part(SC.kerb, BOX, 0, 0.07, 10.25, 0, 30, 0.14, 0.18);
 part(SC.road, BOX, 0, 0.0, 13.3, 0, 60, 0.02, 6.0);
 for (let x = -28; x <= 28; x += 4) part(SC.line, BOX, x, 0.012, 13.3, 0, 2, 0.01, 0.12);
@@ -269,6 +272,7 @@ flush();
 const lampGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(lampHeads.flat()), 3)),
   new THREE.PointsMaterial({ size: 1.6, map: null, color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
 lampGlow.frustumCulled = false; target.add(lampGlow);
+target = outKeep;
 // the row of shopfronts across the road, painted on a canvas
 const ST_W = 2048, ST_H = 640, ST_X0 = -40, ST_X1 = 40, ST_Y1 = 25;
 const streetEnds = [];
@@ -428,11 +432,10 @@ function plant(x, z, s = 1) {
   part(C.pot, CYL, x, 0.3 * s, z, 0, 0.5 * s, 0.6 * s, 0.5 * s);
   for (let i = 0; i < 4; i++) part(C.green, SPH, x + rand(-0.25, 0.25) * s, (0.9 + i * 0.3) * s, z + rand(-0.25, 0.25) * s, rand(0, 3), 0.75 * s, 0.6 * s, 0.75 * s);
 }
-plant(9.3, -6.3, 1.2); plant(9.3, 6.4, 1.1); plant(-9.4, 5.9, 1.0); plant(-2.9, -6.6, 0.8);
+plant(9.4, -6.5, 1.1); plant(9.4, 6.6, 1.0); plant(-9.4, 5.9, 1.0); plant(-2.9, -6.6, 0.8);
 
 /* ---------- tables and seats ---------- */
 let tables = [];
-const COLS = [-5.2, -2.2, 0.8, 3.8], ROWS = [-3.4, -0.6, 2.2, 5.0];
 function seatAt(x, z, faceX, faceZ) { return { x, z, ry: Math.atan2(faceX - x, faceZ - z), taken: null }; }
 function chair(x, z, ry) {
   part(C.wood, BOX, x, 0.45, z, ry, 0.44, 0.06, 0.44);
@@ -441,14 +444,32 @@ function chair(x, z, ry) {
 }
 let candleSpots = [];
 function candle(x, z) { part(C.brass, CYL, x, 0.8, z, 0, 0.08, 0.1, 0.08); part(C.cloth, CYL, x, 0.87, z, 0, 0.045, 0.06, 0.045); candleSpots.push([x, z]); }
-ROWS.forEach((tz, ri) => COLS.forEach((tx, ci) => {
-  if (ri === 0 && ci === 0) return; // in front of the oven mouth: that floor is the pizza chef's
-  const round = (ri + ci) % 2 === 0;
-  const t = { x: tx, z: tz, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group() };
-  if (round) {
+// the tables come from the game's plan (MISE.layout in js/mise.js), so the floor plan and the cameras show the same tables and seats
+const PLAN_OF = id => (typeof MISE !== "undefined" && MISE.layout ? MISE.layout(id) : []); // MISE is a classic script's const: a global binding, not a window property
+function newTable(tb, x, z, extra) { return Object.assign({ id: tb.id, room: tb.room, x, z, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group(), key: "" }, extra); }
+const LX = 8.1, longSeats = [];
+for (const tb of PLAN_OF("pizza")) {
+  const tx = tb.X, tz = tb.Z;
+  if (tb.room === "bar") { // a pair of stools at the counter; plates and glasses go on the counter top
+    const t = newTable(tb, BX, tz, { top: 1.16 }); t.seats = [-0.5, 0.5].map(dz => ({ x: BX + 0.9, z: tz + dz, ry: -Math.PI / 2, y: -0.05, taken: null }));
+    target.add(t.plates); tables.push(t); continue;
+  }
+  if (tb.room === "long") { // one of three ten-seat lengths of the long function table
+    const t = newTable(tb, LX, tz, { long: true });
+    for (let i = 0; i < 5; i++) { const z = tz - 1.56 + i * 0.78; t.seats.push(seatAt(LX - 0.85, z, LX, z), seatAt(LX + 0.85, z, LX, z)); if (i % 2 === 0) candle(LX, z + 0.39); }
+    t.seats.forEach(s => { chair(s.x, s.z, s.ry); longSeats.push(s); });
+    target.add(t.plates); tables.push(t); continue;
+  }
+  const t = newTable(tb, tx, tz);
+  if (tb.shape === "c") {
     part(C.cloth, ROUND, tx, 0.76, tz, 0, 1.0, 0.04, 1.0);
     part(C.cloth, CYL, tx, 0.5, tz, 0, 0.98, 0.5, 0.98);
     t.seats = [seatAt(tx, tz - 0.72, tx, tz), seatAt(tx, tz + 0.72, tx, tz)];
+  } else if (tb.seats === 6) {
+    part(C.cloth, BOX, tx, 0.76, tz, 0, 1.9, 0.04, 1.0);
+    part(C.cloth, BOX, tx, 0.5, tz, 0, 1.86, 0.5, 0.96);
+    for (const dx of [-0.48, 0.48]) t.seats.push(seatAt(tx + dx, tz - 0.75, tx + dx, tz), seatAt(tx + dx, tz + 0.75, tx + dx, tz));
+    t.seats.push(seatAt(tx - 1.3, tz, tx, tz), seatAt(tx + 1.3, tz, tx, tz));
   } else {
     part(C.cloth, BOX, tx, 0.76, tz, 0, 1.15, 0.04, 1.15);
     part(C.cloth, BOX, tx, 0.5, tz, 0, 1.12, 0.5, 1.12);
@@ -457,22 +478,17 @@ ROWS.forEach((tz, ri) => COLS.forEach((tx, ci) => {
   t.seats.forEach(s => chair(s.x, s.z, s.ry));
   candle(tx, tz);
   target.add(t.plates); tables.push(t);
-}));
-// the long function table along the windows: 20 seats on a set menu
-const LX = 8.1, longT = { x: LX, z: -0.6, seats: [], party: [], state: "empty", timer: 0, plates: new THREE.Group(), long: true };
-part(C.cloth, BOX, LX, 0.76, -0.6, 0, 1.2, 0.04, 10.6);
-part(C.cloth, BOX, LX, 0.5, -0.6, 0, 1.16, 0.5, 10.5);
-for (let i = 0; i < 10; i++) {
-  const z = -5.4 + i * 1.07;
-  longT.seats.push(seatAt(LX - 0.85, z, LX, z), seatAt(LX + 0.85, z, LX, z));
-  if (i % 2 === 0) candle(LX, z + 0.5);
 }
-longT.seats.forEach(s => chair(s.x, s.z, s.ry));
-target.add(longT.plates); tables.push(longT);
+// the long table's cloth runs the length of all three
+part(C.cloth, BOX, LX, 0.76, 0.1, 0, 1.2, 0.04, 12.1);
+part(C.cloth, BOX, LX, 0.5, 0.1, 0, 1.16, 0.5, 12.0);
+const longT = { x: LX, z: 0.1, seats: longSeats, long: true }; // for the staff meal
 flush();
 
 /* ---------- lights ---------- */
-const hemi = new THREE.HemisphereLight(0xffe0b0, 0x3a2412, 1.1); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xffe0b0, 0x3a2412, 0.85); scene.add(hemi);
+// soft reflections for brass, glass, marble, steel and skin: a small studio room baked once into an environment map
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.35; }
 const sun = new THREE.DirectionalLight(0xffd7a0, 1.6);
 sun.position.set(6, 14, 8); sun.target.position.set(0, 0, 0);
 sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
@@ -492,8 +508,8 @@ for (const [x, z] of [[-3.7, -2], [2.3, -2], [-3.7, 3.6], [2.3, 3.6], [-8, -0.6]
     part(shadeMat, bell, x, y, z);
     part(glow(0xffe2a8), SPH, x, y + 0.03, z, 0, 0.11, 0.09, 0.11);
   };
-  for (const t of tables) if (!t.long) hang(t.x, t.z, 2.25);
-  for (let i = 0; i < 5; i++) hang(LX, -5.0 + i * 2.2, 2.35);
+  for (const t of tables) if (!t.long && t.room !== "bar") hang(t.x, t.z, 2.25);
+  for (let i = 0; i < 6; i++) hang(LX, -5.4 + i * 2.2, 2.35);
   for (const z of [-3.6, -0.6, 2.4]) hang(-8.3, z, 2.3);
   flush();
 }
@@ -509,6 +525,10 @@ const TROUSERS = [0x23232a, 0x2e3440, 0x4a3a2c, 0x3a3a3a, 0x3b4f6e, 0x2c3a52, 0x
 const SHOES = [0x1a120c, 0x1a120c, 0x3a2416, 0x6a3a1e, 0x8a1e22, 0xe8e2d8, 0x1d1d22];
 const HATS = [0x1f1f24, 0x6a4a2e, 0x8a2a2a, 0x2e3a52, 0xc9b48a, 0x3c5a3a];
 const SCARVES = [0xb23a2a, 0xd9a03a, 0x2e4a7a, 0xe8e0d0, 0x5a6a3a, 0x8a5a9a];
+// clothes in the muted colours people actually wear in the evening: each palette is pulled a third of the way to grey
+const muted = (list, k = 0.35) => list.map(h => { const r = h >> 16 & 255, g = h >> 8 & 255, b = h & 255, l = 0.3 * r + 0.59 * g + 0.11 * b, m = v => Math.round(v + (l - v) * k); return m(r) << 16 | m(g) << 8 | m(b); });
+TOPS.splice(0, TOPS.length, ...muted(TOPS)); JACKETS.splice(0, JACKETS.length, ...muted(JACKETS, 0.25)); DRESSES.splice(0, DRESSES.length, ...muted(DRESSES, 0.3));
+TROUSERS.splice(0, TROUSERS.length, ...muted(TROUSERS, 0.25)); HATS.splice(0, HATS.length, ...muted(HATS)); SCARVES.splice(0, SCARVES.length, ...muted(SCARVES, 0.3));
 
 // clothing patterns live in one small atlas, drawn light on white so each wearer's colour tints them
 // cells: 0 plain, 1 breton stripes, 2 pinstripe, 3 gingham, 4 polka dot, 5 floral, 6 knit rib, 7 tweed
@@ -534,12 +554,12 @@ function cellUV(g, i) { // squeeze a geometry's 0..1 UVs into one atlas cell, wi
 // a person about 1.75 m tall, roughly seven and a half heads
 const torsoShape = [[0, 0], [0.15, 0], [0.165, 0.12], [0.155, 0.3], [0.185, 0.5], [0.2, 0.56], [0.16, 0.62], [0.06, 0.66], [0, 0.66]].map(([r, y]) => new THREE.Vector2(r, y));
 const G = {
-  leg: new THREE.CylinderGeometry(0.068, 0.048, 0.76, 10).translate(0, -0.38, 0),
+  leg: new THREE.CylinderGeometry(0.068, 0.046, 0.76, 10).translate(0, -0.38, 0).scale(1, 1, 0.86),
   shoe: new THREE.BoxGeometry(0.1, 0.07, 0.22).translate(0, -0.79, 0.04),
-  torso: new THREE.LatheGeometry(torsoShape, 12).translate(0, -0.33, 0),
+  torso: new THREE.LatheGeometry(torsoShape, 14).translate(0, -0.33, 0).scale(1, 1, 0.62), // flatter front to back, as people are
   neck: new THREE.CylinderGeometry(0.045, 0.05, 0.08, 8),
-  head: new THREE.SphereGeometry(0.105, 14, 10).scale(0.92, 1.12, 1),
-  hair: new THREE.SphereGeometry(0.112, 14, 8, 0, Math.PI * 2, 0, Math.PI / 1.85).scale(0.94, 1.1, 1.04),
+  head: new THREE.SphereGeometry(0.098, 16, 12).scale(0.82, 1.15, 0.98),
+  hair: new THREE.SphereGeometry(0.104, 16, 8, 0, Math.PI * 2, 0, Math.PI / 1.85).scale(0.86, 1.12, 1.02),
   hairLong: new THREE.SphereGeometry(0.11, 12, 8).scale(1.0, 1.55, 0.55),
   hairBig: new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, 0, Math.PI / 1.7).scale(1.05, 1.05, 1.05),
   bun: new THREE.SphereGeometry(0.052, 10, 6),
@@ -552,7 +572,7 @@ const G = {
   tie: new THREE.BoxGeometry(0.035, 0.2, 0.02),
   scarf: new THREE.TorusGeometry(0.07, 0.03, 6, 14).rotateX(Math.PI / 2),
   scarfEnd: new THREE.BoxGeometry(0.07, 0.24, 0.025),
-  beanie: new THREE.SphereGeometry(0.118, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.1).scale(0.95, 1.05, 1.0),
+  beanie: new THREE.SphereGeometry(0.11, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.1).scale(0.88, 1.05, 1.0),
   capTop: new THREE.CylinderGeometry(0.105, 0.112, 0.05, 14),
   capBrim: new THREE.BoxGeometry(0.17, 0.012, 0.09),
   hatCrown: new THREE.CylinderGeometry(0.085, 0.1, 0.11, 14),
@@ -612,14 +632,14 @@ function person(kind = "guest") {
     if (o.hair === "bun") parts.push(tinted(G.bun, o.hairC, 0, 1.75, -0.07));
     if (o.hair === "pony") parts.push(tinted(G.ponytail, o.hairC, 0, 1.6, -0.12));
   } else parts.push(tinted(G.hair, o.hairC, 0, 1.61, -0.01, 0.45));
-  if (kind === "waiter" || kind === "chef") parts.push(tinted(G.apron, kind === "waiter" ? 0x1d1d22 : 0xf6f3ee, 0, 0.88, 0.165));
-  if (kind === "butler") parts.push(tinted(G.lapel, 0xf4f1ea, 0, 1.3, 0.182, 1, 0, 0.12), tinted(G.tie, 0x101012, 0, 1.4, 0.2, 0.35, 0, 0.12));
+  if (kind === "waiter" || kind === "chef") parts.push(tinted(G.apron, kind === "waiter" ? 0x1d1d22 : 0xf6f3ee, 0, 0.88, 0.12));
+  if (kind === "butler") parts.push(tinted(G.lapel, 0xf4f1ea, 0, 1.3, 0.125, 1, 0, 0.12), tinted(G.tie, 0x101012, 0, 1.4, 0.14, 0.35, 0, 0.12));
   if (o.style === "jacket") { // open jacket: the shirt shows down the front, sometimes a tie
-    parts.push(tinted(G.lapel, o.under, 0, 1.3, 0.182, 1, 0, 0.12));
-    if (o.tie) parts.push(tinted(G.tie, o.tie, 0, 1.28, 0.2, 1, 0, 0.12));
+    parts.push(tinted(G.lapel, o.under, 0, 1.3, 0.125, 1, 0, 0.12));
+    if (o.tie) parts.push(tinted(G.tie, o.tie, 0, 1.28, 0.14, 1, 0, 0.12));
   }
-  if (o.scarf) parts.push(tinted(G.scarf, o.scarf, 0, 1.47, 0.005), tinted(G.scarfEnd, o.scarf, 0.04, 1.33, 0.2, 1, 0, 0.12));
-  if (o.glasses) parts.push(tinted(G.glasses, 0x1a1410, 0, 1.655, 0.106));
+  if (o.scarf) parts.push(tinted(G.scarf, o.scarf, 0, 1.47, 0.005), tinted(G.scarfEnd, o.scarf, 0.04, 1.33, 0.14, 1, 0, 0.12));
+  if (o.glasses) parts.push(tinted(G.glasses, 0x1a1410, 0, 1.655, 0.098));
   if (o.hat === "beanie") parts.push(tinted(G.beanie, o.hatC, 0, 1.672, -0.006, 1, 6));
   if (o.hat === "cap") parts.push(tinted(G.capTop, o.hatC, 0, 1.745, -0.005, 1, 7), tinted(G.capBrim, o.hatC, 0, 1.73, 0.1, 1, 7, -0.15));
   if (o.hat === "fedora") parts.push(tinted(G.hatCrown, o.hatC, 0, 1.79, -0.005), tinted(G.hatBrim, o.hatC, 0, 1.735, -0.005), tinted(G.hatCrown, 0x1a1410, 0, 1.75, -0.005, 0.2, 0, 0, 1.02));
@@ -661,7 +681,7 @@ function sit(p, s) {
 function stand(p) { p.seated = false; p.g.position.y = 0; p.legL.rotation.x = p.legR.rotation.x = 0; if (p.skirt) p.skirt.rotation.x = 0; p.armL.rotation.x = p.armR.rotation.x = 0; }
 
 // walking stays on the aisles: across to the nearest aisle, along it, then in
-let AX = [-6.8, -3.7, -0.7, 2.3, 5.5], AZ = [-4.8, -2.0, 0.8, 3.6, 6.4];
+let AX = [-6.8, -3.7, -0.7, 2.3, 5.5], AZ = [-4.6, -2.44, 0, 2.42, 4.76]; // the gaps between the rows of chairs
 const near = (list, v) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 function route(from, to) {
   const ax = near(AX, from.x), az = near(AZ, to.z);
@@ -701,10 +721,10 @@ function setPlates(t, on) {
   for (const p of t.party) {
     const s = p.seat, k = 0.42;
     const px = s.x + (t.x - s.x) * k + (t.long ? 0 : 0), pz = s.z + (t.z - s.z) * k;
-    const pl = new THREE.Mesh(G.plate, plateMat); pl.position.set(t.long ? (s.x + t.x) / 2 : px, 0.8, t.long ? s.z : pz);
+    const top = t.top || 0.8, pl = new THREE.Mesh(G.plate, plateMat); pl.position.set(t.long ? (s.x + t.x) / 2 : px, top, t.long ? s.z : pz);
     const f = dishMats.length ? new THREE.Mesh(DISH_GEO, pick(dishMats)) : new THREE.Mesh(G.food, mat(pick(FOOD)));
     f.userData.food = true; f.position.copy(pl.position); f.position.y += dishMats.length ? 0.017 : 0.02; if (dishMats.length) f.rotation.y = rand(0, 6.3);
-    const gl = new THREE.Mesh(G.glass, wineMat); gl.position.set(pl.position.x + 0.18, 0.88, pl.position.z + 0.12);
+    const gl = new THREE.Mesh(G.glass, wineMat); gl.position.set(pl.position.x + 0.18, top + 0.08, pl.position.z + 0.12);
     [pl, f, gl].forEach(m => { m.castShadow = true; t.plates.add(m); });
   }
 }
@@ -723,13 +743,42 @@ function clearParty(t) {
 }
 // the game sets the service: open or closed, and how full the room should be (0 to 1)
 let svcOpen = false, svcLevel = 0;
+/* The game's floor (MISE.floor: each table's party and course) drives the room once the cameras send it: the same tables are
+   taken as on the floor plan, a party walks in when it is seated there, a waiter brings each course, and it leaves when the bill is paid.
+   Without it (the title page) the room fills itself by chance. */
+let fed = false;
+const COURSE = { ent: 1, main: 2, des: 3, bill: 4 };
+function setFloor(tabs, live) {
+  fed = true; const first = !V.synced; V.synced = true;
+  const byId = new Map(tables.map(t => [t.id, t]));
+  for (const x of tabs) {
+    const t = byId.get(x.id); if (!t) continue;
+    const n = x.p && x.stage !== "empty" && x.stage !== "reset" ? Math.max(1, Math.min(t.seats.length, x.p.n)) : 0, key = n ? x.p.s + ":" + n : "";
+    if (t.key !== key) {
+      if (t.party.length) { if (live && !first) { const o = orders.indexOf(t); if (o >= 0) orders.splice(o, 1); clearParty(t); } else dropParty(t); }
+      t.key = key; t.course = 0; t.want = false;
+      if (n) { const walk = live && !first; seatParty(t, n, !walk); t.state = walk ? "arriving" : "seated"; }
+      else t.state = "empty";
+    }
+    if (!n) continue;
+    const c = COURSE[x.stage] || 0;
+    if (c !== t.course) {
+      const was = t.course; t.course = c;
+      if (c === 0 || c === 4) { if (c === 0) setPlates(t, false); t.party.forEach(p => p.eating = false); continue; }
+      if (live && !first && c > was) { if (t.state === "arriving") t.want = true; else if (!orders.includes(t) && !waiters.some(w => w.job === t)) { t.timer = rand(0.5, 2); orders.push(t); } }
+      else { setPlates(t, true); t.party.forEach(p => p.eating = true); t.state = "eating"; }
+    }
+  }
+}
 function dropParty(t) {
+  t.key = ""; t.course = 0; t.want = false;
   t.party.forEach(p => { p.seat.taken = null; const k = guests.indexOf(p); if (k >= 0) guests.splice(k, 1); removePerson(p); });
   t.party = []; setPlates(t, false); const o = orders.indexOf(t); if (o >= 0) orders.splice(o, 1); t.state = "empty"; t.timer = rand(2, 12);
 }
 const partySize = t => t.seats.length === 2 ? 2 : t.seats.length > 4 ? pick([5, 6, 6, 8]) : pick([2, 2, 3, 4]);
 const busyFrac = () => { const ts = tables.filter(t => !t.long); return ts.filter(t => t.state !== "empty").length / Math.max(1, ts.length); };
 function fillNow() {
+  if (fed) return; // the game says who is in
   for (const t of tables) {
     if (t.long) { if (svcLevel >= 0.55 && !t.party.length) { seatParty(t, 20, true); t.state = "eating"; t.timer = 9999; setPlates(t, true); t.party.forEach(p => p.eating = true); } continue; }
     if (t.state !== "empty" || Math.random() > svcLevel) continue;
@@ -744,7 +793,7 @@ function setService(o) {
   if (!open) { tables.forEach(dropParty); for (let k = guests.length - 1; k >= 0; k--) if (!guests[k].bar) { removePerson(guests[k]); guests.splice(k, 1); } }
   else if (!was) fillNow();
   bar.forEach(b => b.g.visible = open && level > 0.2);
-  if (open && level < 0.55) { const lt = tables.find(t => t.long); if (lt && lt.party.length) dropParty(lt); }
+  if (!fed && open && level < 0.55) { const lt = tables.find(t => t.long); if (lt && lt.party.length) dropParty(lt); }
 }
 
 for (let i = 0; i < 3; i++) { const w = person("waiter"); w.g.position.set(PASS.x + i * 1.2, 0, PASS.z); w.home = { x: PASS.x + i * 1.2, z: PASS.z, ry: Math.PI }; w.job = null; waiters.push(w); }
@@ -755,10 +804,13 @@ for (const [x, z, ry, sway] of [[OX, MOUTH_Z + 0.7, Math.PI, 0.3], [0.2, -6.15, 
 }
 let bartender = person("waiter"); bartender.g.position.set(-9.3, 0, -1); bartender.g.rotation.y = Math.PI / 2; bartender.home = { x: -9.3, z: -1, ry: Math.PI / 2 }; bartender.axis = "z"; bartender.sway = 2.5;
 let bar = [];
-for (const z of [-3.6, -1.6, 1.4]) { const b = person("guest"); b.seat = { x: BX + 0.9, z, ry: -Math.PI / 2, y: -0.05 }; sit(b, b.seat); b.eating = false; b.bar = true; guests.push(b); bar.push(b); b.g.visible = false; }
 
 function serviceTick(dt) {
   for (const t of tables) {
+    if (fed) { // the game's floor decides who sits where and when they go; here a party sits down, then waits for its next course
+      if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "seated"; if (t.want) { t.want = false; t.timer = rand(1, 3); orders.push(t); } }
+      continue;
+    }
     if (t.long) continue;
     t.timer -= dt;
     if (t.state === "empty" && t.timer <= 0 && svcOpen && busyFrac() < svcLevel) { seatParty(t, partySize(t), false); t.state = "arriving"; }
@@ -1011,6 +1063,8 @@ wallGroup(MW, "back", () => {
   for (const x of [-9.6, -5.35, -1.1, 3.15, 6.6]) part(MC.velvet, BOX, x, MH / 2 + 0.05, -6.86, 0, 0.5, MH - 0.1, 0.16);
   part(C.brass, CYL, -1.5, MH - 0.32, -6.86, 0, 0.05, 17.2, 0.05, 0, Math.PI / 2);
   part(MC.panel, BOX, 8.6, MH / 2, -7.1, 0, 3.2, MH, 0.2); // the kitchen corner is solid
+  for (const x of [-2.15, -1.05]) part(C.brass, BOX, x, 1.25, -7.08, 0, 0.09, 2.5, 0.14); part(C.brass, BOX, -1.6, 2.5, -7.08, 0, 1.2, 0.09, 0.14); // the doors out to the terrace
+  for (const x of [-1.75, -1.45]) part(C.brass, BOX, x, 1.1, -7.0, 0, 0.03, 0.4, 0.03);
   flush(); part(MC.glass, BOX, -1.5, MH / 2, -7.1, 0, 17.2, MH - 0.48, 0.04); flush(false);
 });
 const panelWall = (x, z, len, alongZ) => {
@@ -1084,13 +1138,27 @@ for (let z = -6.0; z <= -2.4; z += 0.45) part(C.copper, CYL, 9.9, 2.0 + (Math.ro
 const tileWall = mat(0xf2efe8, { roughness: 0.3 }); photo(tileWall, KART + "kitchen-tile-white.jpg", 1, 1, 0xffffff);
 part(tileWall, BOX, 10.0, 1.8, -4.1, 0, 0.04, 2.0, 6.0);
 
-// the private room: glass walls in brass, one round table for eight, its own chandelier
+// the private room: a finished wall to the dining room (panelled below, glazed above in brass, a doorway with an architrave),
+// a solid panelled wall to the kitchen side with a painting, one round table for eight and its own chandelier.
+// The cameras that look into it cut the dining-room side away, as they do the outer walls.
 flush();
-for (const [x, z, sx, sz] of [[5.2, 5.25, 0.06, 3.5], [7.6, 2.6, 4.8, 0.06]]) part(MC.glass, BOX, x, MH / 2, z, 0, sx, MH, sz);
-flush(false);
-for (let z = 3.5; z <= 7.0; z += 1.16) part(C.brass, BOX, 5.2, MH / 2, z, 0, 0.07, MH, 0.07);
-for (let x = 5.2; x <= 10.0; x += 1.2) part(C.brass, BOX, x, MH / 2, 2.6, 0, 0.07, MH, 0.07);
-part(C.brass, BOX, 7.6, MH - 0.05, 2.6, 0, 4.8, 0.08, 0.08); part(C.brass, BOX, 5.2, MH - 0.05, 4.8, 0, 0.08, 0.08, 4.4);
+wallGroup(MW, "privL", () => {
+  const X = 5.2, segs = [[2.6, 3.0], [4.15, 7.1]], dz0 = 3.0, dz1 = 4.15;
+  for (const [z0, z1] of segs) {
+    const L = z1 - z0, zc = (z0 + z1) / 2;
+    part(MC.panelDark, BOX, X, 0.5, zc, 0, 0.16, 1.0, L); part(C.brass, BOX, X, 1.02, zc, 0, 0.2, 0.04, L);
+    part(MC.panel, BOX, X, (2.7 + MH) / 2, zc, 0, 0.16, MH - 2.7, L); part(C.brass, BOX, X, 2.7, zc, 0, 0.2, 0.05, L);
+    for (let z = z0; z <= z1 + 0.01; z += L / Math.max(1, Math.round(L / 0.75))) part(C.brass, BOX, X, 1.86, z, 0, 0.07, 1.68, 0.07);
+  }
+  for (const z of [dz0, dz1]) part(MC.panelDark, BOX, X, 1.25, z, 0, 0.22, 2.5, 0.12); // the architrave round the doorway
+  part(MC.panel, BOX, X, (2.5 + MH) / 2, (dz0 + dz1) / 2, 0, 0.16, MH - 2.5, dz1 - dz0); part(MC.panelDark, BOX, X, 2.52, (dz0 + dz1) / 2, 0, 0.24, 0.1, dz1 - dz0 + 0.24);
+  part(C.brass, BOX, X, MH - 0.08, 4.85, 0, 0.22, 0.08, 4.5); part(MC.panelDark, BOX, X, 0.06, 4.85, 0, 0.2, 0.12, 4.5);
+  flush(); for (const [z0, z1] of segs) part(MC.glass, BOX, X, 1.86, (z0 + z1) / 2, 0, 0.03, 1.66, z1 - z0); flush(false);
+});
+wallGroup(MW, "privB", () => {
+  panelWall(7.65, 2.6, 4.9, false);
+  paintingAt(7.65, 2.72, 0, 1.5, 0.8);
+});
 
 // the piano, played through service
 const PIX = -5.4, PIZ = 5.3;
@@ -1125,9 +1193,22 @@ function roundTable(tx, tz, n, r) {
   M_GROUP.add(t.plates); tables.push(t);
   return t;
 }
-const M_COLS = [-6.4, -3.2, 0, 3.2], M_ROWS = [-4.8, -2, 0.8, 3.6];
-M_ROWS.forEach((tz, ri) => M_COLS.forEach((tx, ci) => { if (ri === 3 && ci === 0) return; roundTable(tx, tz, (ri + ci) % 2 ? 4 : 2, (ri + ci) % 2 ? 0.55 : 0.42); }));
-const privT = roundTable(7.6, 4.8, 8, 0.95);
+// the terrace: marble bistro tables on iron, iron chairs, out in the air over the harbour
+const ironM = mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 });
+function bistro(tb) {
+  const tx = tb.X, tz = tb.Z, t = newTable(tb, tx, tz);
+  part(ironM, CYL, tx, 0.37, tz, 0, 0.06, 0.74, 0.06); part(ironM, CYL, tx, 0.02, tz, 0, 0.45, 0.04, 0.45); part(C.marble, ROUND, tx, 0.75, tz, 0, 0.78, 0.03, 0.78);
+  t.seats = [seatAt(tx - 0.62, tz, tx, tz), seatAt(tx + 0.62, tz, tx, tz)];
+  for (const s of t.seats) { part(ironM, BOX, s.x, 0.45, s.z, s.ry, 0.42, 0.04, 0.42); part(ironM, BOX, s.x - Math.sin(s.ry) * 0.2, 0.72, s.z - Math.cos(s.ry) * 0.2, s.ry, 0.42, 0.5, 0.03); for (const [a, b] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) part(ironM, CYL, s.x + a, 0.22, s.z + b, 0, 0.03, 0.44, 0.03); }
+  candle(tx, tz); M_GROUP.add(t.plates); tables.push(t);
+}
+let privT = null;
+for (const tb of PLAN_OF("fine")) {
+  if (tb.room === "bar") { const t = newTable(tb, MBX, tb.Z, { top: 1.14 }); t.seats = [-0.65, 0.65].map(dz => ({ x: MBX + 0.8, z: tb.Z + dz, ry: -Math.PI / 2, y: -0.05, taken: null })); M_GROUP.add(t.plates); tables.push(t); continue; }
+  if (tb.room === "terrace") { bistro(tb); continue; }
+  const t = roundTable(tb.X, tb.Z, tb.seats, tb.W / 2); t.id = tb.id; t.room = tb.room; t.key = "";
+  if (tb.room === "private") privT = t;
+}
 flush();
 
 // chandeliers: brass rings of candle bulbs and crystal drops, each with a light
@@ -1150,40 +1231,48 @@ flush();
 }
 
 // the people of Il Margine: waiters in black tie, three chefs, a bartender, a pianist
-AX = [-4.8, -1.6, 1.6, 4.7]; AZ = [-6.2, -3.4, -0.6, 2.2, 5.4];
+AX = [-4.8, -1.6, 1.6, 4.7]; AZ = [-8.3, -6.2, -3.4, -0.6, 2.2, 5.4]; // -8.3 is out on the terrace, through the doors at x -1.6
 DOOR = { x: -1.6, z: 7.8 }; PASS = { x: 6.5, z: -4.1 };
 for (let i = 0; i < 3; i++) { const w = person("butler"); const h = { x: 6.5, z: -5.3 + i * 1.2, ry: -Math.PI / 2 }; w.g.position.set(h.x, 0, h.z); w.g.rotation.y = h.ry; w.home = h; w.job = null; waiters.push(w); }
 for (const [x, z, ry] of [[7.9, -5.2, -Math.PI / 2], [7.9, -3.0, -Math.PI / 2], [9.0, -4.1, Math.PI / 2]]) {
   const c = person("chef"); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.home = { x, z, ry }; c.axis = "z"; c.sway = 0.6; chefs.push(c);
 }
 bartender = person("butler"); bartender.home = { x: -9.25, z: 3.7, ry: Math.PI / 2 }; bartender.g.position.set(-9.25, 0, 3.7); bartender.g.rotation.y = Math.PI / 2; bartender.axis = "z"; bartender.sway = 1.8;
-for (const z of [1.8, 4.4]) { const b = person("guest"); b.seat = { x: MBX + 0.8, z, ry: -Math.PI / 2, y: -0.05 }; sit(b, b.seat); b.eating = false; b.bar = true; guests.push(b); bar.push(b); b.g.visible = false; }
+// smokers: now and then a guest steps out through the terrace doors to the rail for a cigarette, then goes back in
+const cigM = mat(0xf4f0e6, { roughness: 0.6 }), emberM = new THREE.MeshBasicMaterial({ color: 0xff7a30 });
+const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
+  const p = person("guest"), cig = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 5).rotateX(Math.PI / 2), cigM), tip = new THREE.Mesh(new THREE.SphereGeometry(0.011, 5, 4), emberM);
+  cig.position.set(0, -0.62, 0.06); tip.position.set(0, -0.62, 0.105); p.armR.add(cig, tip);
+  p.g.visible = false; p.spot = { x, z }; p.st = "off"; p.timer = 8 + i * 25; return p;
+});
 const pianist = person("butler"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
-pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, bg: MOODS.dusk.bg });
+pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, bg: MOODS.dusk.bg });
 target = P_GROUP;
 
 /* ---------- cameras: CCTV boxes on the walls, a slow orbit for the title. A wall between a camera and the room is cut away ---------- */
 const closer = (w, look, k, width) => { const d = w.pos.map((v, i) => v - w.look[i]); return { pos: look.map((v, i) => v + d[i] * k), look, width }; };
 const P_PASS = { pos: [5, 10.5, 8.5], look: [-0.6, 0.8, -5.4], width: 14 }, P_BAR = { pos: [4, 11, 9], look: [-7.2, 0.6, -0.8], width: 13 };
 VENUES.pizza.cams = {
+  top: { pos: [0, 60, 0.6], look: [0, 0, 0.5], width: 26, fov: 30 },
   dining: { pos: [15, 18, 21], look: [0.5, 0, 0.2], width: 22 },
   dining2: { pos: [-13, 17, -19], look: [1, 0, 1.2], width: 22 },
   bar: P_BAR, kitchen: P_PASS,
   long: { pos: [LX + 9, 8.5, 9], look: [LX - 0.6, 0.6, -0.8], width: 10.5 },
   oven: closer(P_PASS, [OX, 0.9, OZ + 0.6], 0.62, 8),
   cellar: closer(P_BAR, [-8.6, 1.2, -1], 0.7, 8),
-  street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, keep: ["front", "upper"] }, // stands outside the door, so the front wall stays
+  street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, keep: ["front", "upper", "out", "street"] }, // stands outside the door, so the front wall stays
   hero: { orbit: { c: [0, 0.4, 0], r: 30, h: 17, a0: 0.6, speed: 0.035 }, width: 24 },
   title: { orbit: { c: [OX + 1.5, 1.0, OZ + 1.2], r: 7, h: 3.0, a0: 0.5, swing: 0.55, speed: 0.07 }, width: 7, fov: 48 }
 };
 VENUES.fine.cams = {
+  top: { pos: [0, 60, -1.4], look: [0, 0, -1.5], width: 26, fov: 30 },
   dining: { pos: [7, 6.5, 22], look: [-0.5, 1.4, -4], width: 19 },
   dining2: { pos: [-5, 9, -24], look: [0.5, 0.6, 1.5], width: 20 },
   bar: { pos: [3, 7, 14], look: [-8.3, 0.9, 3.7], width: 9 },
-  private: { pos: [-1, 7.5, 13], look: [7.6, 0.6, 4.8], width: 8 },
+  private: { pos: [-1, 7.5, 13], look: [7.6, 0.6, 4.8], width: 8, cut: ["privL"] },
   kitchen: { pos: [-1.5, 6.5, 2.5], look: [8.6, 1.0, -4.1], width: 8.5 },
   cellar: { pos: [3, 6, -1.5], look: [-9.6, 1.5, -3.5], width: 8 },
-  view: { pos: [1.5, 2.1, -10.6], look: [-2, 0.2, -60], width: 3, fov: 50 },
+  terrace: { pos: [1.0, 3.3, -6.3], look: [1.8, 0.2, -15], width: 3, fov: 60 }, // just outside the terrace doors: the tables, the smokers at the rail, the harbour beyond
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
@@ -1206,9 +1295,11 @@ function frame(t = clock.elapsedTime) {
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
   if (W.left) W.left.visible = p.x > -10.1; if (W.right) W.right.visible = p.x < 10.1;
-  if (W.street) W.street.visible = p.z < 18.4;
+  if (W.out) W.out.visible = W.front.visible;
+  if (W.street) W.street.visible = !!(W.out && W.out.visible) && p.z < 18.4;
   if (W.upper) W.upper.visible = false;
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
+  if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
 function setCam(id) { camKey = V.cams[id] ? id : "dining"; frame(); }
 let lastW = 0, lastH = 0;
@@ -1241,7 +1332,7 @@ function applyPhase(ph) {
   if (V.pianist) V.pianist.g.visible = phase === "service" && svcOpen;
   V.candles.flames.visible = V.candles.halos.visible = phase === "service" || phase === "meal";
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
-  hemi.intensity = 1.1 * (0.4 + 0.6 * lightK); sun.intensity = 1.6 * (0.4 + 0.6 * lightK);
+  hemi.intensity = 0.85 * (0.4 + 0.6 * lightK); scene.environmentIntensity = 0.35 * (0.35 + 0.65 * lightK); sun.intensity = 1.6 * (0.4 + 0.6 * lightK);
   renderer.toneMappingExposure = P.exp;
 }
 function setVenue(id) {
@@ -1251,7 +1342,7 @@ function setVenue(id) {
     for (let k = guests.length - 1; k >= 0; k--) if (!guests[k].bar) { removePerson(guests[k]); guests.splice(k, 1); }
     V.group.visible = false;
   }
-  svcOpen = false; svcLevel = 0;
+  svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
   V = v; ({ tables, AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar } = v); target = v.group;
   v.group.visible = true; scene.background.setHex(v.bg);
   applyPhase(phase);
@@ -1324,6 +1415,18 @@ function loop() {
     if (bartender.seated) idle(bartender, t);
     else { bartender.g.position.z = bartender.home.z + Math.sin(t * 0.35 * pace) * bartender.sway; bartender.armR.rotation.x = -0.8 + Math.sin(t * 5 * pace) * 0.5; }
   }
+  if (V.smokers) for (const p of V.smokers) { // off, out to the rail, a smoke looking at the view, back in
+    const on = svc && svcOpen; if (!on && p.st !== "off") { p.st = "off"; p.g.visible = false; p.path = []; }
+    if (!on) continue;
+    p.timer -= dt;
+    if (p.st === "off" && p.timer <= 0) { p.st = "out"; p.g.visible = true; p.g.position.set(-1.6, 0, -6.6); p.path = [{ x: -1.6, z: -8.3 }, { x: p.spot.x, z: -8.3 }, { x: p.spot.x, z: p.spot.z }]; }
+    else if (p.st === "out") { if (step(p, dt)) { p.st = "smoke"; p.timer = rand(25, 45); p.legL.rotation.x = p.legR.rotation.x = 0; } }
+    else if (p.st === "smoke") {
+      turnTo(p, Math.PI, dt); p.g.position.y = 0; p.armL.rotation.x = -0.25;
+      const drag = Math.max(0, Math.sin(t * 0.55 + p.phase)); p.armR.rotation.x = -0.5 - drag * 2.0; p.armR.rotation.z = drag * 0.35;
+      if (p.timer <= 0) { p.st = "in"; p.armR.rotation.z = 0; p.path = [{ x: p.spot.x, z: -8.3 }, { x: -1.6, z: -8.3 }, { x: -1.6, z: -6.6 }]; }
+    } else if (p.st === "in") { if (step(p, dt)) { p.st = "off"; p.g.visible = false; p.timer = rand(30, 90); } }
+  }
   if (V.pianist && V.pianist.g.visible) { V.pianist.armL.rotation.x = -1.25 + Math.sin(t * 6.3) * 0.08; V.pianist.armR.rotation.x = -1.25 + Math.sin(t * 5.1 + 1) * 0.08; V.pianist.body.rotation.y = Math.sin(t * 0.8) * 0.1; }
   if (V.oven) {
     const k = phase === "closed" ? 0.25 : 1;
@@ -1337,7 +1440,8 @@ function loop() {
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); lastW = lastH = 0; resize(); start(); },
-  setVenue, setCam, setService: setServiceAll, setView,
-  cams: () => Object.keys(V.cams)
+  setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
+  cams: () => Object.keys(V.cams),
+  seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
 dispatchEvent(new Event("room3d-ready"));
