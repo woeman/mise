@@ -1,49 +1,481 @@
 [
   {
-    "id": 1,
-    "setup": "A table of four asks the server about the wine pairing for the duck. The sommelier is occupied with a large booking.",
+    "id": "d01",
+    "setup": "Tommaso Bianchi and his friends from Melbourne study the menu and ask if the kitchen can make a simple margherita, having skipped lunch on the ferry.",
     "choices": [
       {
-        "label": "Recommend the Barolo and describe the pairing",
-        "outcome": "They order two bottles and compliment the suggestion.",
+        "label": "Explain the no-pizza policy and recommend the spaghetti alle vongole",
+        "outcome": "They order the pasta and a bottle of Vermentino, appreciating the clear explanation.",
+        "effect": {"revenue": 185, "reputation": 5}
+      },
+      {
+        "label": "Suggest the chef might make an exception",
+        "outcome": "They wait hopefully then leave disappointed when no pizza arrives.",
+        "effect": {"revenue": 45, "reputation": -6}
+      }
+    ]
+  },
+  {
+    "id": "d02",
+    "setup": "Elena Conti at table seven realises her partner ordered the duck with the ingredient she is severely allergic to.",
+    "choices": [
+      {
+        "label": "Stop the dish and remake it without the allergen",
+        "outcome": "The remake arrives quickly; they thank the staff and order dessert.",
+        "effect": {"revenue": 95, "reputation": 7}
+      },
+      {
+        "label": "Suggest they share the other plate instead",
+        "outcome": "They manage but later mention the close call in their review.",
+        "effect": {"revenue": 20, "reputation": -3}
+      }
+    ]
+  },
+  {
+    "id": "d03",
+    "setup": "An elderly couple, the Ricci's, celebrate their fiftieth anniversary and quietly ask if the kitchen can prepare a smaller portion of the truffle tagliolini.",
+    "choices": [
+      {
+        "label": "Offer a half-portion and a complimentary glass of prosecco",
+        "outcome": "They stay for coffee and leave a handwritten note of thanks.",
+        "effect": {"revenue": 110, "reputation": 8}
+      },
+      {
+        "label": "Explain portions are fixed and suggest an alternative starter",
+        "outcome": "They accept the alternative but leave earlier than expected.",
+        "effect": {"revenue": 55, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d04",
+    "setup": "Marco Greco loudly mispronounces 'gnocchi' as 'no-key' and asks the server to repeat the specials for the whole table.",
+    "choices": [
+      {
+        "label": "Gently correct the pronunciation and describe the dish with a smile",
+        "outcome": "The table laughs; they order the gnocchi and a second bottle.",
+        "effect": {"revenue": 160, "reputation": 4}
+      },
+      {
+        "label": "Ignore the mispronunciation and rush through the specials",
+        "outcome": "They order something else and seem slightly embarrassed.",
+        "effect": {"revenue": 70, "reputation": -2}
+      }
+    ]
+  },
+  {
+    "id": "d05",
+    "setup": "Sofia Marchetti proposes to her partner during dessert; the ring slips off the plate and lands in the neighbouring table's tiramisu.",
+    "choices": [
+      {
+        "label": "Retrieve the ring carefully and replace the dessert for both tables",
+        "outcome": "Both tables cheer; the couple stays for champagne and the neighbours become friends.",
+        "effect": {"revenue": 240, "reputation": 9}
+      },
+      {
+        "label": "Apologise and offer a discount on the bill",
+        "outcome": "The moment is awkward; they leave soon after, still flushed.",
+        "effect": {"revenue": 30, "reputation": -4}
+      }
+    ]
+  },
+  {
+    "id": "d06",
+    "setup": "A family with two young children, the Varela's, request crayons; the children begin drawing on the linen napkins instead of the paper.",
+    "choices": [
+      {
+        "label": "Bring fresh napkins and paper placemats with a friendly note",
+        "outcome": "The parents are grateful; they order an extra pasta course for the kids.",
+        "effect": {"revenue": 120, "reputation": 3}
+      },
+      {
+        "label": "Point out the drawing and ask them to stop",
+        "outcome": "The parents look mortified and finish their meal quickly.",
+        "effect": {"revenue": 60, "reputation": -5}
+      }
+    ]
+  },
+  {
+    "id": "d07",
+    "setup": "Giovanni Ricci, a regular, mentions it is his last dinner before moving to Melbourne and asks for his usual table by the window.",
+    "choices": [
+      {
+        "label": "Seat him at his usual table and send a complimentary amuse-bouche",
+        "outcome": "He stays late, orders the tasting menu, and promises to return on visits.",
         "effect": {"revenue": 220, "reputation": 6}
       },
       {
-        "label": "Offer the house red to speed things up",
-        "outcome": "They accept but later mention the service felt hurried.",
-        "effect": {"revenue": 70, "reputation": -1}
+        "label": "Offer the next available table and wish him well",
+        "outcome": "He enjoys the meal but seems a little wistful on the way out.",
+        "effect": {"revenue": 140, "reputation": 2}
       }
     ]
   },
   {
-    "id": 2,
-    "setup": "A couple celebrating an anniversary notes that the neighbouring table is loud.",
+    "id": "d08",
+    "setup": "A large group arrives early for a birthday; one guest has already started opening a bottle of their own wine at the table.",
     "choices": [
       {
-        "label": "Move them to a quieter table near the window",
-        "outcome": "They stay for dessert and leave a warm note.",
-        "effect": {"revenue": 110, "reputation": 5}
+        "label": "Politely explain corkage and offer to chill their bottle",
+        "outcome": "They accept, order food for the table, and tip well.",
+        "effect": {"revenue": 310, "reputation": 2}
       },
       {
-        "label": "Apologise and send a complimentary amuse-bouche",
-        "outcome": "They thank the server but still remark on the noise.",
-        "effect": {"revenue": 25, "reputation": 1}
+        "label": "Let it pass and focus on taking the order",
+        "outcome": "They drink their own wine and order fewer bottles from the list.",
+        "effect": {"revenue": 180, "reputation": -1}
       }
     ]
   },
   {
-    "id": 3,
-    "setup": "A regular guest asks if the truffle pasta can be prepared without cream tonight.",
+    "id": "d09",
+    "setup": "Lucia Bianchi asks the server to explain the difference between the two risottos because her date is vegan.",
     "choices": [
       {
-        "label": "Check with the kitchen and offer a butter-based version",
-        "outcome": "The guest is pleased and orders a second course.",
+        "label": "Confirm the vegan option and describe both carefully",
+        "outcome": "They order the vegan risotto and a second course, pleased with the clarity.",
+        "effect": {"revenue": 145, "reputation": 5}
+      },
+      {
+        "label": "Guess which one is vegan and recommend it quickly",
+        "outcome": "The dish arrives with cheese; they send it back and the mood cools.",
+        "effect": {"revenue": 25, "reputation": -6}
+      }
+    ]
+  },
+  {
+    "id": "d10",
+    "setup": "A solo diner, Paolo Greco, sits at the bar and quietly asks if he can have the full tasting menu even though he is alone.",
+    "choices": [
+      {
+        "label": "Yes, and offer a smaller wine pairing by the glass",
+        "outcome": "He enjoys every course and books a return visit with friends.",
+        "effect": {"revenue": 195, "reputation": 4}
+      },
+      {
+        "label": "Suggest a smaller set of dishes instead",
+        "outcome": "He orders two plates and leaves after an hour, satisfied but quiet.",
+        "effect": {"revenue": 90, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d11",
+    "setup": "During service, a guest at table four takes a long business call on speakerphone about a deal in the CBD.",
+    "choices": [
+      {
+        "label": "Quietly offer a quieter corner table or the courtyard",
+        "outcome": "He moves, finishes the call, and orders another bottle in apology.",
+        "effect": {"revenue": 150, "reputation": 3}
+      },
+      {
+        "label": "Ask him to lower his voice from across the room",
+        "outcome": "He ends the call abruptly; neighbouring tables look relieved but he tips less.",
+        "effect": {"revenue": 70, "reputation": -2}
+      }
+    ]
+  },
+  {
+    "id": "d12",
+    "setup": "The Moretti family reunites after three years; the grandmother asks if the kitchen can prepare a dish she remembers from her childhood in Abruzzo.",
+    "choices": [
+      {
+        "label": "Check with the chef and offer a close adaptation",
+        "outcome": "The dish arrives; the table grows emotional and orders the full menu.",
+        "effect": {"revenue": 280, "reputation": 8}
+      },
+      {
+        "label": "Explain the menu is fixed and suggest the closest pasta",
+        "outcome": "They enjoy the meal but the grandmother seems a little disappointed.",
+        "effect": {"revenue": 160, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d13",
+    "setup": "A guest insists the scallop crudo is under-seasoned and asks the server to take it back in front of the whole table.",
+    "choices": [
+      {
+        "label": "Apologise and offer a different preparation or a complimentary starter",
+        "outcome": "They accept the alternative and the table orders dessert.",
+        "effect": {"revenue": 80, "reputation": 2}
+      },
+      {
+        "label": "Defend the dish and offer only a light seasoning adjustment",
+        "outcome": "The guest remains unhappy; the table leaves without coffee.",
+        "effect": {"revenue": 40, "reputation": -4}
+      }
+    ]
+  },
+  {
+    "id": "d14",
+    "setup": "Two friends, Chiara and Alessia Rossi, argue quietly about who will pay the bill after a long lunch.",
+    "choices": [
+      {
+        "label": "Offer to split the bill evenly and bring two cards terminals",
+        "outcome": "They laugh, split it, and book the same table for next month.",
+        "effect": {"revenue": 130, "reputation": 3}
+      },
+      {
+        "label": "Leave the bill in the middle and walk away",
+        "outcome": "The argument continues; they tip minimally and leave in silence.",
+        "effect": {"revenue": 110, "reputation": -3}
+      }
+    ]
+  },
+  {
+    "id": "d15",
+    "setup": "A couple on a first date, Luca and Elena, discover they both ordered the same main and laugh about it.",
+    "choices": [
+      {
+        "label": "Suggest they share and offer an extra side",
+        "outcome": "They share happily and order a second bottle of wine.",
+        "effect": {"revenue": 175, "reputation": 4}
+      },
+      {
+        "label": "Bring both plates as ordered without comment",
+        "outcome": "They eat separately and the conversation stalls a little.",
+        "effect": {"revenue": 140, "reputation": 0}
+      }
+    ]
+  },
+  {
+    "id": "d16",
+    "setup": "A guest asks for the wifi password and then spends most of the meal photographing every dish for Instagram.",
+    "choices": [
+      {
+        "label": "Give the password and offer better lighting by the window",
+        "outcome": "The photos look great; they tag the restaurant and order an extra course.",
+        "effect": {"revenue": 90, "reputation": 5}
+      },
+      {
+        "label": "Provide the password and continue service as normal",
+        "outcome": "They post later with mixed lighting; no extra order.",
+        "effect": {"revenue": 70, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d17",
+    "setup": "An older gentleman, Antonio Conti, drops his fork and seems embarrassed when he cannot bend to pick it up easily.",
+    "choices": [
+      {
+        "label": "Bring a fresh fork immediately and clear the dropped one",
+        "outcome": "He is relieved and orders another glass of wine with his main.",
+        "effect": {"revenue": 65, "reputation": 3}
+      },
+      {
+        "label": "Wait for him to retrieve it himself",
+        "outcome": "He manages but looks uncomfortable for the rest of the course.",
+        "effect": {"revenue": 50, "reputation": -2}
+      }
+    ]
+  },
+  {
+    "id": "d18",
+    "setup": "A table of colleagues celebrates a promotion; one person keeps checking their phone and missing the toasts.",
+    "choices": [
+      {
+        "label": "Suggest a phone basket for the table and offer a round of limoncello",
+        "outcome": "They put the phones away, toast properly, and order dessert.",
+        "effect": {"revenue": 200, "reputation": 4}
+      },
+      {
+        "label": "Continue service without comment",
+        "outcome": "The celebration feels a bit flat; they leave after mains.",
+        "effect": {"revenue": 150, "reputation": -1}
+      }
+    ]
+  },
+  {
+    "id": "d19",
+    "setup": "A guest with a strong accent asks for 'the pasta with the black things' and the server is unsure which dish she means.",
+    "choices": [
+      {
+        "label": "Show her the menu again and point to the squid ink tagliatelle",
+        "outcome": "She confirms it, orders it, and compliments the flavour later.",
+        "effect": {"revenue": 105, "reputation": 3}
+      },
+      {
+        "label": "Guess the truffle pasta and place the order",
+        "outcome": "The wrong dish arrives; she sends it back and the table waits.",
+        "effect": {"revenue": 30, "reputation": -4}
+      }
+    ]
+  },
+  {
+    "id": "d20",
+    "setup": "A young couple, the Greco's, realise they have under-ordered and ask if the kitchen is still open for another course.",
+    "choices": [
+      {
+        "label": "Check with the kitchen and add a quick pasta course",
+        "outcome": "They are delighted and stay for coffee and dessert.",
         "effect": {"revenue": 85, "reputation": 4}
       },
       {
-        "label": "Explain the dish is fixed and suggest an alternative",
-        "outcome": "They accept the alternative but seem disappointed.",
+        "label": "Explain the kitchen is closing and offer only dessert",
+        "outcome": "They take the dessert and leave a little hungry.",
         "effect": {"revenue": 40, "reputation": -1}
+      }
+    ]
+  },
+  {
+    "id": "d21",
+    "setup": "A guest complains that the neighbouring table is too loud for their quiet anniversary dinner.",
+    "choices": [
+      {
+        "label": "Offer to move them to a quieter table near the window",
+        "outcome": "They move, enjoy the rest of the meal, and leave a warm review.",
+        "effect": {"revenue": 125, "reputation": 6}
+      },
+      {
+        "label": "Apologise and send a complimentary amuse-bouche",
+        "outcome": "They thank the staff but still mention the noise later.",
+        "effect": {"revenue": 35, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d22",
+    "setup": "The chef sends out an extra course by mistake to a table that has already finished mains.",
+    "choices": [
+      {
+        "label": "Explain the mistake and offer it as a complimentary course",
+        "outcome": "They accept happily and order coffee and limoncello.",
+        "effect": {"revenue": 55, "reputation": 5}
+      },
+      {
+        "label": "Quietly remove the plate before they notice",
+        "outcome": "No one notices, but the kitchen wastes the dish.",
+        "effect": {"revenue": 0, "reputation": 0}
+      }
+    ]
+  },
+  {
+    "id": "d23",
+    "setup": "A regular guest brings a small cake for her partner's birthday and asks if the kitchen can plate it with a candle.",
+    "choices": [
+      {
+        "label": "Yes, and add a scoop of the house gelato",
+        "outcome": "The table sings; they order an extra bottle to celebrate.",
+        "effect": {"revenue": 140, "reputation": 6}
+      },
+      {
+        "label": "Allow the cake but explain candles are not permitted",
+        "outcome": "They cut the cake themselves and the moment feels a little flat.",
+        "effect": {"revenue": 80, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d24",
+    "setup": "A guest asks the sommelier for the cheapest red that still pairs with the duck.",
+    "choices": [
+      {
+        "label": "Recommend a mid-range Nebbiolo and explain why it works",
+        "outcome": "They order it, enjoy the pairing, and buy a second bottle.",
+        "effect": {"revenue": 190, "reputation": 4}
+      },
+      {
+        "label": "Point to the lowest-priced red without further comment",
+        "outcome": "They order it but later say the wine felt underwhelming.",
+        "effect": {"revenue": 70, "reputation": -2}
+      }
+    ]
+  },
+  {
+    "id": "d25",
+    "setup": "A table of four realises one of them left their wallet at the hotel and asks if they can settle later.",
+    "choices": [
+      {
+        "label": "Accept a card imprint and let them enjoy the meal",
+        "outcome": "They return the next day to settle and book again.",
+        "effect": {"revenue": 160, "reputation": 3}
+      },
+      {
+        "label": "Ask them to sort payment before any further courses",
+        "outcome": "One leaves to fetch the wallet; the others finish quickly.",
+        "effect": {"revenue": 90, "reputation": -3}
+      }
+    ]
+  },
+  {
+    "id": "d26",
+    "setup": "A child at a family table announces loudly that the pasta 'tastes like the one Nonna makes' and asks for more.",
+    "choices": [
+      {
+        "label": "Tell the chef and offer a small extra portion for the child",
+        "outcome": "The parents beam; they order dessert for everyone.",
+        "effect": {"revenue": 115, "reputation": 5}
+      },
+      {
+        "label": "Smile and continue with the next table",
+        "outcome": "The child is happy but the parents do not order extra.",
+        "effect": {"revenue": 75, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": "d27",
+    "setup": "Two diners at neighbouring tables realise they know each other from university and start a loud conversation across the aisle.",
+    "choices": [
+      {
+        "label": "Offer to move them to a shared larger table if space allows",
+        "outcome": "They reunite properly, order more wine, and stay late.",
+        "effect": {"revenue": 210, "reputation": 4}
+      },
+      {
+        "label": "Ask them to keep their voices down",
+        "outcome": "They quieten but the reunion feels interrupted.",
+        "effect": {"revenue": 140, "reputation": -1}
+      }
+    ]
+  },
+  {
+    "id": "d28",
+    "setup": "A guest sends back the bread because it is 'too warm' and asks for it to be cooled.",
+    "choices": [
+      {
+        "label": "Replace it with cooler bread and offer olive oil and balsamic",
+        "outcome": "They are satisfied and order a starter they had skipped.",
+        "effect": {"revenue": 45, "reputation": 2}
+      },
+      {
+        "label": "Explain the bread is meant to be warm and leave it",
+        "outcome": "They push the basket aside and the table seems less relaxed.",
+        "effect": {"revenue": 0, "reputation": -2}
+      }
+    ]
+  },
+  {
+    "id": "d29",
+    "setup": "An anniversary couple asks if they can have their dessert plates written with a short message.",
+    "choices": [
+      {
+        "label": "Yes, and have the pastry chef write it in chocolate",
+        "outcome": "They photograph it, share it, and leave a glowing review.",
+        "effect": {"revenue": 70, "reputation": 7}
+      },
+      {
+        "label": "Explain the kitchen is too busy for personalisation",
+        "outcome": "They understand but the moment feels a little less special.",
+        "effect": {"revenue": 55, "reputation": 0}
+      }
+    ]
+  },
+  {
+    "id": "d30",
+    "setup": "A solo diner at the end of the night asks if the staff would like the last of the wine he ordered, as he cannot finish it.",
+    "choices": [
+      {
+        "label": "Thank him and offer to cork it for him to take home",
+        "outcome": "He is touched, leaves a large tip, and books a return table.",
+        "effect": {"revenue": 40, "reputation": 6}
+      },
+      {
+        "label": "Accept the offer and clear the table",
+        "outcome": "The staff enjoy the glass after close; he leaves quietly.",
+        "effect": {"revenue": 0, "reputation": 2}
       }
     ]
   }
