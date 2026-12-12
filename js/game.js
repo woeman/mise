@@ -69,8 +69,8 @@ function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r];
    Without WebGL the box shows a photo of the room instead. */
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 function camPhoto(el){el.innerHTML=`<img class="cc3d-photo" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">This browser can't show the 3D cameras.</span>`}
-function mount3d(el,id,venue=rid()){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return camPhoto(el);
- const ok=()=>{off();if(el.isConnected)go()},bad=()=>{off();if(el.isConnected)camPhoto(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
+function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return fail(el);
+ const ok=()=>{off();if(el.isConnected)go()},bad=()=>{off();if(el.isConnected)fail(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
  addEventListener("room3d-ready",ok);addEventListener("room3d-failed",bad)}
 function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
@@ -303,20 +303,29 @@ function passCard(){if(!PASS.isNew(st))return"";const I=PASS.issue();
 function passTab(){shell(`<div class="pad">${PASS.html(st)}</div>`);PASS.markRead(st);save()}
 
 /* ---------- router ---------- */
-/* ---------- the title page (#sam): the 3D kitchen at work behind, the name, one card, one button ---------- */
+/* ---------- the title page (#sam): the name on dark, the 3D kitchen at work beside it, one gold button, the two restaurants ---------- */
+const TP_POSTER="art/title-concepts/web/open-kitchen.jpg";
 function title(){stop();tab="title";document.body.classList.add("tp-on");const a=welcome&&!welcome.first&&welcome.away?welcome.away:null;if(a)welcome=null;
- const ven=x=>{const s=SAM.status(st,x);return`<a class="tp-ven" href="#sam-${x}"><i class="${s.open?"on":""}" aria-hidden="true"></i><b>${REST[x].name}</b><span>${s.open?"Open now":esc(s.label.replace(/ · .*/,""))}</span></a>`};
- const live=RIDS.some(x=>st.r[x].cur&&SAM.status(st,x).open);
- V().innerHTML=`<div class="tp"><div class="tp-bg" id="tp3d" aria-hidden="true"></div><div class="tp-shade" aria-hidden="true"></div>
-  <div class="tp-top">${musicBtn()}</div>
-  <div class="tp-mid"><span class="tp-kick">Il Margine · Trattoria Pronto</span><h1 class="tp-name">Mise</h1><p class="tp-tag">Two restaurants. One tap to look in.</p></div>
-  <div class="tp-card"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>
-   ${a&&a.services?`<p class="tp-away"><img src="${AWAY_ART}${awayScene(a)}.webp" alt="" width="64" height="36">While you were away: ${n0(a.covers)} guests, ${m0(a.rev)}</p>`:""}
-   <div class="tp-vens">${ven("fine")}${ven("pizza")}</div>
-   <a class="w-btn full tp-go" href="#sam-${st.m.home||"cams"}">${live?"Watch service":"Enter"}</a>
-   <a class="tp-cctv" href="#sam-cams"><i aria-hidden="true"></i>CCTV</a></div></div>`;
+ const now=Date.now(),stat=x=>SAM.status(st,x,now),live=RIDS.some(x=>st.r[x].cur&&stat(x).open);
+ const soon=RIDS.map(x=>SAM.nextOpen(st,x,now)).filter(Boolean).reduce((m,n)=>!m||n.t<m.t?n:m,null),prep=!live&&soon&&soon.t-now<3*36e5;
+ const go=live?"Watch service":prep?"Watch the prep":"Enter";
+ const ven=x=>{const s=stat(x),t=s.open?"Open now":s.shut?"Closed tonight":(s.label.split(" · ")[1]||s.label).replace(/^opens (today )?/,(m,t)=>t?"Opens ":"").replace(/^tomorrow/,"Tomorrow");
+  return`<a class="tp-ven" href="#sam-${x}"><b>${REST[x].name}</b><span><i class="${s.open?"on":""}" aria-hidden="true"></i>${esc(t)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`};
+ V().innerHTML=`<div class="tp">
+  <div class="tp-col">
+   <div class="tp-head"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>${musicBtn()}</div>
+   <div class="tp-mid"><h1 class="tp-name" aria-label="Mise">M<span class="tp-i">ı</span>se</h1><p class="tp-tag">Run two Italian restaurants.</p></div>
+   <div class="tp-scene" aria-hidden="true"><img class="tp-poster" src="${TP_POSTER}" alt="" decoding="async"><div class="tp-3d" id="tp3d"></div></div>
+   <div class="tp-act">
+    <a class="tp-go" href="#sam-${st.m.home||"cams"}"><span>${go}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+    ${a&&a.services?`<p class="tp-away"><img src="${AWAY_ART}${awayScene(a)}.webp" alt="" width="64" height="36"><span>While you were away: ${n0(a.covers)} guests, ${m0(a.rev)}</span></p>`:""}
+    <h2 class="tp-h">Your restaurants</h2>
+    <nav class="tp-vens" aria-label="Your restaurants">${ven("fine")}${ven("pizza")}</nav>
+   </div></div></div>`;
  const v=V();bindMusic();MUSIC.start();setMood();
- const bg=v.querySelector("#tp3d");mount3d(bg,"title","fine");
+ const box=v.querySelector("#tp3d"),scene=v.querySelector(".tp-scene");
+ if(!window.ROOM3D_FAILED)mount3d(box,"title","fine",()=>{}); // without WebGL the photo stays
+ const shown=()=>scene.classList.add("live");if(window.ROOM3D)setTimeout(shown,400);else addEventListener("room3d-ready",()=>setTimeout(shown,400),{once:true});
  const tick=()=>{if(!window.ROOM3D)return;const r="fine",R=st.r[r],on=!!(R.cur&&SAM.status(st,r).open),sh=SAM.syd(Date.now());
   ROOM3D.setService({venue:r,open:on,level:on?.6:0,phase:on?"service":"prep",hour:sh.h+sh.m/60})};
  tick();addEventListener("room3d-ready",tick,{once:true});every(tick,60000);every(()=>U.sync(),15000)}
