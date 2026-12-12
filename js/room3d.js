@@ -7,7 +7,7 @@
    A test of the look only. Version 2: blur kept to thin bands at the edges, textured surfaces, softer shadows, muted colour with grain, candles and steam, people in natural proportions. Version 4 adds ChatGPT's photographic materials (oak floor, plaster, sooty oven brick, terracotta, marble, walnut, linen, velvet, brass) and real dishes on the plates, from art/3d/web. Version 3: the oven has an open mouth with fire inside, the pizza chef works in front of it and no table sits against it, pendant lamps hang on cords over the tables, and diners wear varied outfits (dresses, jackets, knits, patterns, scarves, hats, glasses, hair styles). Nothing here touches the game or its save.
    Units are metres. x runs left (bar) to right (windows), z runs back (kitchen) to front (door). */
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
@@ -176,6 +176,73 @@ const C = {
   copper: mat(0xb86a3c, { roughness: 0.3, metalness: 0.85 }), tile: mat(0xcfc6b5, { map: TEX.brick }), window: mat(0x1b2a3a, { emissive: 0x0b1622, roughness: 0.15 })
 };
 
+/* ---------- trees and plants: clusters of drawn leaves on crossed cards, on real trunks and branches ----------
+   Each kind of leaf is one small canvas (olive: narrow and silvery; ficus: broad and glossy; lemon: mid green with fruit),
+   so a tree is a few hundred triangles and the leaves cut out cleanly, shadows included. */
+function leafTex(kind) {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d"), n = 256;
+  const L = { olive: { cols: ["#6f7d58", "#8a9670", "#a3ad8a", "#56623f", "#7b8662"], w: 3.2, l: 17, count: 230 },
+    ficus: { cols: ["#2c4a1f", "#3a5e27", "#4f7632", "#1f3616", "#5f8a3a"], w: 7.5, l: 15, count: 150 },
+    lemon: { cols: ["#3f6a2a", "#4e7e33", "#2f5421", "#638f3e", "#3a6127"], w: 6, l: 14, count: 170 } }[kind];
+  for (let i = 0; i < L.count; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * n * 0.42, px = n / 2 + Math.cos(a) * r, py = n / 2 + Math.sin(a) * r * 0.9;
+    const k = r / (n * 0.42); // leaves at the heart of a cluster are in shade
+    x.save(); x.translate(px, py); x.rotate(a + rand(-0.9, 0.9));
+    x.fillStyle = L.cols[Math.floor(Math.random() * L.cols.length)]; x.globalAlpha = 1;
+    x.beginPath(); x.ellipse(0, 0, L.l * rand(0.8, 1.2), L.w * rand(0.8, 1.2), 0, 0, 7); x.fill();
+    x.fillStyle = `rgba(0,0,0,${(0.45 * (1 - k)).toFixed(2)})`; x.fill(); // shade
+    x.fillStyle = "rgba(255,255,240,0.18)"; x.beginPath(); x.ellipse(-L.l * 0.2, -L.w * 0.3, L.l * 0.5, L.w * 0.3, 0, 0, 7); x.fill(); // a sheen on the upper side
+    x.restore();
+  }
+  if (kind === "lemon") for (let i = 0; i < 6; i++) { const a = Math.random() * 7, r = rand(0.1, 0.36) * n, px = n / 2 + Math.cos(a) * r, py = n / 2 + Math.sin(a) * r;
+    const g = x.createRadialGradient(px - 3, py - 3, 1, px, py, 9); g.addColorStop(0, "#fff27a"); g.addColorStop(1, "#d9a812"); x.fillStyle = g; x.beginPath(); x.ellipse(px, py, 9, 7, a, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const LEAF = {}; // materials, made when first needed
+const leafMat = kind => LEAF[kind] || (LEAF[kind] = new THREE.MeshStandardMaterial({ map: leafTex(kind), alphaTest: 0.5, side: THREE.DoubleSide, roughness: kind === "ficus" ? 0.45 : 0.75 }));
+// a cluster: three cards crossed upright and one lying flat, so it reads as a clump from any camera
+const CLUMP = mergeGeometries([0, 1, 2].map(i => new THREE.PlaneGeometry(1, 1).rotateY(i * Math.PI / 3)).concat([new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)]));
+const barkM = mat(0x5a4632, { map: TEX.wood, roughness: 0.95 }), oliveBarkM = mat(0x7a7062, { map: TEX.wood, roughness: 1 });
+// a branch from a to b as a tapered cylinder
+const BRANCH = new THREE.CylinderGeometry(0.7, 1, 1, 7);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _bq = new THREE.Quaternion(), _be = new THREE.Euler();
+function branch(m, ax, ay, az, bx, by, bz, r) {
+  _a.set(ax, ay, az); _b.set(bx, by, bz); const len = _a.distanceTo(_b);
+  _bq.setFromUnitVectors(_up, _b.clone().sub(_a).normalize()); _be.setFromQuaternion(_bq);
+  part(m, BRANCH, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, _be.y, r, len, r, _be.x, _be.z);
+}
+// leaf clumps scattered over an ellipsoid crown
+function crown(kind, cx, cy, cz, rx, ry, n, size) {
+  const m = leafMat(kind);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * Math.PI * 2, v = Math.acos(rand(-0.6, 1)), k = Math.cbrt(rand(0.35, 1));
+    part(m, CLUMP, cx + Math.sin(v) * Math.cos(u) * rx * k, cy + Math.cos(v) * ry * k, cz + Math.sin(v) * Math.sin(u) * rx * k, rand(0, 6.3), size * rand(0.8, 1.2), size * rand(0.8, 1.2), size * rand(0.8, 1.2), rand(-0.3, 0.3), rand(-0.3, 0.3));
+  }
+}
+// a small tree in a pot: a few stems from the soil that fork into a leafy crown (ficus indoors, lemon at the trattoria)
+function pottedTree(x, z, s = 1, kind = "ficus", potMat = C.pot) {
+  part(potMat, new THREE.CylinderGeometry(0.5, 0.38, 1, 18), x, 0.3 * s, z, 0, 0.62 * s, 0.6 * s, 0.62 * s);
+  part(potMat, CYL, x, 0.61 * s, z, 0, 0.66 * s, 0.05 * s, 0.66 * s);
+  part(mat(0x2e2016, { roughness: 1 }), CYL, x, 0.6 * s, z, 0, 0.56 * s, 0.03 * s, 0.56 * s);
+  const top = (kind === "ficus" ? 1.45 : 1.25) * s;
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1 + rand(-0.3, 0.3), mx = x + Math.cos(a) * 0.1 * s, mz = z + Math.sin(a) * 0.1 * s;
+    branch(barkM, x + Math.cos(a) * 0.04 * s, 0.6 * s, z + Math.sin(a) * 0.04 * s, mx, top * 0.85, mz, 0.035 * s);
+    for (let j = 0; j < 2; j++) { const b = a + rand(-1, 1); branch(barkM, mx, top * 0.85, mz, mx + Math.cos(b) * 0.25 * s, top + rand(0, 0.25) * s, mz + Math.sin(b) * 0.25 * s, 0.018 * s); }
+  }
+  crown(kind, x, top + 0.12 * s, z, 0.42 * s, 0.38 * s, kind === "ficus" ? 26 : 22, 0.42 * s);
+}
+// an old olive: a split, leaning trunk and a wide, loose, silvery crown
+function oliveTree(x, z, s = 1, y0 = 0) {
+  const lean = rand(-0.25, 0.25);
+  branch(oliveBarkM, x, y0, z, x + lean, y0 + 0.75 * s, z + 0.05, 0.12 * s);
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.6 + rand(-0.4, 0.4), ex = x + lean + Math.cos(a) * 0.55 * s, ez = z + Math.sin(a) * 0.45 * s, ey = y0 + rand(1.3, 1.6) * s;
+    branch(oliveBarkM, x + lean, y0 + 0.7 * s, z + 0.05, ex, ey, ez, 0.06 * s);
+    crown("olive", ex, ey + 0.15 * s, ez, 0.45 * s, 0.3 * s, 9, 0.5 * s);
+  }
+  crown("olive", x + lean, y0 + 1.75 * s, z, 0.6 * s, 0.3 * s, 10, 0.55 * s);
+}
 // floor: the room on herringbone, the dark beyond it
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), (() => { const t = herringbone(); return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.6, roughness: 0.55 }); })());
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; target.add(floor);
@@ -429,11 +496,7 @@ for (let z = -4.6; z <= 3.4; z += 1.0) {
   target.add(inst);
 }
 
-// plants in pots, and a few hanging pendants
-function plant(x, z, s = 1) {
-  part(C.pot, CYL, x, 0.3 * s, z, 0, 0.5 * s, 0.6 * s, 0.5 * s);
-  for (let i = 0; i < 4; i++) part(C.green, SPH, x + rand(-0.25, 0.25) * s, (0.9 + i * 0.3) * s, z + rand(-0.25, 0.25) * s, rand(0, 3), 0.75 * s, 0.6 * s, 0.75 * s);
-}
+function plant(x, z, s = 1) { pottedTree(x, z, s, "lemon"); }
 plant(9.4, -6.5, 1.1); plant(9.4, 6.6, 1.0); plant(-9.4, 5.9, 1.0); plant(-2.9, -6.6, 0.8);
 
 /* ---------- tables and seats ---------- */
@@ -1114,8 +1177,7 @@ part(MC.stone, BOX, 0, 1.0, -12, 0, 26, 0.12, 0.34); part(MC.stone, BOX, 0, 0.06
 for (let x = -12.8; x <= 12.8; x += 0.4) part(MC.stone, CYL, x, 0.53, -12, 0, 0.16, 0.82, 0.16);
 for (const x of [-8.5, -3, 3, 8.5]) {
   part(MC.stone, BOX, x, 0.35, -10.3, 0, 0.9, 0.7, 0.9);
-  part(C.woodDark, CYL, x, 1.1, -10.3, 0, 0.12, 1.0, 0.12);
-  for (let i = 0; i < 5; i++) part(MC.olive, SPH, x + rand(-0.45, 0.45), 1.75 + rand(-0.15, 0.35), -10.3 + rand(-0.4, 0.4), rand(0, 3), 1.0, 0.7, 1.0);
+  oliveTree(x, -10.3, 1.05, 0.7);
 }
 for (const x of [-12, -6, 0, 6, 12]) { part(MC.black, CYL, x, 0.7, -11.6, 0, 0.06, 1.4, 0.06); part(glow(0xffe4b0), SPH, x, 1.45, -11.6, 0, 0.16, 0.2, 0.16); }
 
@@ -1224,20 +1286,57 @@ wallGroup(MW, "privB", () => {
   paintingAt(7.65, 2.72, 0, 1.5, 0.8);
 });
 
-// the piano, played through service
+// the piano, played through service: a concert grand in gloss black, lid up on its prop, the bench before the keys.
+// The pianist faces +z, so the bass (and the straight spine) is on +x and the curved bentside sweeps round to the treble at -x.
 const PIX = -5.4, PIZ = 5.3;
-part(MC.black, BOX, PIX, 0.9, PIZ, 0, 1.5, 0.32, 1.9);
-part(MC.black, BOX, PIX - 0.35, 1.45, PIZ + 0.15, 0, 0.8, 0.03, 1.6, 0, -0.65);
-part(MC.black, CYL, PIX, 1.2, PIZ - 0.2, 0, 0.02, 0.6, 0.02, 0, -0.65);
-part(glow(0xf6f2e8), BOX, PIX, 1.02, PIZ - 0.92, 0, 1.3, 0.03, 0.16);
-for (const [dx, dz] of [[-0.6, -0.8], [0.6, -0.8], [0, 0.8]]) part(MC.black, CYL, PIX + dx, 0.38, PIZ + dz, 0, 0.1, 0.76, 0.1);
-part(MC.black, BOX, PIX, 0.45, PIZ - 1.4, 0, 0.9, 0.08, 0.38);
+{
+  const gloss = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.25, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.45 });
+  const shape = new THREE.Shape(); // the case in plan: x across, y along the piano (becomes z)
+  shape.moveTo(-0.74, -0.85); shape.lineTo(0.74, -0.85); shape.lineTo(0.74, 0.86);
+  shape.quadraticCurveTo(0.74, 1.08, 0.5, 1.08); shape.bezierCurveTo(0.12, 1.08, -0.02, 0.3, -0.74, -0.28); shape.lineTo(-0.74, -0.85);
+  const flat = (geo, y) => geo.rotateX(Math.PI / 2).translate(0, y, 0); // shape's y runs along z; extrusion runs down from y
+  const ext = (sh, d, bevel) => mergeVertices(new THREE.ExtrudeGeometry(sh, { depth: d, curveSegments: 28, bevelEnabled: bevel, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 })); // indexed, to merge with the boxes
+  part(gloss, flat(ext(shape, 0.27, true), 1.0), PIX, 0, PIZ); // the rim, 0.72 to 1.0 m
+  // inside, seen with the lid up: a spruce soundboard and the gilt iron frame strung across it
+  const strings = canvasTex(256, (x, n) => { x.fillStyle = grey(235); x.fillRect(0, 0, n, n); for (let i = 0; i < n; i += 3) { x.fillStyle = grey(150, 0.8); x.fillRect(i, 0, 1, n); } for (let i = 0; i < 6; i++) { x.fillStyle = grey(70); x.beginPath(); x.arc(rand(20, n - 20), rand(20, n - 20), rand(6, 14), 0, 7); x.fill(); } });
+  const inner = new THREE.Shape(shape.getPoints(40).map(v => new THREE.Vector2(v.x * 0.94, v.y * 0.95 + 0.02)));
+  part(mat(0xc9a066, { map: TEX.wood, roughness: 0.5 }), flat(new THREE.ShapeGeometry(inner), 0.94), PIX, 0, PIZ);
+  const harp = new THREE.Shape(shape.getPoints(40).map(v => new THREE.Vector2(v.x * 0.8 + 0.05, v.y * 0.82 + 0.06)));
+  part(mat(0xb8913c, { map: strings, roughness: 0.35, metalness: 0.75 }), flat(new THREE.ShapeGeometry(harp), 0.955), PIX, 0, PIZ);
+  // the lid, hinged along the spine and propped about 35 degrees, with its stick
+  part(gloss, flat(ext(shape, 0.022, false), 0.022).translate(-0.74, 0, 0), PIX + 0.74, 1.0, PIZ, 0, 1, 1, 1, 0, -0.6);
+  part(C.brass, CYL, PIX - 0.34, 1.33, PIZ + 0.15, 0, 0.022, 0.7, 0.022, 0, -0.3);
+  // the keyboard: key bed, 52 ivories marked off, 36 sharps, the cheek blocks, the fallboard and a music desk with a score
+  const ivories = canvasTex(512, (x, n) => { x.fillStyle = grey(248); x.fillRect(0, 0, n, n); for (let i = 0; i <= 52; i++) { x.fillStyle = grey(120); x.fillRect(Math.round(i * n / 52), 0, 2, n); } });
+  ivories.repeat.set(1, 1);
+  part(gloss, BOX, PIX, 0.68, PIZ - 0.94, 0, 1.48, 0.07, 0.2);
+  part(mat(0xf4efe4, { map: ivories, roughness: 0.3 }), BOX, PIX, 0.725, PIZ - 0.95, 0, 1.3, 0.022, 0.15);
+  const kw = 1.3 / 52, sharpM = mat(0x0f0f11, { roughness: 0.25 });
+  for (let i = 0; i < 51; i++) { const n = (i + 5) % 7; if (n === 2 || n === 6) continue; part(sharpM, BOX, PIX - 0.65 + (i + 1) * kw, 0.743, PIZ - 0.92, 0, kw * 0.55, 0.016, 0.09); }
+  for (const dx of [-0.71, 0.71]) part(gloss, BOX, PIX + dx, 0.75, PIZ - 0.94, 0, 0.06, 0.08, 0.2);
+  part(gloss, BOX, PIX, 0.8, PIZ - 0.86, 0, 1.36, 0.1, 0.05);
+  part(gloss, BOX, PIX, 1.1, PIZ - 0.62, 0, 0.72, 0.24, 0.015, 0.28);
+  part(mat(0xf2ede0, { roughness: 0.9 }), BOX, PIX, 1.11, PIZ - 0.635, 0, 0.42, 0.2, 0.004, 0.28);
+  // three turned legs on brass castors, and the pedal lyre
+  for (const [dx, dz] of [[-0.6, -0.68], [0.6, -0.68], [0.42, 0.9]]) {
+    part(gloss, BOX, PIX + dx, 0.69, PIZ + dz, 0, 0.16, 0.06, 0.16);
+    part(gloss, new THREE.CylinderGeometry(0.06, 0.042, 1, 16), PIX + dx, 0.38, PIZ + dz, 0, 1, 0.6, 1);
+    part(C.brass, SPH, PIX + dx, 0.045, PIZ + dz, 0, 0.08, 0.07, 0.08);
+  }
+  for (const dx of [-0.06, 0.06]) part(gloss, BOX, PIX + dx, 0.38, PIZ - 0.66, 0, 0.025, 0.62, 0.04);
+  part(gloss, BOX, PIX, 0.07, PIZ - 0.68, 0, 0.3, 0.06, 0.12);
+  for (const dx of [-0.07, 0, 0.07]) part(C.brass, BOX, PIX + dx, 0.08, PIZ - 0.77, 0, 0.03, 0.012, 0.09);
+  // the bench: gloss frame, buttoned black leather top, four tapered legs
+  part(gloss, BOX, PIX, 0.47, PIZ - 1.42, 0, 0.82, 0.06, 0.36);
+  part(mat(0x141416, { roughness: 0.55 }), BOX, PIX, 0.515, PIZ - 1.42, 0, 0.78, 0.04, 0.33);
+  for (const [dx, dz] of [[-0.36, -0.14], [0.36, -0.14], [-0.36, 0.14], [0.36, 0.14]]) part(gloss, new THREE.CylinderGeometry(0.025, 0.018, 1, 10), PIX + dx, 0.22, PIZ - 1.42 + dz, 0, 1, 0.44, 1);
+}
 
 // host stand, plants
 part(C.woodDark, BOX, 0.4, 0.55, 6.3, 0, 0.6, 1.1, 0.45); part(C.brass, BOX, 0.4, 1.12, 6.3, 0, 0.66, 0.04, 0.5);
 part(glow(0xffe0a8), SPH, 0.55, 1.25, 6.3, 0, 0.12, 0.16, 0.12);
 const potM = mat(0x1a1a1c, { roughness: 0.4, metalness: 0.4 });
-for (const [x, z, s] of [[-9.4, 6.4, 1.2], [4.6, 6.5, 1.0], [-9.4, -0.1, 1.0]]) { part(potM, CYL, x, 0.35 * s, z, 0, 0.55 * s, 0.7 * s, 0.55 * s); for (let i = 0; i < 6; i++) part(C.green, SPH, x + rand(-0.3, 0.3) * s, (1.0 + i * 0.28) * s, z + rand(-0.3, 0.3) * s, rand(0, 3), 0.6 * s, 0.5 * s, 0.6 * s); }
+for (const [x, z, s] of [[-9.4, 6.4, 1.3], [4.6, 6.5, 1.1], [-9.4, -0.1, 1.1]]) pottedTree(x, z, s, "ficus", potM);
 
 // tables: round, cloths to the floor, velvet chairs on brass legs, a candle and a posy each
 function vchair(x, z, ry) {
