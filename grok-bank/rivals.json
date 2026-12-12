@@ -1,146 +1,226 @@
 [
   {
     "id": "rival-1",
-    "name": "Vetro",
-    "suburb": "Surry Hills",
+    "name": "Luce Pasta Bar",
+    "suburb": "Wollongong",
     "type": "slick modern pasta bar",
-    "owner": "Luca Moretti, precise and quietly competitive",
+    "owner": "Marco Velez, a former corporate lawyer who treats the kitchen like a high-stakes deal",
     "price_band": "$$$",
-    "signature_dish": "hand-rolled cacio e pepe with black pepper oil",
-    "strengths": ["flawless pasta texture", "strong Instagram presence"],
-    "weaknesses": ["cold service", "high staff turnover"],
-    "tactics": ["poach a pasta cook", "undercut midweek set menu", "steal a corporate lunch booking"],
+    "signature_dish": "Squid ink tagliatelle with Moreton Bay bug",
+    "strengths": [
+      "Impeccable plating",
+      "Strong Instagram presence"
+    ],
+    "weaknesses": [
+      "High staff turnover",
+      "Inconsistent service on busy nights"
+    ],
+    "tactics": [
+      "Poach a sous chef with a better salary offer",
+      "Undercut weekend set menu pricing",
+      "Steal a corporate function booking with a free tasting"
+    ],
     "events": [
-      "Vetro’s new open kitchen draws lunch crowds who film every plate. Regulars say the pasta is perfect but the room feels like a showroom.",
-      "A senior pasta hand left Vetro last week after a public disagreement over resting times. The owner has already advertised the role.",
-      "Vetro undercut a popular set-menu price by four dollars for the month. Bookings jumped, though margins look thin.",
-      "A tech firm moved its Friday lunch from a nearby bistro to Vetro after a private tasting. The booking runs through spring."
+      "Luce Pasta Bar launches a limited black truffle menu that sells out in two days, drawing food media attention from Sydney.",
+      "A key pasta maker leaves Luce after a public disagreement with the owner about working hours, reported in local hospitality circles.",
+      "The bar wins a regional award for best new pasta concept, boosting weekend bookings by 30 percent according to staff.",
+      "Owner Marco Velez is photographed meeting with a Sydney investor group, sparking rumours of a second site in the city."
     ]
   },
   {
     "id": "rival-2",
-    "name": "Casa Rossa",
-    "suburb": "Leichhardt",
+    "name": "Nonna's Table",
+    "suburb": "Thirroul",
     "type": "old-school red-sauce trattoria",
-    "owner": "Nonna Elena Russo, warm but fiercely protective of her recipes",
+    "owner": "Elena Rossi, a third-generation cook who still makes the sauce from her grandmother’s notebook",
     "price_band": "$$",
-    "signature_dish": "slow-simmered Sunday gravy with handmade pappardelle",
-    "strengths": ["loyal multi-generational regulars", "generous portions"],
-    "weaknesses": ["dated fit-out", "slow to change the menu"],
-    "tactics": ["poach a long-serving waiter", "offer free garlic bread with every booking", "steal a family function by matching the cake"],
+    "signature_dish": "Slow-cooked ragù with fresh pappardelle",
+    "strengths": [
+      "Loyal local regulars",
+      "Generous portion sizes"
+    ],
+    "weaknesses": [
+      "Dated interior",
+      "Limited wine list"
+    ],
+    "tactics": [
+      "Offer family meal deals that undercut competitors",
+      "Poach a waiter who knows the local regulars",
+      "Book out the private room for a wedding the player was chasing"
+    ],
     "events": [
-      "Casa Rossa marked forty years with a packed Sunday. Three generations filled every table and the gravy pots ran dry by two.",
-      "A waiter who had worked at Casa Rossa for twelve years handed in his notice. Elena has been calling old contacts to fill the gap.",
-      "The trattoria began including a free starter with midweek bookings. Neighbouring places noticed their Tuesday numbers dip.",
-      "A large family reunion that had been pencilled elsewhere confirmed at Casa Rossa after Elena promised to match their usual cake."
+      "Nonna's Table celebrates 25 years with a free pasta night that draws a queue down the street.",
+      "Elena Rossi features in a local paper story about keeping traditional recipes alive in the Illawarra.",
+      "A health inspection finds minor issues in the kitchen storage, prompting a temporary menu simplification.",
+      "The trattoria hosts a charity dinner for the surf club that raises several thousand dollars."
     ]
   },
   {
     "id": "rival-3",
-    "name": "Forno Lento",
-    "suburb": "Marrickville",
+    "name": "Forno on the Coast",
+    "suburb": "Kiama",
     "type": "wood-fired pizza joint",
-    "owner": "Marco Bellini, energetic and always tweaking the dough",
+    "owner": "Tony Moretti, a former firefighter who built the oven himself and still tends it every night",
     "price_band": "$$",
-    "signature_dish": "48-hour fermented margherita with basil oil",
-    "strengths": ["excellent crust", "fast turnover"],
-    "weaknesses": ["noisy room", "inconsistent toppings on busy nights"],
-    "tactics": ["poach a dough maker", "run a two-for-one Tuesday", "steal a sports-club booking"],
+    "signature_dish": "Wood-fired margherita with local buffalo mozzarella",
+    "strengths": [
+      "Authentic wood-fired flavour",
+      "Fast table turnover"
+    ],
+    "weaknesses": [
+      "Limited seating",
+      "Noisy when full"
+    ],
+    "tactics": [
+      "Run a two-for-one pizza night that undercuts set menus",
+      "Poach a dough maker from a competitor",
+      "Secure a large group booking for a sports team"
+    ],
     "events": [
-      "Forno Lento’s new dough schedule produced lighter crusts. Word spread quickly among the weekend pizza crowd.",
-      "Their lead dough maker was approached by another kitchen. Marco matched the offer and kept him, for now.",
-      "A two-for-one deal on Tuesdays filled the room but left the pizza makers rushed. A few regulars complained about soggy centres.",
-      "The local football club moved its end-of-season dinner to Forno Lento after a successful tasting of the new menu."
+      "Forno on the Coast adds a rooftop seating area just in time for summer tourist season.",
+      "Tony Moretti wins a local pizza championship, bringing new customers from Wollongong.",
+      "The oven develops a crack and the restaurant closes for three days of repairs.",
+      "A feature in a Sydney food blog praises the simple menu and coastal views."
     ]
   },
   {
     "id": "rival-4",
-    "name": "Atelier",
-    "suburb": "Potts Point",
+    "name": "Aether",
+    "suburb": "Surry Hills",
     "type": "degustation fine diner",
-    "owner": "Isabelle Chen, exacting and media-savvy",
+    "owner": "Sophie Lang, a former fine-dining chef who left a two-hat restaurant to open her own",
     "price_band": "$$$$",
-    "signature_dish": "twelve-course journey ending with burnt-honey gelato",
-    "strengths": ["technical precision", "strong critic attention"],
-    "weaknesses": ["high price resistance", "long waits between courses"],
-    "tactics": ["poach a sous-chef", "launch a shorter midweek degustation", "steal a private dining booking"],
+    "signature_dish": "Eight-course tasting with native Australian ingredients",
+    "strengths": [
+      "Critical acclaim",
+      "Exceptional wine pairing"
+    ],
+    "weaknesses": [
+      "Very high prices",
+      "Long wait for bookings"
+    ],
+    "tactics": [
+      "Poach a sommelier with equity in the business",
+      "Launch a cheaper lunch degustation to undercut competitors",
+      "Secure an exclusive function for a high-profile client"
+    ],
     "events": [
-      "Atelier received a strong review that praised the pacing. Bookings for the full degustation are now held three weeks out.",
-      "A sous-chef left for a higher salary elsewhere. Isabelle has been interviewing quietly and expects to fill the role soon.",
-      "The restaurant introduced a six-course midweek menu at a lower price. It has drawn diners who found the full tasting too long.",
-      "A law firm moved its partner dinner from another fine diner to Atelier’s private room after a successful preview."
+      "Aether receives a glowing review in a national newspaper, with bookings filling for the next three months.",
+      "Sophie Lang appears on a cooking television show demonstrating one of her signature techniques.",
+      "A key supplier of native ingredients has a crop failure, forcing menu changes for several weeks.",
+      "The restaurant hosts a private dinner for visiting international chefs that generates significant social media coverage."
     ]
   },
   {
     "id": "rival-5",
-    "name": "Salt & Pine",
-    "suburb": "Austinmer",
+    "name": "Salt & Spray",
+    "suburb": "Cronulla",
     "type": "beachside cafe turned wine bar",
-    "owner": "Tom Hart, relaxed but sharp on costs",
-    "price_band": "$$",
-    "signature_dish": "grilled flathead with sea herbs and finger lime",
-    "strengths": ["location and view", "well-chosen local wines"],
-    "weaknesses": ["weather-dependent trade", "limited kitchen space"],
-    "tactics": ["poach a floor manager", "undercut weekend brunch pricing", "steal a wedding rehearsal dinner"],
+    "owner": "Jess Harper, a former cafe owner who converted the space after noticing the evening trade potential",
+    "price_band": "$$$",
+    "signature_dish": "Grilled kingfish with local herbs and a glass of coastal pinot",
+    "strengths": [
+      "Stunning ocean views",
+      "Relaxed atmosphere"
+    ],
+    "weaknesses": [
+      "Weather dependent outdoor seating",
+      "Inconsistent kitchen on busy weekends"
+    ],
+    "tactics": [
+      "Undercut weekend brunch pricing",
+      "Poach a barista known for coffee quality",
+      "Steal a birthday function booking with a view package"
+    ],
     "events": [
-      "Salt & Pine extended its evening hours and added a short wine list. Locals who used to leave after coffee now stay for a glass.",
-      "Their floor manager was offered a role closer to the city. Tom is still negotiating to keep her through summer.",
-      "A lower-priced weekend breakfast deal pulled families away from two nearby cafes. Queues now form by nine on clear mornings.",
-      "A couple booked their rehearsal dinner at Salt & Pine after seeing the sunset from the deck. The date is set for late spring."
+      "Salt & Spray launches a sunset wine flight that becomes the most popular booking slot.",
+      "A storm damages the outdoor deck, closing it for two weeks of repairs.",
+      "Jess Harper partners with a local winery for an exclusive tasting night that sells out.",
+      "The venue is named in a Sydney lifestyle magazine as one of the best beachside spots south of the city."
     ]
   },
   {
     "id": "rival-6",
-    "name": "Nori & Farina",
+    "name": "Sakura & Sage",
     "suburb": "Newtown",
     "type": "Japanese-Italian fusion",
-    "owner": "Kenji Sato, inventive and collaborative",
+    "owner": "Kenji Sato, a chef who trained in both Tokyo and Bologna and mixes the two traditions freely",
     "price_band": "$$$",
-    "signature_dish": "miso-butter agnolotti with bonito crumb",
-    "strengths": ["original flavour combinations", "strong chef network"],
-    "weaknesses": ["menu confusion for some diners", "higher food cost"],
-    "tactics": ["poach a pasta cook who knows fermentation", "offer a collaboration night", "steal a media tasting booking"],
+    "signature_dish": "Miso-cured pork belly with handmade gnocchi",
+    "strengths": [
+      "Creative menu",
+      "Strong chef reputation"
+    ],
+    "weaknesses": [
+      "Polarising flavour combinations",
+      "Higher food costs"
+    ],
+    "tactics": [
+      "Poach a pastry chef for dessert collaboration",
+      "Launch a limited fusion set menu at a lower price",
+      "Secure a media dinner that generates coverage"
+    ],
     "events": [
-      "Nori & Farina’s miso-butter pasta was photographed widely. Several chefs have asked for the technique.",
-      "A cook who had been fermenting their own miso left for another kitchen. Kenji is training a replacement from scratch.",
-      "The restaurant hosted a one-night collaboration with a local natural-wine bar. Tickets sold out in a day.",
-      "A food magazine moved its next tasting dinner to Nori & Farina after a successful preview of the autumn menu."
+      "Sakura & Sage is shortlisted for a national emerging chef award.",
+      "Kenji Sato hosts a collaboration dinner with a visiting Japanese chef that draws a full house.",
+      "A menu item receives mixed reviews online, prompting a quiet adjustment to the recipe.",
+      "The restaurant expands its sake and natural wine list after positive customer feedback."
     ]
   },
   {
     "id": "rival-7",
-    "name": "The Local Table",
-    "suburb": "Wollongong",
+    "name": "The Local Bistro",
+    "suburb": "Parramatta",
     "type": "suburban bistro",
-    "owner": "Sarah Nguyen, practical and community-minded",
+    "owner": "David Chen, a neighbourhood favourite who knows most of his regulars by name",
     "price_band": "$$",
-    "signature_dish": "slow-roasted lamb shoulder with rosemary jus",
-    "strengths": ["reliable comfort food", "strong local following"],
-    "weaknesses": ["limited late-night trade", "modest wine list"],
-    "tactics": ["poach a reliable grill cook", "match a set-menu price", "steal a community-group booking"],
+    "signature_dish": "Roast chicken with seasonal vegetables and jus",
+    "strengths": [
+      "Consistent quality",
+      "Friendly service"
+    ],
+    "weaknesses": [
+      "Limited marketing",
+      "Smaller kitchen capacity"
+    ],
+    "tactics": [
+      "Offer loyalty discounts that undercut set menus",
+      "Poach a line cook from a nearby competitor",
+      "Book a large family celebration that the player had enquired about"
+    ],
     "events": [
-      "The Local Table’s lamb shoulder sold out three nights running. Sarah has increased the prep but the demand continues.",
-      "Their grill cook was approached by a busier city restaurant. He is still deciding whether to stay.",
-      "The bistro matched a competitor’s three-course price for a month. Midweek tables filled more consistently.",
-      "A local sports club confirmed its awards night at The Local Table after Sarah offered a simple set menu and early seating."
+      "The Local Bistro introduces a Sunday roast special that quickly becomes a weekly sell-out.",
+      "David Chen is interviewed on local radio about supporting suburban dining.",
+      "A minor kitchen equipment failure causes a short menu reduction for one weekend.",
+      "The bistro hosts a community fundraiser that strengthens its neighbourhood reputation."
     ]
   },
   {
     "id": "rival-8",
-    "name": "Low Intervention",
-    "suburb": "Enmore",
+    "name": "Vine & Bone",
+    "suburb": "Bondi",
     "type": "tiny natural-wine bar",
-    "owner": "Alex Rivera, passionate and slightly chaotic",
-    "price_band": "$",
-    "signature_dish": "house-made stracciatella with olive oil and sea salt",
-    "strengths": ["exciting wine list", "intimate atmosphere"],
-    "weaknesses": ["very small capacity", "unpredictable opening hours"],
-    "tactics": ["poach a sommelier", "host a pop-up that undercuts a tasting", "steal a small private booking"],
+    "owner": "Amelia Frost, a former sommelier who opened the bar with a small inheritance and a strong point of view",
+    "price_band": "$$$",
+    "signature_dish": "Seasonal small plates designed to match low-intervention wines",
+    "strengths": [
+      "Curated natural wine list",
+      "Intimate atmosphere"
+    ],
+    "weaknesses": [
+      "Very limited seats",
+      "Polarising for traditional drinkers"
+    ],
+    "tactics": [
+      "Poach a floor staff member known for wine knowledge",
+      "Undercut by offering a cheaper tasting flight",
+      "Steal a private booking for a small celebration"
+    ],
     "events": [
-      "Low Intervention poured a skin-contact white that sold out in two nights. Regulars are already asking when the next allocation arrives.",
-      "Their part-time sommelier was offered more hours elsewhere. Alex is covering the floor himself until he finds someone new.",
-      "The bar ran a one-night pop-up with a guest chef. It drew people who usually book larger rooms.",
-      "A small birthday group that had looked at several places confirmed at Low Intervention after Alex promised a quiet corner and a special bottle."
+      "Vine & Bone is featured in a natural wine guide as one of Sydney’s best small bars.",
+      "Amelia Frost hosts a winemaker dinner that sells out within hours of announcement.",
+      "A shipment of key wines is delayed at customs, forcing temporary list changes.",
+      "The bar wins a local award for best new wine venue, increasing mid-week bookings."
     ]
   }
 ]
