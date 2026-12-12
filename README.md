@@ -6,6 +6,8 @@ A restaurant sim. You and Frank co-own two made-up Italian restaurants, **Il Mar
 
 Mise started inside [Margin](https://woeman.github.io/margin/), the study app for first-year economics and finance, and now lives here as its own site. Margin links to it.
 
+ChatGPT, Gemini and Grok can add photos, music and trade-paper stories by following [AI-GUIDE.md](AI-GUIDE.md); what is still missing is in [dropins/WANTED.md](dropins/WANTED.md).
+
 ## What's in it
 
 - **Cameras first**: the game opens on a CCTV view of the dining room, live during service and last night at speed when closed. Swipe between rooms, or tap the little map.

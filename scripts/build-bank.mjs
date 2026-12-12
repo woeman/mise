@@ -187,7 +187,9 @@ const dup = all.filter((n, i) => all.indexOf(n) !== i); if (dup.length) throw ne
 /* Optional. Each file: { "stories": { "rain": [{ "headline", "standfirst", "body" }], ... }, "around": ["..."] }. A story's body must say {when}
    (it becomes "on Thursday" or "late next week"), so the hint names the right night. Keys are the engine's daily events, plus "none" for a quiet week. */
 const MAG_KEYS = ["rain", "footy", "critic", "tomato", "heat", "hols", "fest", "none"];
-const magFiles = fs.readdirSync(path.join(root, "text/grok-bank")).filter(f => /^trade-magazine-.*\.json$/.test(f)).sort();
+const magDrop = path.join(root, "text/dropins/the-pass");   // AI drop-ins (AI-GUIDE.md): same format, any lowercase-hyphen name
+const magFiles = [...fs.readdirSync(path.join(root, "text/grok-bank")).filter(f => /^trade-magazine-.*\.json$/.test(f)).sort(),
+  ...(fs.existsSync(magDrop) ? fs.readdirSync(magDrop).filter(f => /^[a-z0-9-]+\.json$/.test(f)).sort().map(f => "../dropins/the-pass/" + f) : [])];
 let magazine = null;
 for (const f of magFiles) {
   let j; try { j = JSON.parse(read(f)); } catch (e) { throw new Error(f + ": not valid JSON (" + e.message + ")"); }

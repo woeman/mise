@@ -20,6 +20,8 @@ const TRACKS={prep:"music/prep-linens.m4a",calm:"music/table-four.m4a",fine:"mus
  slammed:"music/panic.m4a",close:"music/second-glass.m4a",late:"music/last-plate.m4a",after:"music/last-chair.m4a",office:"music/first-course.m4a",battle:"music/battle-table-four.m4a"};
 const ALT={lunch:["music/late-lunch.m4a"],busy:["music/saturday-rush.m4a"],slammed:["music/saturday-rush.m4a"],
  calm:["music/evening-service.m4a"],fine:["music/evening-service.m4a"]};
+// AI drop-ins (AI-GUIDE.md): a song merged into music/dropins/<mood>/ takes turns with that mood's own songs
+if(window.DROPINS)DROPINS.ready.then(()=>DROPINS.list("music").forEach(it=>{if(!it.group||!TRACKS[it.group])return;const a=ALT[it.group]||(ALT[it.group]=[]);if(!a.includes(it.path))a.push(it.path)}));
 const chosen={};
 const KEY="mise-music",FADE=3,LEVEL=.55;
 let ctx=null,master=null,want="calm",cur=null,unlocked=false;const bufs={},loading={},subs=new Set();

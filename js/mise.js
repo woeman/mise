@@ -160,6 +160,7 @@ function mods(st,rid,dow,ek="none"){const busy=SAM.busyNight(rid,dow),s=sample(s
  const amb=ambience(st,rid),care=rid=="fine"?1:.6;let dm=Math.pow(priceLevel(st,rid),-VENUE_E[rid])*(1+care*(amb-60)/250);
  if(active(st,rid,"orca"))dm*=UNL.orca.dm[rid];if(active(st,rid,"moon"))dm*=UNL.moon.dm[rid];
  const web=st.m.web&&st.m.web.done&&st.m.web.done[rid];if(web)dm*=1+.01*Math.min(4,web.length); // weekly website challenge (js/webfix.js): a made-up 1% a finished page, up to 4%
+ const tq=st.m.tour;if(tq&&tq.ok)dm*=1+.01*Math.min(2,tq.ok); // Blake's tour decisions (js/tutorial.js): a made-up 1% for each right first answer, up to 2%
  let cap=Infinity,bott=null;for(const x of cs)if(x.cap<cap){cap=x.cap;bott=x.id}
  let staff=0,pay=0;for(const R of ROLES[rid]){staff+=ro[R.id]||0;pay+=(ro[R.id]||0)*R.pay}
  const wpt=r2(pay*SHIFT/((c.to-c.from)*4));

@@ -30,7 +30,7 @@ const TABS=[["cams","Cameras",'<rect x="3" y="7" width="13" height="10" rx="2"/>
  ["menu","Menu",'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 1-3 4-3 8h3"/>'],["staff","Staff",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.4 5.5 5.8"/>'],
  ["decor","Decor",'<path d="M12 3c-3 3-6 5-6 9a6 6 0 0 0 12 0c0-4-3-6-6-9z"/><path d="M12 21v-7"/>'],["more","More",'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
 function topbar(){const r=rid(),R=st.r[r],s=SAM.status(st,r),tonight=R.cur?R.cur.rev:0,last=R.hist[0];
- return`<header class="g-top"><div class="g-row"><div class="g-brand"><img src="icons/wordmark.png" alt="Mise" width="98" height="36"></div>${musicBtn()}<div class="g-ven" role="tablist" aria-label="Venue">${RIDS.slice().reverse().map(x=>`<button role="tab" data-v="${x}" class="${x==r?"on":""}" aria-selected="${x==r}">${REST[x].name}</button>`).join("")}</div></div>
+ return`<header class="g-top"><div class="g-row"><a class="g-brand" href="#sam-title" aria-label="Mise: back to the front door"><img src="icons/wordmark.png" alt="" width="98" height="36"></a>${askBtn()}${musicBtn()}<div class="g-ven" role="tablist" aria-label="Venue">${RIDS.slice().reverse().map(x=>`<button role="tab" data-v="${x}" class="${x==r?"on":""}" aria-selected="${x==r}">${REST[x].name}</button>`).join("")}</div></div>
  <div class="g-stats"><div><span>${R.cur?"Tonight":"Last night"}</span><b id="gTon">${m0(R.cur?tonight:last?last.rev:0)}</b></div><div><span>Net worth</span><b id="gNw">${kf(M.netWorth(st))}</b></div><div class="g-stat ${s.open?"on":""}"><i></i>${esc(s.open?"Open now":s.label.replace(/ · .*/,""))}</div></div></header>`}
 function tabbar(){return`<nav class="g-tabs" aria-label="Sections">${TABS.map(([k,l,p])=>`<a href="#sam-${k}" class="${k==tab?"on":""}" ${k==tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${l}</span></a>`).join("")}</nav>`}
 function shell(body){V().innerHTML=`<div class="g-page">${topbar()}<div class="g-body">${body}</div>${tabbar()}</div>`;
@@ -50,6 +50,7 @@ function roomMood(){const r=rid(),mo=moment(r),h=SAM.syd(Date.now()).h;
 function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
 const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
 function musicBtn(){const o=MUSIC.on();return`<button class="g-mus ${o?"on":""}" id="gMus" aria-pressed="${o}" aria-label="Music ${o?"on":"off"}"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE}${o?"":'<path d="M3 3l18 18"/>'}</svg></button>`}
+const askBtn=()=>window.TOUR?TOUR.askBtn():"";   // Ask Blake (js/tutorial.js), in the top bar and on the title page
 function bindMusic(){const b=V().querySelector("#gMus");if(b)b.onclick=()=>{MUSIC.toggle();b.outerHTML=musicBtn();bindMusic();toast(MUSIC.on()?"Music on.":"Music off.")}}
 function refreshTop(){const r=rid(),R=st.r[r],a=V().querySelector("#gTon"),b=V().querySelector("#gNw");if(a)a.textContent=m0(R.cur?R.cur.rev:R.hist[0]?R.hist[0].rev:0);if(b)b.textContent=kf(M.netWorth(st))}
 const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.createElement("div");el.className="g-toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2600)};
@@ -164,7 +165,7 @@ const AWAY_ART="art/away/web/away-";
 function awayScene(x){const lost=x.lost||Object.values(x.by||{}).reduce((t,b)=>t+(b.lost||0),0),per=x.covers/Math.max(1,x.services),h=SAM.syd(Date.now()).h;
  if(lost>x.covers*.08)return"rough";if(x.weeks)return"delivery";if(h>=23||h<6)return"closing";if(per>=140)return lost?"busy":"great";if(h>=10&&h<16)return"quiet-lunch";
  return SAM.h32("aw"+SAM.syd(Date.now()).ymd)%3?"calm":"function"}
-function awayCard(a){if(a.first)return`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><h4>Welcome to Mise</h4><p class="small">I'm Blake. I run both restaurants for you and Frank. Swipe the camera to look round. Floor shows every table.</p></div></div><button class="w-btn full" id="gAwayOk">Show me the room</button></section>`;
+function awayCard(a){if(a.first)return window.TOUR&&TOUR.covered()?"":`<section class="w-card g-away" id="gAway"><div class="g-blake">${U.samFace("happy")}<div><h4>Welcome to Mise</h4><p class="small">I'm Blake. I run both restaurants for you and Frank. Swipe the camera to look round. Floor shows every table.</p></div></div><button class="w-btn full" id="gAwayOk">Show me the room</button></section>`;
  const x=a.away;if(!x||!x.services)return"";const by=x.by||{};
  const row=r=>{const b=by[r];if(!b)return"";const best=topDish(r,b.dish);return`<div class="g-awr"><b>${REST[r].name}</b><span>${b.services} ${b.services>1?"services":"service"} · ${n0(b.covers)} guests · ${m0(b.rev)} takings${b.lost?` · ${n0(b.lost)} walked out`:""}${best?` · best seller ${esc(dishName(r,best[0]))}`:""}</span></div>`};
  return`<section class="w-card g-away" id="gAway"><img class="g-awimg" src="${AWAY_ART}${awayScene(x)}.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><div class="g-blake">${U.samFace("happy")}<div><span class="w-kicker">While you were away</span><h4>${n0(x.covers)} guests, ${m0(x.rev)} in takings</h4></div></div>${row("pizza")}${row("fine")}${x.weeks?`<p class="small">I closed the books on ${x.weeks>1?x.weeks+" Mondays":"Monday"} too. <a class="w-link" href="#sam-books-week">Weekly summary</a></p>`:""}<button class="w-btn ghost full" id="gAwayOk">Thanks, Blake</button></section>`}
@@ -178,6 +179,15 @@ function floorTab(){const r=rid(),mo=moment(r);
  shell(`<div class="pad"><div class="g-legend" id="fLeg"></div></div><div class="g-floorbox"><svg id="fSvg" viewBox="0 0 360 ${M.PLAN[r].h}" role="group" aria-label="Floor plan of ${REST[r].name}"></svg></div>
  <div class="pad"><p class="small mute g-fnote" id="fNote"></p><div id="fCard"></div>${!mo.s.open&&st.r[r].hist[0]?`<p class="small mute">Closed now, so this is last night replayed at ${SPEED}× speed.</p>`:""}</div>`);
  const v=V(),svg=v.querySelector("#fSvg"),leg=v.querySelector("#fLeg"),card=v.querySelector("#fCard"),note=v.querySelector("#fNote");
+ // The plan redraws every half second in replay. Only rebuild what changed, and hold the rebuild while a finger is down,
+ // so a tap on a table (or the Watch button) is never lost to a redraw.
+ let lastG="",lastC="",down=null;
+ const pick=id=>{sel=id;draw();const el=svg.querySelector(`.g-tab[data-id="${id}"]`);if(el&&document.activeElement!==el&&down===false)el.focus()};
+ svg.addEventListener("pointerdown",e=>{const t=e.target.closest(".g-tab");down=t?{id:t.dataset.id,x:e.clientX,y:e.clientY}:null});
+ svg.addEventListener("pointerup",e=>{const d=down;down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)pick(d.id)});
+ svg.addEventListener("pointercancel",()=>{down=null});
+ let cdown=false;card.addEventListener("pointerdown",()=>{cdown=true});const cup=()=>setTimeout(()=>{cdown=false},60);card.addEventListener("pointerup",cup);card.addEventListener("pointercancel",cup);
+ svg.addEventListener("keydown",e=>{const t=e.target.closest(".g-tab");if(t&&(e.key=="Enter"||e.key==" ")){e.preventDefault();down=false;pick(t.dataset.id);down=null}});
  const draw=()=>{const mo=moment(r),fl=M.floor(st,r,mo.svc,mo.vt),cnt={};for(const x of fl.tabs)cnt[x.stage]=(cnt[x.stage]||0)+1;
   leg.innerHTML=M.STAGES.filter(s=>s[0]!="reset").map(([k,l])=>`<span><i style="background:${STC[k]}"></i>${l} <b>${cnt[k]||0}</b></span>`).join("");
   const sp=SAM.syd(mo.vt);note.textContent=`${mo.live?"Live":mo.replay?"Replay":"Now"} · ${SAM.clock(sp)} · ${fl.served} seated so far${fl.walk?` · ${fl.walk} walked out`:""}${fl.wait.length?` · ${fl.wait.length} waiting`:""}`;
@@ -190,8 +200,8 @@ function floorTab(){const r=rid(),mo=moment(r);
   for(const x of fl.tabs){const c=STC[x.stage],on=sel===x.id,cx=x.x+x.w/2,cy=x.y+x.h/2;
    g+=`<g class="g-tab${on?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}">${x.shape=="c"?`<circle cx="${cx}" cy="${cy}" r="${x.w/2}" fill="${c}"/>`:`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="5" fill="${c}"/>`}
     <text x="${cx}" y="${cy-(x.p?1:-4)}" text-anchor="middle" class="g-tno">${x.id}</text>${x.p&&x.stage!="reset"?`<text x="${cx}" y="${cy+9}" text-anchor="middle" class="g-tmin">${x.w>=50?`${x.p.n} guests · `:""}${x.mins}m</text>`:""}</g>`}
-  svg.innerHTML=g;svg.querySelectorAll(".g-tab").forEach(el=>{const f=()=>{sel=el.dataset.id;draw()};el.onclick=f;el.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
-  card.innerHTML=tableCard(r,fl.tabs.find(x=>x.id===sel));const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
+  if(g!==lastG&&!down){const f=svg.contains(document.activeElement)&&document.activeElement.dataset.id;svg.innerHTML=g;lastG=g;if(f){const el=svg.querySelector(`.g-tab[data-id="${f}"]`);if(el)el.focus()}}
+  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel));if(ch===lastC||cdown)return;card.innerHTML=ch;lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
  draw();every(draw,mo.live?3000:500)}
 function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Tap a table to see who's there, how long they've been seated and their running bill.</p></section>`;const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
  if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
@@ -215,8 +225,10 @@ const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",
  STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
 // "#name" is from the next batch (art/batch-next/web), Il Margine's plates; the portraits there are matched to Grok's regulars by look
 // batch 3 added the rest of both menus and the bar drinks; burrata is a different plate at each restaurant
-const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="#"?ARTN+(k.startsWith("#drink-")?"":"dish-")+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
- dishArt=(id,r)=>{const a=DISH_ART[id];return a&&typeof a=="object"?a[r]:a},
+// AI drop-ins (AI-GUIDE.md): a photo converted into art/dropins/ after a merge fills a dish or wine that has no art of its own
+const dropArt=(slot,id)=>{const D=window.DROPINS,x=D&&D.list(slot).find(i=>i.name===id);return x?x.path:null};
+const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="@"?k.slice(1):k[0]=="#"?ARTN+(k.startsWith("#drink-")?"":"dish-")+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
+ dishArt=(id,r)=>{const a=DISH_ART[id];if(!a){const d=dropArt("dish-art",id);return d?"@"+d:a}return typeof a=="object"?a[r]:a},
  FACE={"Marco Pell":"aldo","Julian Voss (no relation)":"ivo","Nia Sol":"mara","Sera Quinn":"nella","Tomas Reed":"remy","Elira Voss":"rina"};
 const artImg=(f,cls,w,h)=>`<img class="${cls}" src="${f.includes("/")?f:ART2+f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.view(st,r,ev);
@@ -224,7 +236,7 @@ function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.v
   return`<li class="g-dish" data-id="${d.id}">${dishArt(d.id,r)?artImg(dishSrc(dishArt(d.id,r)),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
   ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
   ${pstep("p:"+d.id,it.p,1)}</li>`};
- const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
+ const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):dropArt("wine-art",w.id)?artImg(dropArt("wine-art",w.id),"g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
   <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} menu</h2><div class="w-card g-fc" id="mFc"></div>
  ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
@@ -291,7 +303,7 @@ function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netW
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">More</h2>
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
- <div class="w-modes"><a href="#sam-pass" class="w-mode ps-tile">${U.ic("book")}<b>The Pass</b><span>${PASS.isNew(st)?"New issue out":"This week's trade paper"}</span></a><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a><a href="#sam-web" class="w-mode">${U.ic("sheet")}<b>Website challenge</b><span>A new HTML task each week</span></a></div>
+ <div class="w-modes"><a href="#sam-pass" class="w-mode ps-tile">${U.ic("book")}<b>The Pass</b><span>${PASS.isNew(st)?"New issue out":"This week's trade paper"}</span></a><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a><a href="#sam-web" class="w-mode">${U.ic("sheet")}<b>Website challenge</b><span>A new HTML task each week</span></a><a href="#sam-tour" class="w-mode">${U.ic("eye")}<b>Quick tour</b><span>Blake shows you round</span></a><button class="w-mode" data-ask>${U.ic("star")}<b>Ask Blake</b><span>Questions answered</span></button></div>
  ${cellarCard()}${boardCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
@@ -319,7 +331,7 @@ function title(){stop();tab="title";document.body.classList.add("tp-on");const a
   return`<a class="tp-ven" href="#sam-${x}"><b>${REST[x].name}</b><span><i class="${s.open?"on":""}" aria-hidden="true"></i>${esc(t)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`};
  V().innerHTML=`<div class="tp">
   <div class="tp-col">
-   <div class="tp-head"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>${musicBtn()}</div>
+   <div class="tp-head"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>${askBtn()}${musicBtn()}</div>
    <div class="tp-mid"><h1 class="tp-name" aria-label="Mise">M<span class="tp-i">ı</span>se</h1><p class="tp-tag">Run two Italian restaurants.</p></div>
    <div class="tp-scene" aria-hidden="true"><img class="tp-poster" src="${TP_POSTER}" alt="" decoding="async"><div class="tp-3d" id="tp3d"></div></div>
    <div class="tp-act">
