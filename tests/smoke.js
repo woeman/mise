@@ -1,5 +1,5 @@
 // Smoke test for Mise. Run: npm install && npx playwright install chromium && npm test
-// Checks: five weeks of trading balance, every screen renders, nothing scrolls sideways
+// Checks: five weeks of trading balance, The Pass foreshadows every coming event, every screen renders, nothing scrolls sideways
 // at phone width (390px), and the page logs no script errors.
 const path = require('path');
 const { chromium } = require('playwright');
@@ -51,13 +51,21 @@ const { chromium } = require('playwright');
     st.m.classMode = true; MISE.touch(st); const cls = MISE.forecast(st, 'pizza', 5).m.spend;
     if (!(orca >= 500) || cls >= 500) out.push('orca minimum spend or class mode is not working');
     if (MISE.layout('pizza', st).filter(t => t.room == 'long').length !== 3) out.push('class mode should put the long table back');
+    // The Pass: every event on the calendar for the next two weeks is in the issue, under the right night, with no unfilled {when}.
+    for (let w = 0; w < 30; w++) {
+      const t = now + w * 7 * SAM.DAY, I = PASS.issue(t), html = PASS.html(st, t);
+      if (/\{when\}|undefined|NaN/.test(html)) { out.push('The Pass issue ' + I.no + ' has a gap in its text'); break; }
+      for (let i = 1; i <= 13; i++) { if (i === 7) continue;
+        const d = new Date(Date.parse(I.mon + 'T00:00:00Z') + i * SAM.DAY).toISOString().slice(0, 10), ek = SAM.dayEvent(d);
+        if (ek !== 'none' && !(i < 7 ? I.week : I.next).some(x => x.ek === ek && x.days.includes(d))) out.push(`The Pass No. ${I.no} misses ${ek} on ${d}`); }
+    }
     localStorage.removeItem(SAM.KEY);
     return out;
   });
 
   // 2. Every screen renders without sideways scroll.
   const lessons = await page.evaluate(() => SAMM.LESSONS.length);
-  const routes = ['play', 'sam', 'sam-title', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
+  const routes = ['play', 'sam', 'sam-title', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-pass', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
     'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen'];
   const overflow = [];
   for (const r of routes) {

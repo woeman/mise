@@ -15,6 +15,7 @@ Mise started inside [Margin](https://woeman.github.io/margin/), the study app fo
 - **Decor and ambience**, plus a couple of silly late-game unlocks that switch off in class mode.
 - **Idle by default**: Blake runs everything, and a while-you-were-away card and three one-tap ideas greet you when you come back.
 - **Two restaurants** trading in 15-minute steps on Sydney time, open Tuesday to Sunday. They catch up while you're away.
+- **The Pass**: a weekly trade paper, out every Monday. Its stories hint at the nights ahead (rain, a finals game, a critic, a tomato price spike, a heatwave), so a careful reader can plan menu, prices and staff before they arrive.
 - **The books**: a double-entry journal, weekly summary, trial balance, a downloadable Excel file and a Xero import file. Monday is books day.
 - **Learn with Blake**: short lessons that each use the restaurants to show one economics idea.
 - **Daily Special** puzzle and **Read the Room**, a quick price-discrimination game.

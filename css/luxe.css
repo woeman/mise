@@ -142,3 +142,40 @@ body.tp-on{overflow:hidden}
 @keyframes tpRec{to{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.tp-mid,.tp-card{animation:none}.tp-cctv i{animation:none}}
 @media (min-width:900px){.tp-card{margin-left:auto;margin-right:auto}}
+
+/* ---------- The Pass: the weekly trade paper (js/pass.js, #sam-pass) ---------- */
+.ps{max-width:640px;margin:0 auto}
+.ps-mast{text-align:center;padding:10px 0 14px;border-bottom:3px double rgba(201,163,95,.55);margin-bottom:16px}
+.ps-name{font-family:Cinzel,var(--lx-head);font-weight:700;font-size:clamp(40px,13vw,64px);letter-spacing:.06em;line-height:1;margin:6px 0;color:var(--w-ink)}
+.ps-rule{display:block;font:600 11.5px/1.4 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--w-brass)}
+.ps-cover{position:relative;min-height:300px;border-radius:12px;border:1px solid var(--w-line);background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;color:#f6ecd9;box-shadow:var(--w-sh)}
+.ps-cover h2{font-family:var(--lx-head);font-weight:600;font-size:clamp(28px,8vw,40px);line-height:1.05;margin:6px 0 8px;color:#fbf2e2}
+.ps-cover p{margin:0;font-style:italic;font-size:17px;color:#e8dcc6}
+.ps-kick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:600 11.5px/1.4 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--w-brass)}
+.ps-chip{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--w-line);letter-spacing:.08em;color:var(--w-mute);font-size:10.5px}
+.ps-chip.on{color:#16100b;background:var(--w-brass);border-color:var(--w-brass)}
+.ps-sec{font:600 12px/1.4 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--w-brass);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--w-line)}
+.ps-story{display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--w-line)}
+.ps-story:last-of-type{border-bottom:0}
+.ps-coverbody{padding-top:14px}
+.ps-thumb{flex:none;width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--w-line)}
+.ps-body{min-width:0;flex:1}
+.ps-story h3{font-family:var(--lx-head);font-weight:600;font-size:23px;line-height:1.15;margin:4px 0 4px;color:var(--w-ink)}
+.ps-sf{font-style:italic;color:var(--w-mute);margin:0 0 8px}
+.ps-body p{margin:0 0 8px;line-height:1.5}
+.ps-how{font-size:14.5px;color:var(--w-basil)}
+.ps-read{margin-top:4px}
+.ps-read ul{margin:0 0 8px;padding-left:18px}
+.ps-read li{margin:2px 0;font-size:15px}
+.ps-read p{font-size:15px;color:var(--w-mute)}
+.ps-market{border:1px solid var(--w-line);border-radius:10px;overflow:hidden}
+.ps-mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-top:1px solid var(--w-line)}
+.ps-mrow:first-child{border-top:0}
+.ps-mrow b{font-weight:600}
+.ps-mt{grid-column:1/-1;font-size:14px;color:var(--w-mute)}
+.ps-dir{font:600 12px/1.6 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--w-mute)}
+.ps-dir.up{color:var(--w-tom)}
+.ps-around{font-family:var(--lx-head);font-style:italic;font-size:19px;line-height:1.35;margin:0 0 12px;padding-left:12px;border-left:2px solid rgba(201,163,95,.5)}
+.ps-none{color:var(--w-mute)}
+.ps-card .ps-cardh{font-family:var(--lx-head);font-weight:600;font-size:22px;letter-spacing:0;text-transform:none;color:var(--w-ink);margin:6px 0 4px}
+@media (max-width:380px){.ps-thumb{width:68px;height:68px}}
