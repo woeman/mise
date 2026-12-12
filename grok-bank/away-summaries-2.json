@@ -1,0 +1,275 @@
+[
+  {
+    "id": 3,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Quiet night overall. {covers} covers and {revenue} through the till. {staff_name} handled the floor without any drama.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 4,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Steady service all evening. {covers} through the door and {wine_sold} bottles moved. Nothing broke and the close was clean.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 5,
+    "mood": "rough",
+    "trigger": "complaint",
+    "text": "Busy stretch around 8pm. {covers} covers and {revenue} in. {staff_name} kept the floor moving.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 6,
+    "mood": "great",
+    "trigger": "celebration",
+    "text": "Rough close. A few complaints and {covers} covers with {revenue}. {staff_name} stayed late to sort it.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 7,
+    "mood": "calm",
+    "trigger": "staff_issue",
+    "text": "Great night. Full house of {covers} and strong {revenue}. Guests left happy.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 8,
+    "mood": "busy",
+    "trigger": "wine_event",
+    "text": "Rush from the theatre crowd. {covers} covers and {wine_sold} bottles. Floor stayed calm.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 9,
+    "mood": "rough",
+    "trigger": "normal",
+    "text": "Complaint about a late main but recovered. {covers} covers and {revenue}. {staff_name} smoothed it over.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 10,
+    "mood": "great",
+    "trigger": "rush",
+    "text": "Celebration table of 12. {covers} covers and high {revenue}. Special night.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 11,
+    "mood": "calm",
+    "trigger": "complaint",
+    "text": "Staff short but managed. {covers} covers and {revenue}. Close was a bit late.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 12,
+    "mood": "busy",
+    "trigger": "celebration",
+    "text": "Wine pairing event went well. {wine_sold} bottles and {covers} covers.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 13,
+    "mood": "rough",
+    "trigger": "staff_issue",
+    "text": "Quiet night overall. {covers} covers and {revenue} through the till. {staff_name} handled the floor without any drama.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 14,
+    "mood": "great",
+    "trigger": "wine_event",
+    "text": "Steady service all evening. {covers} through the door and {wine_sold} bottles moved. Nothing broke and the close was clean.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 15,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Busy stretch around 8pm. {covers} covers and {revenue} in. {staff_name} kept the floor moving.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 16,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Rough close. A few complaints and {covers} covers with {revenue}. {staff_name} stayed late to sort it.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 17,
+    "mood": "rough",
+    "trigger": "complaint",
+    "text": "Great night. Full house of {covers} and strong {revenue}. Guests left happy.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 18,
+    "mood": "great",
+    "trigger": "celebration",
+    "text": "Rush from the theatre crowd. {covers} covers and {wine_sold} bottles. Floor stayed calm.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 19,
+    "mood": "calm",
+    "trigger": "staff_issue",
+    "text": "Complaint about a late main but recovered. {covers} covers and {revenue}. {staff_name} smoothed it over.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 20,
+    "mood": "busy",
+    "trigger": "wine_event",
+    "text": "Celebration table of 12. {covers} covers and high {revenue}. Special night.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 21,
+    "mood": "rough",
+    "trigger": "normal",
+    "text": "Staff short but managed. {covers} covers and {revenue}. Close was a bit late.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 22,
+    "mood": "great",
+    "trigger": "rush",
+    "text": "Wine pairing event went well. {wine_sold} bottles and {covers} covers.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 23,
+    "mood": "calm",
+    "trigger": "complaint",
+    "text": "Quiet night overall. {covers} covers and {revenue} through the till. {staff_name} handled the floor without any drama.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 24,
+    "mood": "busy",
+    "trigger": "celebration",
+    "text": "Steady service all evening. {covers} through the door and {wine_sold} bottles moved. Nothing broke and the close was clean.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 25,
+    "mood": "rough",
+    "trigger": "staff_issue",
+    "text": "Busy stretch around 8pm. {covers} covers and {revenue} in. {staff_name} kept the floor moving.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 26,
+    "mood": "great",
+    "trigger": "wine_event",
+    "text": "Rough close. A few complaints and {covers} covers with {revenue}. {staff_name} stayed late to sort it.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 27,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Great night. Full house of {covers} and strong {revenue}. Guests left happy.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 28,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Rush from the theatre crowd. {covers} covers and {wine_sold} bottles. Floor stayed calm.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 29,
+    "mood": "rough",
+    "trigger": "complaint",
+    "text": "Complaint about a late main but recovered. {covers} covers and {revenue}. {staff_name} smoothed it over.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 30,
+    "mood": "great",
+    "trigger": "celebration",
+    "text": "Celebration table of 12. {covers} covers and high {revenue}. Special night.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 31,
+    "mood": "calm",
+    "trigger": "staff_issue",
+    "text": "Staff short but managed. {covers} covers and {revenue}. Close was a bit late.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 32,
+    "mood": "busy",
+    "trigger": "wine_event",
+    "text": "Wine pairing event went well. {wine_sold} bottles and {covers} covers.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 33,
+    "mood": "rough",
+    "trigger": "normal",
+    "text": "Quiet night overall. {covers} covers and {revenue} through the till. {staff_name} handled the floor without any drama.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 34,
+    "mood": "great",
+    "trigger": "rush",
+    "text": "Steady service all evening. {covers} through the door and {wine_sold} bottles moved. Nothing broke and the close was clean.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 35,
+    "mood": "calm",
+    "trigger": "complaint",
+    "text": "Busy stretch around 8pm. {covers} covers and {revenue} in. {staff_name} kept the floor moving.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 36,
+    "mood": "busy",
+    "trigger": "celebration",
+    "text": "Rough close. A few complaints and {covers} covers with {revenue}. {staff_name} stayed late to sort it.",
+    "suggestion": "Promote the wine list"
+  },
+  {
+    "id": 37,
+    "mood": "rough",
+    "trigger": "staff_issue",
+    "text": "Great night. Full house of {covers} and strong {revenue}. Guests left happy.",
+    "suggestion": "Adjust reservation limits"
+  },
+  {
+    "id": 38,
+    "mood": "great",
+    "trigger": "wine_event",
+    "text": "Rush from the theatre crowd. {covers} covers and {wine_sold} bottles. Floor stayed calm.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 39,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Complaint about a late main but recovered. {covers} covers and {revenue}. {staff_name} smoothed it over.",
+    "suggestion": "Check staffing for Friday"
+  },
+  {
+    "id": 40,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Celebration table of 12. {covers} covers and high {revenue}. Special night.",
+    "suggestion": "Follow up on the complaint"
+  },
+  {
+    "id": 41,
+    "mood": "rough",
+    "trigger": "complaint",
+    "text": "Staff short but managed. {covers} covers and {revenue}. Close was a bit late.",
+    "suggestion": "Promote the wine list"
+  }
+]
