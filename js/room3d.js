@@ -806,7 +806,59 @@ function paintView(mood) {
   sea.material.color.setHex(m.seaHex);
   VENUES.fine && (VENUES.fine.bg = m.bg);
   if (V && V.id === "fine") scene.background.setHex(m.bg);
+  showView();
 }
+
+// Gemini's photographs of the view (art/views/web), laid over the painted harbour once they load.
+// "harbour" follows the hour (golden hour by day and dusk, lights on the water at night); the others are one photo each.
+// hz is where the horizon sits in the photo (0 top, 1 bottom); it is lined up with the painted shore.
+const VIEWS_ART = new URL("../art/views/web/", import.meta.url).href;
+const VIEW_SETS = {
+  harbour: { day: "harbour-golden-hour", dusk: "harbour-golden-hour", night: "harbour-night", hz: 0.45 },
+  cliffs: { all: "cliffs-sunset", hz: 0.4 },
+  vineyard: { all: "vineyard-dusk", hz: 0.36 },
+  street: { all: "old-town-rain", hz: 0.55 },
+  terrace: { all: "city-terrace-winter", hz: 0.4 }
+};
+// the photo spans 90 degrees of a curved backdrop at its own 16:9 shape; past its edges it is mirrored and softened,
+// so a camera swinging wide sees no hard edge
+const PH_TH = 0.5 * Math.PI, PH_L = VIEW_R * PH_TH, PH_H = PH_L * 9 / 16, PH_PX = 1600, PH_PY = 900;
+const PH_CW = Math.round(PH_PX * VIEW_TH / PH_TH), PH_SIDE = (PH_CW - PH_PX) / 2;
+const photoCanvas = document.createElement("canvas"); photoCanvas.width = PH_CW; photoCanvas.height = PH_PY;
+const photoTex = new THREE.CanvasTexture(photoCanvas); photoTex.colorSpace = THREE.SRGBColorSpace; photoTex.anisotropy = 4;
+photoTex.wrapS = THREE.RepeatWrapping; photoTex.repeat.x = -1; photoTex.offset.x = 1;
+const photoMesh = new THREE.Mesh(new THREE.CylinderGeometry(VIEW_R - 1, VIEW_R - 1, PH_H, 64, 1, true, Math.PI - VIEW_TH / 2, VIEW_TH), new THREE.MeshBasicMaterial({ map: photoTex, side: THREE.BackSide, toneMapped: false }));
+photoMesh.visible = false; M_GROUP.add(photoMesh);
+const viewImgs = {};
+let viewChoice = "harbour", viewShown = "", viewCols = null;
+function photoCols() { const [seaHex, bg] = viewCols; sea.material.color.setHex(seaHex); VENUES.fine && (VENUES.fine.bg = bg); if (V && V.id === "fine") scene.background.setHex(bg); }
+function viewImg(name, then) {
+  let im = viewImgs[name];
+  if (!im) { im = viewImgs[name] = new Image(); im.decoding = "async"; im.src = VIEWS_ART + name + ".jpg"; im.onerror = () => { im.bad = true; }; }
+  if (im.complete && im.naturalWidth) return then(im);
+  if (!im.bad) im.addEventListener("load", () => then(im), { once: true });
+}
+const avg = (x, y0, h) => { const d = x.getImageData(PH_SIDE, y0, PH_PX, h).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n); };
+function showView() {
+  const set = VIEW_SETS[viewChoice] || VIEW_SETS.harbour, name = set[viewMood] || set.all;
+  if (name === viewShown) { if (viewCols) photoCols(); return; } // paintView reset the colours for its own sky
+  viewImg(name, im => {
+    const now = VIEW_SETS[viewChoice] || VIEW_SETS.harbour; if ((now[viewMood] || now.all) !== name) return; // a newer choice won
+    viewShown = name;
+    const x = photoCanvas.getContext("2d");
+    x.filter = "none"; x.drawImage(im, PH_SIDE, 0, PH_PX, PH_PY);
+    // mirrored, softened and dimmed copies of the outer strips fill the backdrop on each side
+    x.save(); x.filter = "blur(5px) brightness(0.82)";
+    x.translate(PH_SIDE, 0); x.scale(-1, 1); x.drawImage(im, 0, 0, im.naturalWidth * PH_SIDE / PH_PX, im.naturalHeight, 0, 0, PH_SIDE, PH_PY); x.restore();
+    x.save(); x.filter = "blur(5px) brightness(0.82)";
+    x.translate(PH_CW, 0); x.scale(-1, 1); x.drawImage(im, im.naturalWidth * (1 - PH_SIDE / PH_PX), 0, im.naturalWidth * PH_SIDE / PH_PX, im.naturalHeight, 0, 0, PH_SIDE, PH_PY); x.restore();
+    photoTex.needsUpdate = true;
+    const top = SHORE + set.hz * PH_H; photoMesh.position.y = top - PH_H / 2; // its horizon on the painted shore
+    sea.position.y = top - PH_H; viewCols = [avg(x, PH_PY - 6, 6), avg(x, 0, 6)]; photoCols();
+    photoMesh.visible = true; viewMesh.visible = false;
+  });
+}
+function setView(id) { if (!VIEW_SETS[id]) id = "harbour"; if (id === viewChoice) return; viewChoice = id; showView(); }
 paintView("dusk");
 
 // a ceiling seen only from below (the title's low camera); the CCTV cameras look down through it
@@ -1150,7 +1202,7 @@ function loop() {
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); lastW = lastH = 0; resize(); start(); },
-  setVenue, setCam, setService: setServiceAll,
+  setVenue, setCam, setService: setServiceAll, setView,
   cams: () => Object.keys(V.cams)
 };
 dispatchEvent(new Event("room3d-ready"));
