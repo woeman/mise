@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
   // 3. The title page opens on #sam with one button into the game.
   await page.evaluate(() => { location.hash = 'sam-more'; }); await page.waitForTimeout(60);
   await page.evaluate(() => { location.hash = 'sam'; }); await page.waitForTimeout(120);
-  const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.w-btn').length === 1);
+  const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.tp-go').length === 1 && document.querySelectorAll('.tp a.tp-ven').length === 2);
   if (!titleOk) overflow.push('the title page is missing its one Enter button');
 
   await browser.close(); server.close();
