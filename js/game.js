@@ -179,6 +179,15 @@ function floorTab(){const r=rid(),mo=moment(r);
  shell(`<div class="pad"><div class="g-legend" id="fLeg"></div></div><div class="g-floorbox"><svg id="fSvg" viewBox="0 0 360 ${M.PLAN[r].h}" role="group" aria-label="Floor plan of ${REST[r].name}"></svg></div>
  <div class="pad"><p class="small mute g-fnote" id="fNote"></p><div id="fCard"></div>${!mo.s.open&&st.r[r].hist[0]?`<p class="small mute">Closed now, so this is last night replayed at ${SPEED}× speed.</p>`:""}</div>`);
  const v=V(),svg=v.querySelector("#fSvg"),leg=v.querySelector("#fLeg"),card=v.querySelector("#fCard"),note=v.querySelector("#fNote");
+ // The plan redraws every half second in replay. Only rebuild what changed, and hold the rebuild while a finger is down,
+ // so a tap on a table (or the Watch button) is never lost to a redraw.
+ let lastG="",lastC="",down=null;
+ const pick=id=>{sel=id;draw();const el=svg.querySelector(`.g-tab[data-id="${id}"]`);if(el&&document.activeElement!==el&&down===false)el.focus()};
+ svg.addEventListener("pointerdown",e=>{const t=e.target.closest(".g-tab");down=t?{id:t.dataset.id,x:e.clientX,y:e.clientY}:null});
+ svg.addEventListener("pointerup",e=>{const d=down;down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)pick(d.id)});
+ svg.addEventListener("pointercancel",()=>{down=null});
+ let cdown=false;card.addEventListener("pointerdown",()=>{cdown=true});const cup=()=>setTimeout(()=>{cdown=false},60);card.addEventListener("pointerup",cup);card.addEventListener("pointercancel",cup);
+ svg.addEventListener("keydown",e=>{const t=e.target.closest(".g-tab");if(t&&(e.key=="Enter"||e.key==" ")){e.preventDefault();down=false;pick(t.dataset.id);down=null}});
  const draw=()=>{const mo=moment(r),fl=M.floor(st,r,mo.svc,mo.vt),cnt={};for(const x of fl.tabs)cnt[x.stage]=(cnt[x.stage]||0)+1;
   leg.innerHTML=M.STAGES.filter(s=>s[0]!="reset").map(([k,l])=>`<span><i style="background:${STC[k]}"></i>${l} <b>${cnt[k]||0}</b></span>`).join("");
   const sp=SAM.syd(mo.vt);note.textContent=`${mo.live?"Live":mo.replay?"Replay":"Now"} · ${SAM.clock(sp)} · ${fl.served} seated so far${fl.walk?` · ${fl.walk} walked out`:""}${fl.wait.length?` · ${fl.wait.length} waiting`:""}`;
@@ -191,8 +200,8 @@ function floorTab(){const r=rid(),mo=moment(r);
   for(const x of fl.tabs){const c=STC[x.stage],on=sel===x.id,cx=x.x+x.w/2,cy=x.y+x.h/2;
    g+=`<g class="g-tab${on?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}">${x.shape=="c"?`<circle cx="${cx}" cy="${cy}" r="${x.w/2}" fill="${c}"/>`:`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="5" fill="${c}"/>`}
     <text x="${cx}" y="${cy-(x.p?1:-4)}" text-anchor="middle" class="g-tno">${x.id}</text>${x.p&&x.stage!="reset"?`<text x="${cx}" y="${cy+9}" text-anchor="middle" class="g-tmin">${x.w>=50?`${x.p.n} guests · `:""}${x.mins}m</text>`:""}</g>`}
-  svg.innerHTML=g;svg.querySelectorAll(".g-tab").forEach(el=>{const f=()=>{sel=el.dataset.id;draw()};el.onclick=f;el.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();f()}}});
-  card.innerHTML=tableCard(r,fl.tabs.find(x=>x.id===sel));const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
+  if(g!==lastG&&!down){const f=svg.contains(document.activeElement)&&document.activeElement.dataset.id;svg.innerHTML=g;lastG=g;if(f){const el=svg.querySelector(`.g-tab[data-id="${f}"]`);if(el)el.focus()}}
+  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel));if(ch===lastC||cdown)return;card.innerHTML=ch;lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
  draw();every(draw,mo.live?3000:500)}
 function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Tap a table to see who's there, how long they've been seated and their running bill.</p></section>`;const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
  if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
