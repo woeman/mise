@@ -1,0 +1,542 @@
+[
+  {
+    "id": 1,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "family",
+    "text": "Family of four, kids loved the pizza but mains took forever. Server was friendly though. Fix the wait and we'll be back.",
+    "cause": "wait",
+    "fixable": false
+  },
+  {
+    "id": 2,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "date",
+    "text": "Date night, pasta was cold when it arrived. Romantic vibe ruined by the temperature. Heat the plates maybe?",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 3,
+    "restaurant": "casual",
+    "stars": 1,
+    "diner_type": "regulars",
+    "text": "Regulars here, bartender was rude when we asked for a simple spritz. Service needs a chat.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 4,
+    "restaurant": "casual",
+    "stars": 3,
+    "diner_type": "function",
+    "text": "Function for 8, table next to us was so noisy we couldn't hear. Move groups or add partitions.",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 5,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "big spender",
+    "text": "Big spender, wine pick was excellent, paired perfectly with the carbonara. Staff knew their stuff.",
+    "cause": "wine",
+    "fixable": false
+  },
+  {
+    "id": 6,
+    "restaurant": "casual",
+    "stars": 3,
+    "diner_type": "frugal",
+    "text": "Frugal meal, pizza was great value but the wait for a table was 40 mins. Better queue system?",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 7,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "family",
+    "text": "Family, birthday cake brought out with singing, kids were thrilled. Well done on the celebration.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 8,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "date",
+    "text": "Date, slow mains meant we missed the movie. Speed up the kitchen on weekends.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 9,
+    "restaurant": "casual",
+    "stars": 1,
+    "diner_type": "regulars",
+    "text": "Regulars, cold pizza again. Oven might need checking.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 10,
+    "restaurant": "casual",
+    "stars": 4,
+    "diner_type": "function",
+    "text": "Function, great service overall but the bill had an error. Double-check charges.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 11,
+    "restaurant": "casual",
+    "stars": 4,
+    "diner_type": "big spender",
+    "text": "Big spender, wine list is limited but the one recommended was top. Expand a bit?",
+    "cause": "wine",
+    "fixable": true
+  },
+  {
+    "id": 12,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "frugal",
+    "text": "Frugal, noisy table next door made it hard to chat. Quieter seating for couples?",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 13,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "family",
+    "text": "Family, kids' pasta was perfect, no wait issues this time. Keep it up.",
+    "cause": "food",
+    "fixable": false
+  },
+  {
+    "id": 14,
+    "restaurant": "casual",
+    "stars": 1,
+    "diner_type": "date",
+    "text": "Date, rude bartender snapped at us for asking about gluten free. Train the staff.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 15,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "regulars",
+    "text": "Regulars, birthday done well with free dessert. Nice touch.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 16,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "function",
+    "text": "Function, slow service for the group. More staff on busy nights.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 17,
+    "restaurant": "casual",
+    "stars": 3,
+    "diner_type": "big spender",
+    "text": "Big spender, excellent wine pick, but the pasta was average. Focus on food quality.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 18,
+    "restaurant": "casual",
+    "stars": 1,
+    "diner_type": "frugal",
+    "text": "Frugal, cold pizza, not worth the price. Heat it properly.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 19,
+    "restaurant": "casual",
+    "stars": 3,
+    "diner_type": "family",
+    "text": "Family, noisy kids' area, hard to talk. Separate sections?",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 20,
+    "restaurant": "casual",
+    "stars": 4,
+    "diner_type": "date",
+    "text": "Date, great wine recommendation, mains a bit slow but worth it.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 21,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "regulars",
+    "text": "Regulars, bartender was chatty and helpful. Love this place.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 22,
+    "restaurant": "casual",
+    "stars": 3,
+    "diner_type": "function",
+    "text": "Function, table was noisy, but food was good. Better placement.",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 23,
+    "restaurant": "casual",
+    "stars": 1,
+    "diner_type": "big spender",
+    "text": "Big spender, cold pizza for the price? Unacceptable.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 24,
+    "restaurant": "casual",
+    "stars": 4,
+    "diner_type": "frugal",
+    "text": "Frugal, wait was long but pizza was hot and delicious. Good value.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 25,
+    "restaurant": "casual",
+    "stars": 5,
+    "diner_type": "family",
+    "text": "Family, birthday handled perfectly, cake and all. Will return.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 26,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "date",
+    "text": "Date, slow mains, almost left. Kitchen efficiency needed.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 27,
+    "restaurant": "casual",
+    "stars": 1,
+    "diner_type": "regulars",
+    "text": "Regulars, rude service from new bartender. Speak to him.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 28,
+    "restaurant": "casual",
+    "stars": 4,
+    "diner_type": "function",
+    "text": "Function, wine was great for the group. Nice selection.",
+    "cause": "wine",
+    "fixable": true
+  },
+  {
+    "id": 29,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "big spender",
+    "text": "Big spender, noisy table ruined the evening. Manage the room better.",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 30,
+    "restaurant": "casual",
+    "stars": 2,
+    "diner_type": "frugal",
+    "text": "Frugal, cold pasta, not happy. Check the pass.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 31,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "date",
+    "text": "Date night, wine pick was sublime, paired with the fusion pasta perfectly. Staff knowledgeable.",
+    "cause": "wine",
+    "fixable": false
+  },
+  {
+    "id": 32,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "family",
+    "text": "Family, slow mains for the kids' dishes. Kitchen lag on busy nights.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 33,
+    "restaurant": "fine",
+    "stars": 1,
+    "diner_type": "regulars",
+    "text": "Regulars, bartender was rude about the wine order. Needs better training.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 34,
+    "restaurant": "fine",
+    "stars": 3,
+    "diner_type": "function",
+    "text": "Function, noisy table next to us spoiled the conversation. Better table management.",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 35,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "big spender",
+    "text": "Big spender, excellent wine list and recommendation. Worth the price.",
+    "cause": "wine",
+    "fixable": false
+  },
+  {
+    "id": 36,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "frugal",
+    "text": "Frugal, cold pizza-style appetiser. Not up to fusion standards.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 37,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "date",
+    "text": "Date, birthday done well with a special dessert and note. Lovely.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 38,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "family",
+    "text": "Family, wait for table was long, then slow service. Improve booking.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 39,
+    "restaurant": "fine",
+    "stars": 3,
+    "diner_type": "regulars",
+    "text": "Regulars, great wine, but the main was overcooked. Check the pass.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 40,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "function",
+    "text": "Function, service was attentive, wine perfect for the group.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 41,
+    "restaurant": "fine",
+    "stars": 1,
+    "diner_type": "big spender",
+    "text": "Big spender, rude sommelier when we asked for alternatives. Fix that.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 42,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "frugal",
+    "text": "Frugal, noisy room, hard to enjoy the meal. Quieter corners?",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 43,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "date",
+    "text": "Date, wine was outstanding, food matched. Will return.",
+    "cause": "wine",
+    "fixable": false
+  },
+  {
+    "id": 44,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "family",
+    "text": "Family, cold dessert, kids disappointed. Warm it or explain.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 45,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "regulars",
+    "text": "Regulars, birthday surprise handled beautifully. Thank you.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 46,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "function",
+    "text": "Function, slow mains for the large table. More kitchen staff.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 47,
+    "restaurant": "fine",
+    "stars": 4,
+    "diner_type": "big spender",
+    "text": "Big spender, price was high but wine made it worth it.",
+    "cause": "price",
+    "fixable": true
+  },
+  {
+    "id": 48,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "frugal",
+    "text": "Frugal, noisy neighbouring table. Seat us better.",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 49,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "date",
+    "text": "Date, service was slow, wine arrived late. Coordinate better.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 50,
+    "restaurant": "fine",
+    "stars": 4,
+    "diner_type": "family",
+    "text": "Family, great wine pick for the adults, kids happy with pasta.",
+    "cause": "wine",
+    "fixable": true
+  },
+  {
+    "id": 51,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "regulars",
+    "text": "Regulars, bartender was helpful and not rude. Good experience.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 52,
+    "restaurant": "fine",
+    "stars": 1,
+    "diner_type": "function",
+    "text": "Function, cold food, not acceptable for the price. Heat properly.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 53,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "big spender",
+    "text": "Big spender, noisy function next door. Separate spaces?",
+    "cause": "noise",
+    "fixable": true
+  },
+  {
+    "id": 54,
+    "restaurant": "fine",
+    "stars": 4,
+    "diner_type": "frugal",
+    "text": "Frugal, wait was reasonable, food good. Solid.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 55,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "date",
+    "text": "Date, birthday done well, cake with candles. Perfect.",
+    "cause": "service",
+    "fixable": false
+  },
+  {
+    "id": 56,
+    "restaurant": "fine",
+    "stars": 2,
+    "diner_type": "family",
+    "text": "Family, slow service, kids got restless. Speed it up.",
+    "cause": "wait",
+    "fixable": true
+  },
+  {
+    "id": 57,
+    "restaurant": "fine",
+    "stars": 1,
+    "diner_type": "regulars",
+    "text": "Regulars, rude response to a simple request. Train staff.",
+    "cause": "service",
+    "fixable": true
+  },
+  {
+    "id": 58,
+    "restaurant": "fine",
+    "stars": 5,
+    "diner_type": "function",
+    "text": "Function, wine list impressed the group. Excellent.",
+    "cause": "wine",
+    "fixable": false
+  },
+  {
+    "id": 59,
+    "restaurant": "fine",
+    "stars": 1,
+    "diner_type": "big spender",
+    "text": "Big spender, cold main course. Unacceptable.",
+    "cause": "food",
+    "fixable": true
+  },
+  {
+    "id": 60,
+    "restaurant": "fine",
+    "stars": 3,
+    "diner_type": "frugal",
+    "text": "Frugal, noisy, but the wine was a highlight. Manage volume.",
+    "cause": "noise",
+    "fixable": true
+  }
+]
