@@ -10,16 +10,21 @@
    after   "The Last Chair"            after closing time, 11 pm to 6 am Sydney time, when no service is live
    office  "The First Course"          the books, lessons and the two quick games
    battle  "Table Four Is Waiting"     the Karen Battle
+   Three later songs take turns with some moods, one picked each time the mood starts (ALT):
+           "Late Lunch" with lunch, "Saturday Rush" with busy and slammed, "Evening Service" with calm and fine.
    Each file is 1 to 1.9 MB of AAC with a crossfade baked into its loop point, so it loops without a seam.
    Phones block sound until the player touches the page, so nothing loads or plays before the first tap or key.
    On/off is kept in localStorage "mise-music" (apart from the game save). Moods change with a 3 second crossfade. */
 const MUSIC=(()=>{
 const TRACKS={prep:"music/prep-linens.m4a",calm:"music/table-four.m4a",fine:"music/linen-tablecloth.m4a",lunch:"music/midday.m4a",busy:"music/piazza-stroll.m4a",
  slammed:"music/panic.m4a",close:"music/second-glass.m4a",late:"music/last-plate.m4a",after:"music/last-chair.m4a",office:"music/first-course.m4a",battle:"music/battle-table-four.m4a"};
+const ALT={lunch:["music/late-lunch.m4a"],busy:["music/saturday-rush.m4a"],slammed:["music/saturday-rush.m4a"],
+ calm:["music/evening-service.m4a"],fine:["music/evening-service.m4a"]};
+const chosen={};
 const KEY="mise-music",FADE=3,LEVEL=.55;
 let ctx=null,master=null,want="calm",cur=null,unlocked=false;const bufs={},loading={},subs=new Set();
 const on=()=>{try{return localStorage.getItem(KEY)!=="off"}catch(e){return true}};
-const file=m=>TRACKS[m]||TRACKS.calm;
+const file=m=>chosen[m]||TRACKS[m]||TRACKS.calm;
 function load(f){if(bufs[f])return Promise.resolve(bufs[f]);if(loading[f])return loading[f];
  return loading[f]=fetch(f).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>bufs[f]=b).catch(e=>{delete loading[f];throw e})}
 function play(){if(!ctx||!on())return;const f=file(want);if(cur&&cur.f===f)return;
@@ -34,7 +39,7 @@ function unlock(){if(unlocked)return;const AC=window.AudioContext||window.webkit
  if(ctx.state==="suspended")ctx.resume();play()}
 function start(){if(unlocked)return;["pointerdown","keydown","touchend"].forEach(e=>addEventListener(e,unlock,true))}
 // the room's mood, set by the game screens: one of the keys of TRACKS
-function mood(m){if(!(m in TRACKS)||m===want)return;want=m;play()}
+function mood(m){if(!(m in TRACKS)||m===want)return;const o=[TRACKS[m],...(ALT[m]||[])];chosen[m]=o[Math.floor(Math.random()*o.length)];want=m;play()}
 function toggle(){const n=!on();try{localStorage.setItem(KEY,n?"on":"off")}catch(e){}if(n){unlock();if(ctx&&ctx.state==="suspended")ctx.resume();play()}else if(ctx)silence();subs.forEach(f=>f(n));return n}
 function onChange(f){subs.add(f);return()=>subs.delete(f)}
 document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(on())ctx.resume()});
