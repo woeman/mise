@@ -69,7 +69,7 @@ function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r];
    Without WebGL the box shows a photo of the room instead. */
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 function camPhoto(el){el.innerHTML=`<img class="cc3d-photo" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">This browser can't show the 3D cameras.</span>`}
-function mount3d(el,id,venue=rid()){const go=()=>{ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return camPhoto(el);
+function mount3d(el,id,venue=rid()){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return camPhoto(el);
  const ok=()=>{off();if(el.isConnected)go()},bad=()=>{off();if(el.isConnected)camPhoto(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
  addEventListener("room3d-ready",ok);addEventListener("room3d-failed",bad)}
 function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
@@ -254,19 +254,25 @@ function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),c
  v.querySelectorAll(".g-mini").forEach(b=>twoTap(b,"Tap again: $450",()=>{M.train(st,r,b.dataset.p,b.dataset.s);save();toast("Course booked. Posted to the books as training.");staffTab()}));
  v.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{const p=M.hire(st,r,b.dataset.hire);save();toast(`${p.name} joins the team. Paid only when rostered.`);staffTab()})}
 
-/* ---------- the Decor tab: ambience, upgrades and the silly unlocks ---------- */
+/* ---------- the Decor tab: ambience, upgrades, Il Margine's view and the silly unlocks ---------- */
+/* Gemini's photographs out of Il Margine's glass (art/views/web). Scenery only: free, and no effect on ambience or the books. */
+const VIEWS=[["harbour","Harbour","Golden hour, lights on the water at night","harbour-golden-hour"],["cliffs","Cliffs","Sea and cliffs at sunset","cliffs-sunset"],["vineyard","Vineyard","Hills of vines at dusk","vineyard-dusk"],["street","Old town","A lane after rain","old-town-rain"],["terrace","City terrace","A winter evening over the city","city-terrace-winter"]];
+function viewCard(){const cur=st.m.view||"harbour";
+ return`<section class="w-card g-view"><h4>The view</h4><p class="small">What guests see through the glass. Free to change: it's scenery, so it doesn't move ambience or the books.</p>
+ <div class="g-views" role="radiogroup" aria-label="The view through the glass">${VIEWS.map(([k,n,d,img])=>`<button class="g-vw${k==cur?" on":""}" data-view="${k}" role="radio" aria-checked="${k==cur}"><img src="art/views/web/thumb-${img}.jpg" alt="" loading="lazy"><b>${n}</b><span>${d}</span></button>`).join("")}</div></section>`}
 function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netWorth(st),cash=st.bal["Cash at bank"]||0,cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} decor</h2></div>
  <div class="cctv small"><div class="cc3d"><img class="cc3d-photo" src="${ROOM_PHOTO[r]}" alt="Preview of the dining room"></div><div class="cc-ov" aria-hidden="true"><span class="cc-tl">PREVIEW · DINING ROOM</span></div></div>
  <div class="pad"><section class="w-card g-amb"><div class="g-ring" style="--p:${amb}"><b>${amb}</b><span>ambience</span></div><p class="small">A better room lifts what guests think is a fair price and how kindly they review you. Dates and big spenders care most; families and frugal tables less.</p></section>
  <section class="w-card"><h4>Upgrades</h4>${M.DECOR.map(([k,n,hint])=>{const lv=d[k]||0,cost=M.decorCost(r,lv);return`<div class="g-dec"><div><b>${n}</b><span>${hint}</span><span class="g-dots5">${[1,2,3,4].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span></div>${lv<4?`<button class="w-btn g-buy" data-k="${k}">${m0(cost)}</button>`:`<span class="g-max">Top level</span>`}</div>`}).join("")}
  <p class="small mute">Paid from cash at bank (${m0(cash)}) and recorded as fit-out, an asset, so it adds to net worth. Costs are game numbers.</p></section>
- <section class="w-card g-silly"><h4>Big ideas</h4>${cls?`<p class="small">Fantasy unlocks are switched off in class mode, so the classroom version stays realistic. Turn class mode off under More to see them.</p>`:
+ ${r=="fine"?viewCard():""}<section class="w-card g-silly"><h4>Big ideas</h4>${cls?`<p class="small">Fantasy unlocks are switched off in class mode, so the classroom version stays realistic. Turn class mode off under More to see them.</p>`:
   Object.entries(M.UNL).map(([k,u])=>{const own=st.m.unl[r][k],on=own===1,ok=nw>=u.need;return`<div class="g-unl ${k}${on?" on":""}"><div class="g-unlart">${k=="orca"?"🐋":"🌕"}</div><div><b>${u.n}</b><p class="small">${esc(u.d[r])}</p><p class="small mute">Fantasy unlock. Costs ${kf(u.cost[r])}, then ${kf(u.upkeep)} a week to run.</p>
    ${own?`<div class="w-row"><b>${on?"On":"Switched off"}</b><button class="w-toggle ${on?"on":""}" data-tog="${k}" aria-pressed="${on}" aria-label="${u.n}"><i></i></button></div>`:ok?`<button class="w-btn full g-unlb" data-u="${k}">Buy for ${kf(u.cost[r])}</button>`:`<div class="g-bar"><i style="width:${Math.max(2,Math.min(100,nw/u.need*100))}%"></i></div><p class="small mute">Unlocks at ${kf(u.need)} net worth (you have ${kf(nw)}).</p>`}</div></div>`}).join("")}</section></div>`);
  const v=V();v.querySelectorAll(".g-buy").forEach(b=>twoTap(b,"Tap again to buy",()=>{M.buyDecor(st,r,b.dataset.k);save();toast("Done. The room looks better already.");decorTab()}));
  v.querySelectorAll(".g-unlb").forEach(b=>twoTap(b,"Tap again. Really?",()=>{M.buyUnlock(st,r,b.dataset.u);save();toast("It's happening. Check the cameras.");decorTab()}));
- v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{M.toggleUnlock(st,r,b.dataset.tog);save();decorTab()})}
+ v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{M.toggleUnlock(st,r,b.dataset.tog);save();decorTab()});
+ v.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{st.m.view=b.dataset.view;save();window.ROOM3D&&ROOM3D.setView&&ROOM3D.setView(st.m.view);toast("The view is changed. Have a look on the cameras.");decorTab()})}
 
 /* ---------- the More tab: books, lessons, settings ---------- */
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
