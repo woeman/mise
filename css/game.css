@@ -242,3 +242,10 @@ button.w-link{background:none;border:0;padding:0;cursor:pointer}
 .wf-opts .w-btn.right{background:var(--w-basil);color:#fff8ea;box-shadow:none;opacity:1}
 .wf-opts .w-btn.wrong{box-shadow:inset 0 0 0 2px var(--w-tom);color:var(--w-tom);opacity:1}
 .wf-row .w-seg button{white-space:nowrap}
+/* Il Margine's view picker on the Decor tab */
+.g-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.g-vw{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:2px;padding:0 0 8px;border:1px solid var(--w-line);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer;overflow:hidden;min-height:44px}
+.g-vw img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
+.g-vw b{padding:0 8px;font-weight:600}
+.g-vw span{padding:0 8px;font-size:13px;color:var(--w-mute);line-height:1.3}
+.g-vw.on{border-color:var(--w-gold);box-shadow:0 0 0 2px var(--w-gold) inset}

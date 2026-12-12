@@ -1,17 +1,27 @@
 // Smoke test for Mise. Run: npm install && npx playwright install chromium && npm test
-// Checks: five weeks of trading balance, every screen renders, nothing scrolls sideways
+// Checks: five weeks of trading balance, The Pass foreshadows every coming event, every screen renders, nothing scrolls sideways
 // at phone width (390px), and the page logs no script errors.
 const path = require('path');
 const { chromium } = require('playwright');
 
 (async () => {
-  const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
+  // Served over http, because the 3D cameras are an ES module and browsers refuse modules from file://.
+  const root = path.resolve(__dirname, '..'), fs = require('fs'), http = require('http');
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+  const server = http.createServer((req, res) => {
+    const file = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
+    fs.readFile(file, (err, buf) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(buf); });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/index.html`;
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on('pageerror', e => errors.push('page error: ' + e.message));
-  // Web fonts may be blocked offline or in CI; any other failed request counts.
-  page.on('requestfailed', r => { if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url())) errors.push('failed request: ' + r.url()); });
+  // Web fonts, three.js (from a CDN) and Margin's optional study-XP script may be blocked offline or in CI; any other failed request counts.
+  const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|woeman\.github\.io\/margin\//;
+  page.on('requestfailed', r => { if (!offline.test(r.url())) errors.push('failed request: ' + r.url()); });
   page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
   await page.waitForTimeout(500);
@@ -41,14 +51,22 @@ const { chromium } = require('playwright');
     st.m.classMode = true; MISE.touch(st); const cls = MISE.forecast(st, 'pizza', 5).m.spend;
     if (!(orca >= 500) || cls >= 500) out.push('orca minimum spend or class mode is not working');
     if (MISE.layout('pizza', st).filter(t => t.room == 'long').length !== 3) out.push('class mode should put the long table back');
+    // The Pass: every event on the calendar for the next two weeks is in the issue, under the right night, with no unfilled {when}.
+    for (let w = 0; w < 30; w++) {
+      const t = now + w * 7 * SAM.DAY, I = PASS.issue(t), html = PASS.html(st, t);
+      if (/\{when\}|undefined|NaN/.test(html)) { out.push('The Pass issue ' + I.no + ' has a gap in its text'); break; }
+      for (let i = 1; i <= 13; i++) { if (i === 7) continue;
+        const d = new Date(Date.parse(I.mon + 'T00:00:00Z') + i * SAM.DAY).toISOString().slice(0, 10), ek = SAM.dayEvent(d);
+        if (ek !== 'none' && !(i < 7 ? I.week : I.next).some(x => x.ek === ek && x.days.includes(d))) out.push(`The Pass No. ${I.no} misses ${ek} on ${d}`); }
+    }
     localStorage.removeItem(SAM.KEY);
     return out;
   });
 
   // 2. Every screen renders without sideways scroll.
   const lessons = await page.evaluate(() => SAMM.LESSONS.length);
-  const routes = ['play', 'sam', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
-    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen'];
+  const routes = ['play', 'sam', 'sam-title', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-pass', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
+    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-daily', 'sam-room', 'sam-karen', 'sam-web'];
   const overflow = [];
   for (const r of routes) {
     await page.evaluate(h => { location.hash = h; }, r);
@@ -57,7 +75,13 @@ const { chromium } = require('playwright');
     if (w > 390) overflow.push(`${r} (${w}px)`);
   }
 
-  await browser.close();
+  // 3. The title page opens on #sam with one button into the game.
+  await page.evaluate(() => { location.hash = 'sam-more'; }); await page.waitForTimeout(60);
+  await page.evaluate(() => { location.hash = 'sam'; }); await page.waitForTimeout(120);
+  const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.w-btn').length === 1);
+  if (!titleOk) overflow.push('the title page is missing its one Enter button');
+
+  await browser.close(); server.close();
   const report = [
     ['Engine (Blake\'s restaurants)', simProblems],
     ['Sideways overflow', overflow],
