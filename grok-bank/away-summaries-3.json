@@ -1,0 +1,275 @@
+[
+  {
+    "id": 42,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Busy night with {covers} covers. {revenue} through the till despite a short wait on mains. {staff_name} kept the floor moving.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 43,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Smooth service overall. {wine_sold} bottles and {covers} guests. Close was on time.",
+    "suggestion": "Check roster for Friday"
+  },
+  {
+    "id": 44,
+    "mood": "stressed",
+    "trigger": "complaint",
+    "text": "Kitchen ran a little behind on the specials but {staff_name} managed expectations well. {revenue} was solid.",
+    "suggestion": "Restock house wine"
+  },
+  {
+    "id": 45,
+    "mood": "happy",
+    "trigger": "large_booking",
+    "text": "Large table of {covers} arrived together. {staff_name} coordinated the pass and we finished strong.",
+    "suggestion": "Follow up on supplier"
+  },
+  {
+    "id": 46,
+    "mood": "tired",
+    "trigger": "staff_short",
+    "text": "Quiet early then a rush after 8. {wine_sold} bottles moved and the team stayed calm.",
+    "suggestion": "Plan staff training"
+  },
+  {
+    "id": 47,
+    "mood": "satisfied",
+    "trigger": "wine_feature",
+    "text": "One complaint about wait time handled by {staff_name}. Overall {covers} covers and a clean close.",
+    "suggestion": "Update specials board"
+  },
+  {
+    "id": 48,
+    "mood": "chaotic",
+    "trigger": "kitchen_delay",
+    "text": "Wine feature sold well tonight. {wine_sold} bottles and good feedback on the pairings.",
+    "suggestion": "Review waste log"
+  },
+  {
+    "id": 49,
+    "mood": "smooth",
+    "trigger": "positive_review",
+    "text": "Staff short but {covers} through the door. {revenue} held up thanks to efficient service.",
+    "suggestion": "Book extra hand for weekend"
+  },
+  {
+    "id": 50,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Happy crowd all night. {staff_name} received several compliments. {covers} covers.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 51,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Kitchen delay on one dish but recovered. {revenue} and {wine_sold} both above average.",
+    "suggestion": "Check roster for Friday"
+  },
+  {
+    "id": 52,
+    "mood": "stressed",
+    "trigger": "complaint",
+    "text": "Busy night with {covers} covers. {revenue} through the till despite a short wait on mains. {staff_name} kept the floor moving.",
+    "suggestion": "Restock house wine"
+  },
+  {
+    "id": 53,
+    "mood": "happy",
+    "trigger": "large_booking",
+    "text": "Smooth service overall. {wine_sold} bottles and {covers} guests. Close was on time.",
+    "suggestion": "Follow up on supplier"
+  },
+  {
+    "id": 54,
+    "mood": "tired",
+    "trigger": "staff_short",
+    "text": "Kitchen ran a little behind on the specials but {staff_name} managed expectations well. {revenue} was solid.",
+    "suggestion": "Plan staff training"
+  },
+  {
+    "id": 55,
+    "mood": "satisfied",
+    "trigger": "wine_feature",
+    "text": "Large table of {covers} arrived together. {staff_name} coordinated the pass and we finished strong.",
+    "suggestion": "Update specials board"
+  },
+  {
+    "id": 56,
+    "mood": "chaotic",
+    "trigger": "kitchen_delay",
+    "text": "Quiet early then a rush after 8. {wine_sold} bottles moved and the team stayed calm.",
+    "suggestion": "Review waste log"
+  },
+  {
+    "id": 57,
+    "mood": "smooth",
+    "trigger": "positive_review",
+    "text": "One complaint about wait time handled by {staff_name}. Overall {covers} covers and a clean close.",
+    "suggestion": "Book extra hand for weekend"
+  },
+  {
+    "id": 58,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Wine feature sold well tonight. {wine_sold} bottles and good feedback on the pairings.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 59,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Staff short but {covers} through the door. {revenue} held up thanks to efficient service.",
+    "suggestion": "Check roster for Friday"
+  },
+  {
+    "id": 60,
+    "mood": "stressed",
+    "trigger": "complaint",
+    "text": "Happy crowd all night. {staff_name} received several compliments. {covers} covers.",
+    "suggestion": "Restock house wine"
+  },
+  {
+    "id": 61,
+    "mood": "happy",
+    "trigger": "large_booking",
+    "text": "Kitchen delay on one dish but recovered. {revenue} and {wine_sold} both above average.",
+    "suggestion": "Follow up on supplier"
+  },
+  {
+    "id": 62,
+    "mood": "tired",
+    "trigger": "staff_short",
+    "text": "Busy night with {covers} covers. {revenue} through the till despite a short wait on mains. {staff_name} kept the floor moving.",
+    "suggestion": "Plan staff training"
+  },
+  {
+    "id": 63,
+    "mood": "satisfied",
+    "trigger": "wine_feature",
+    "text": "Smooth service overall. {wine_sold} bottles and {covers} guests. Close was on time.",
+    "suggestion": "Update specials board"
+  },
+  {
+    "id": 64,
+    "mood": "chaotic",
+    "trigger": "kitchen_delay",
+    "text": "Kitchen ran a little behind on the specials but {staff_name} managed expectations well. {revenue} was solid.",
+    "suggestion": "Review waste log"
+  },
+  {
+    "id": 65,
+    "mood": "smooth",
+    "trigger": "positive_review",
+    "text": "Large table of {covers} arrived together. {staff_name} coordinated the pass and we finished strong.",
+    "suggestion": "Book extra hand for weekend"
+  },
+  {
+    "id": 66,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Quiet early then a rush after 8. {wine_sold} bottles moved and the team stayed calm.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 67,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "One complaint about wait time handled by {staff_name}. Overall {covers} covers and a clean close.",
+    "suggestion": "Check roster for Friday"
+  },
+  {
+    "id": 68,
+    "mood": "stressed",
+    "trigger": "complaint",
+    "text": "Wine feature sold well tonight. {wine_sold} bottles and good feedback on the pairings.",
+    "suggestion": "Restock house wine"
+  },
+  {
+    "id": 69,
+    "mood": "happy",
+    "trigger": "large_booking",
+    "text": "Staff short but {covers} through the door. {revenue} held up thanks to efficient service.",
+    "suggestion": "Follow up on supplier"
+  },
+  {
+    "id": 70,
+    "mood": "tired",
+    "trigger": "staff_short",
+    "text": "Happy crowd all night. {staff_name} received several compliments. {covers} covers.",
+    "suggestion": "Plan staff training"
+  },
+  {
+    "id": 71,
+    "mood": "satisfied",
+    "trigger": "wine_feature",
+    "text": "Kitchen delay on one dish but recovered. {revenue} and {wine_sold} both above average.",
+    "suggestion": "Update specials board"
+  },
+  {
+    "id": 72,
+    "mood": "chaotic",
+    "trigger": "kitchen_delay",
+    "text": "Busy night with {covers} covers. {revenue} through the till despite a short wait on mains. {staff_name} kept the floor moving.",
+    "suggestion": "Review waste log"
+  },
+  {
+    "id": 73,
+    "mood": "smooth",
+    "trigger": "positive_review",
+    "text": "Smooth service overall. {wine_sold} bottles and {covers} guests. Close was on time.",
+    "suggestion": "Book extra hand for weekend"
+  },
+  {
+    "id": 74,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Kitchen ran a little behind on the specials but {staff_name} managed expectations well. {revenue} was solid.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 75,
+    "mood": "busy",
+    "trigger": "rush",
+    "text": "Large table of {covers} arrived together. {staff_name} coordinated the pass and we finished strong.",
+    "suggestion": "Check roster for Friday"
+  },
+  {
+    "id": 76,
+    "mood": "stressed",
+    "trigger": "complaint",
+    "text": "Quiet early then a rush after 8. {wine_sold} bottles moved and the team stayed calm.",
+    "suggestion": "Restock house wine"
+  },
+  {
+    "id": 77,
+    "mood": "happy",
+    "trigger": "large_booking",
+    "text": "One complaint about wait time handled by {staff_name}. Overall {covers} covers and a clean close.",
+    "suggestion": "Follow up on supplier"
+  },
+  {
+    "id": 78,
+    "mood": "tired",
+    "trigger": "staff_short",
+    "text": "Wine feature sold well tonight. {wine_sold} bottles and good feedback on the pairings.",
+    "suggestion": "Plan staff training"
+  },
+  {
+    "id": 79,
+    "mood": "satisfied",
+    "trigger": "wine_feature",
+    "text": "Staff short but {covers} through the door. {revenue} held up thanks to efficient service.",
+    "suggestion": "Update specials board"
+  },
+  {
+    "id": 80,
+    "mood": "chaotic",
+    "trigger": "kitchen_delay",
+    "text": "Happy crowd all night. {staff_name} received several compliments. {covers} covers.",
+    "suggestion": "Review waste log"
+  }
+]
