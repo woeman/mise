@@ -1,0 +1,336 @@
+{
+  "attacks": [
+    {
+      "name": "Manager Demand",
+      "line": "I want to speak to the manager right now!",
+      "power": 2
+    },
+    {
+      "name": "One-Star Threat",
+      "line": "I'm leaving a one-star review if this isn't fixed.",
+      "power": 3
+    },
+    {
+      "name": "Table Complaint",
+      "line": "This table is too wobbly, do something!",
+      "power": 1
+    },
+    {
+      "name": "Food Temperature",
+      "line": "My pasta is cold, I demand it reheated.",
+      "power": 2
+    },
+    {
+      "name": "Service Delay",
+      "line": "We've been waiting forever for our drinks.",
+      "power": 2
+    },
+    {
+      "name": "Wrong Order",
+      "line": "This is not what I ordered, sort it out.",
+      "power": 2
+    },
+    {
+      "name": "Noise Complaint",
+      "line": "It's too loud in here, I can't hear myself.",
+      "power": 1
+    },
+    {
+      "name": "Bill Dispute",
+      "line": "There's an extra charge on the bill!",
+      "power": 3
+    },
+    {
+      "name": "Allergy Scare",
+      "line": "You didn't check for my allergy properly.",
+      "power": 3
+    },
+    {
+      "name": "Seating Issue",
+      "line": "We wanted a better table by the window.",
+      "power": 1
+    },
+    {
+      "name": "Portion Size",
+      "line": "These portions are tiny for the price.",
+      "power": 2
+    },
+    {
+      "name": "Staff Attitude",
+      "line": "Your waiter was rude to me earlier.",
+      "power": 2
+    },
+    {
+      "name": "Cleanliness",
+      "line": "There's a spot on the glass, unacceptable.",
+      "power": 1
+    },
+    {
+      "name": "Reservation Mixup",
+      "line": "My reservation isn't showing, fix it.",
+      "power": 2
+    },
+    {
+      "name": "Special Request",
+      "line": "I asked for no onions, and there are onions.",
+      "power": 2
+    },
+    {
+      "name": "Waiting Time",
+      "line": "I have a meeting, I can't wait any longer.",
+      "power": 2
+    },
+    {
+      "name": "Temperature Again",
+      "line": "The room is freezing, turn up the heat.",
+      "power": 1
+    },
+    {
+      "name": "Review Threat",
+      "line": "I'll post about this on social media.",
+      "power": 3
+    },
+    {
+      "name": "Manager Again",
+      "line": "Get the manager, I won't talk to anyone else.",
+      "power": 2
+    },
+    {
+      "name": "Food Quality",
+      "line": "This tastes off, I want a refund.",
+      "power": 3
+    },
+    {
+      "name": "Drink Issue",
+      "line": "My wine is corked, replace it now.",
+      "power": 2
+    },
+    {
+      "name": "Group Complaint",
+      "line": "The whole table is unhappy with the service.",
+      "power": 3
+    },
+    {
+      "name": "Lighting",
+      "line": "It's too dark to read the menu.",
+      "power": 1
+    },
+    {
+      "name": "Parking",
+      "line": "Your parking is terrible, do something.",
+      "power": 1
+    },
+    {
+      "name": "Kids Menu",
+      "line": "The kids meal is not suitable at all.",
+      "power": 2
+    },
+    {
+      "name": "Spice Level",
+      "line": "This is way too spicy, I said mild.",
+      "power": 2
+    },
+    {
+      "name": "Bill Again",
+      "line": "I'm not paying for this poor service.",
+      "power": 3
+    },
+    {
+      "name": "Atmosphere",
+      "line": "The vibe is off, I want to move tables.",
+      "power": 1
+    },
+    {
+      "name": "Staff Shortage",
+      "line": "You need more staff, this is ridiculous.",
+      "power": 2
+    },
+    {
+      "name": "Final Threat",
+      "line": "I'm never coming back if this continues.",
+      "power": 3
+    }
+  ],
+  "moves": [
+    {
+      "name": "Apologise Softly",
+      "description": "Offer a sincere apology and a smile.",
+      "role": "waiter",
+      "power": 1
+    },
+    {
+      "name": "Free Drink",
+      "description": "Bring a complimentary beverage to calm things.",
+      "role": "bartender",
+      "power": 2
+    },
+    {
+      "name": "Comp the App",
+      "description": "Remove the appetiser from the bill.",
+      "role": "supervisor",
+      "power": 2
+    },
+    {
+      "name": "Manager Chat",
+      "description": "Listen carefully and acknowledge the issue.",
+      "role": "manager",
+      "power": 3
+    },
+    {
+      "name": "Fresh Plate",
+      "description": "Send out a replacement dish from the kitchen.",
+      "role": "chef",
+      "power": 2
+    },
+    {
+      "name": "Seat Change",
+      "description": "Offer a different table with a better view.",
+      "role": "waiter",
+      "power": 1
+    },
+    {
+      "name": "Wine Tasting",
+      "description": "Suggest a different wine with a small sample.",
+      "role": "bartender",
+      "power": 2
+    },
+    {
+      "name": "Discount Offer",
+      "description": "Apply a small discount to the final bill.",
+      "role": "supervisor",
+      "power": 2
+    },
+    {
+      "name": "Personal Note",
+      "description": "Write a handwritten apology card.",
+      "role": "manager",
+      "power": 3
+    },
+    {
+      "name": "Kitchen Visit",
+      "description": "Invite the diner to see the kitchen briefly.",
+      "role": "chef",
+      "power": 1
+    },
+    {
+      "name": "Extra Bread",
+      "description": "Bring more complimentary bread and oil.",
+      "role": "waiter",
+      "power": 1
+    },
+    {
+      "name": "Cocktail Remix",
+      "description": "Make a custom drink just for them.",
+      "role": "bartender",
+      "power": 2
+    },
+    {
+      "name": "Priority Service",
+      "description": "Flag the table for faster attention.",
+      "role": "supervisor",
+      "power": 2
+    },
+    {
+      "name": "Follow-up Call",
+      "description": "Promise a call tomorrow to check in.",
+      "role": "manager",
+      "power": 3
+    },
+    {
+      "name": "Special Sauce",
+      "description": "Offer a house special sauce on the side.",
+      "role": "chef",
+      "power": 1
+    },
+    {
+      "name": "Kids Treat",
+      "description": "Bring a small sweet for any children.",
+      "role": "waiter",
+      "power": 1
+    },
+    {
+      "name": "Dessert on Us",
+      "description": "Comp a dessert to end on a high note.",
+      "role": "bartender",
+      "power": 2
+    },
+    {
+      "name": "Table Reset",
+      "description": "Clear and reset the table completely.",
+      "role": "supervisor",
+      "power": 2
+    },
+    {
+      "name": "Owner Message",
+      "description": "Share a personal message from the owner.",
+      "role": "manager",
+      "power": 3
+    },
+    {
+      "name": "Chef's Special",
+      "description": "Prepare a quick off-menu item.",
+      "role": "chef",
+      "power": 2
+    },
+    {
+      "name": "Warm Welcome",
+      "description": "Re-greet the table with extra warmth.",
+      "role": "waiter",
+      "power": 1
+    },
+    {
+      "name": "Sparkling Water",
+      "description": "Replace drinks with sparkling water.",
+      "role": "bartender",
+      "power": 1
+    },
+    {
+      "name": "Bill Split Help",
+      "description": "Assist with splitting the bill fairly.",
+      "role": "supervisor",
+      "power": 2
+    },
+    {
+      "name": "Loyalty Offer",
+      "description": "Offer a discount on the next visit.",
+      "role": "manager",
+      "power": 3
+    },
+    {
+      "name": "Fresh Garnish",
+      "description": "Add a fresh garnish to the plate.",
+      "role": "chef",
+      "power": 1
+    },
+    {
+      "name": "Menu Explain",
+      "description": "Explain the menu items in detail.",
+      "role": "waiter",
+      "power": 1
+    },
+    {
+      "name": "Mocktail Option",
+      "description": "Suggest a non-alcoholic alternative.",
+      "role": "bartender",
+      "power": 2
+    },
+    {
+      "name": "Section Move",
+      "description": "Move the table to a quieter section.",
+      "role": "supervisor",
+      "power": 2
+    },
+    {
+      "name": "Feedback Form",
+      "description": "Provide a feedback form and listen.",
+      "role": "manager",
+      "power": 2
+    },
+    {
+      "name": "Kitchen Apology",
+      "description": "Have the chef personally apologise.",
+      "role": "chef",
+      "power": 3
+    }
+  ]
+}
