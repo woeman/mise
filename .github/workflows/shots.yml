@@ -1,0 +1,13 @@
+name: preview shots (temporary)
+on: { push: { branches: [preview-shots-title-kitchen] } }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install && npx playwright install --with-deps chromium
+      - run: node shots.cjs
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots/ }
