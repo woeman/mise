@@ -19,14 +19,8 @@ Originals (PNG) go in `art/tutorial/`, the web copies (WebP, quality about 80) i
 | `dish-rib-eye.webp` | 384×384 | Sliced dry-aged rib-eye on a white plate, from above | batch-2/web/dish-steak.webp |
 | `dish-beef-cheek.webp` | 384×384 | Slow-braised beef cheek on soft polenta, from above | batch-next/web/dish-osso-buco.webp |
 | `dish-sausage-ragu.webp` | 384×384 | Pork and fennel sausage ragù with rigatoni, from above | batch-next/web/dish-spaghetti-alla-vodka.webp |
-| `scene-ask-blake.webp` | 960×410 | Blake behind the bar, smiling, ready for a question | staff/web/blake-hero.webp |
-| `tab-menu.webp` | 384×384 | A plated pasta dish, from above | batch-next/web/dish-carbonara.webp |
-| `tab-staff.webp` | 384×384 | The head chef in whites, portrait | staff/web/head-chef.webp |
-| `tab-decor.webp` | 384×384 | A wall of wine bottles in warm light | batch-2/web/il-margine-wine-wall.jpg |
 | `plan-extra-waiter.webp` | 480×270 | A waiter carrying plates through a packed Friday room | away/web/away-busy.webp |
 | `plan-new-prices.webp` | 480×270 | A menu board being rewritten in chalk | batch-2/web/il-margine-bar.jpg |
 | `plan-lean-roster.webp` | 480×270 | A quiet weeknight room with a few tables | away/web/away-quiet-lunch.webp |
 
 Blake: dark wavy hair with a grey streak, a moustache, a green tweed waistcoat over a cream linen shirt, a watch, a pencil in his pocket. Match art/staff/web/blake.webp and blake-hero.webp.
-
-Each step also has a soft photo behind its card, taken from existing Mise art (`bg` in STEPS); those need nothing new.
