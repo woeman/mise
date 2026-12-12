@@ -1,1 +1,16 @@
-PLACEHOLDER_WILL_BE_REPLACED
+[
+  {
+    "id": 1,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Quiet night overall. {covers} covers and {revenue} through the till. {staff_name} handled the floor without any drama or delays.",
+    "suggestion": "Review mid-week specials"
+  },
+  {
+    "id": 2,
+    "mood": "calm",
+    "trigger": "normal",
+    "text": "Steady service all evening. {covers} through the door and {wine_sold} bottles moved. Nothing broke and the close was clean.",
+    "suggestion": "Review mid-week specials"
+  }
+]
