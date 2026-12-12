@@ -49,7 +49,7 @@ body.bt-on .g-toast{z-index:80}
 .bt-pics.n1 img{aspect-ratio:21/9}
 .bt-pics figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(8,6,4,.85));font:600 14px/1.1 var(--lx-head,Georgia,serif);color:#f6ecda;letter-spacing:.02em}
 .bt-card.big .bt-face{max-height:min(32svh,280px);aspect-ratio:auto;height:min(32svh,280px)}
-.bt-card{max-height:calc(100svh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.bt-card{max-height:calc(100svh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5a4632 transparent}
 .bt-card.ask .bt-face{width:60px;height:75px}
 
 /* the two decisions */
@@ -145,7 +145,8 @@ body.ba-on,body.bt-on .tp{overflow:hidden}
 .bt-card.enter .bt-opt:nth-child(2){animation-delay:.42s}
 .bt-card.enter .bt-opt:nth-child(3){animation-delay:.5s}
 .bt-pics img{animation:btDrift 14s ease-in-out .4s infinite alternate}
-.bt-bg{animation:btDrift 20s ease-in-out infinite alternate}
+@keyframes btPan{from{object-position:35% 50%}to{object-position:65% 50%}}
+.bt-bg{animation:btPan 24s ease-in-out infinite alternate} /* pans inside its box, so the card never grows a scrollbar */
 .bt.out{animation:btFade .25s reverse both}
 .bt-offer{animation:btInX .45s cubic-bezier(.2,.8,.2,1) both}
 
