@@ -179,3 +179,8 @@ body.tp-on{overflow:hidden}
 .ps-none{color:var(--w-mute)}
 .ps-card .ps-cardh{font-family:var(--lx-head);font-weight:600;font-size:22px;letter-spacing:0;text-transform:none;color:var(--w-ink);margin:6px 0 4px}
 @media (max-width:380px){.ps-thumb{width:68px;height:68px}}
+
+/* ChatGPT's away scenes and cellar bottles */
+.g-awimg{display:block;width:calc(100% + 32px);max-width:none;margin:-16px -16px 12px;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.tp-away{display:flex;align-items:center;gap:10px}.tp-away img{flex:none;width:64px;height:36px;object-fit:cover;border-radius:6px}
+.g-shelf{display:flex;gap:2px;overflow:hidden;margin:-4px 0 10px;border-radius:8px;background:#1a110b}.g-shelf img{flex:1 1 0;min-width:0;height:80px;object-fit:cover}

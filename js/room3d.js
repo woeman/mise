@@ -186,7 +186,7 @@ const ART = new URL("../art/3d/web/", import.meta.url).href;
 const loader = new THREE.TextureLoader();
 // swap a material onto a photo: rx, ry are tiles per metre on boxes (or per face on other shapes); tint multiplies the photo
 function photo(m, name, rx, ry = rx, tint = 0xffffff, bump = 0) {
-  loader.load(ART + name, t => {
+  loader.load(/^https?:/.test(name) ? name : ART + name, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
     m.map = t; m.bumpMap = bump ? t : null; if (bump) m.bumpScale = bump; m.color.setHex(tint); m.needsUpdate = true;
   }, undefined, () => {});
@@ -200,6 +200,9 @@ photo(C.wood, "walnut-tabletop.jpg", 1, 1, 0xe8d0b8); photo(C.woodDark, "walnut-
 photo(C.cloth, "white-linen.jpg", 1.2, 1.2, 0xffffff, 0.3);
 photo(C.leather, "burgundy-velvet.jpg", 2);
 photo(C.brass, "aged-brass.jpg", 1);
+// ChatGPT's kitchen textures (art/textures/kitchen/web)
+const KART = new URL("../art/textures/kitchen/web/", import.meta.url).href;
+photo(C.steel, KART + "steel-brushed.jpg", 1, 1, 0xffffff); photo(C.copper, KART + "copper-pot.jpg", 1.5, 1.5, 0xffffff);
 // dishes seen from above, laid on the plates once loaded; the crumbs plate shows a table near the end of its meal
 const DISHES = ["margherita", "diavola", "funghi", "carbonara", "prawn-linguine", "agnolotti", "garlic-bread", "fried-olives", "market-fish", "steak", "tiramisu"];
 const dishMats = [], DISH_GEO = new THREE.PlaneGeometry(0.33, 0.33).rotateX(-Math.PI / 2);
@@ -945,14 +948,16 @@ const KX = 7.2;
 part(MC.panelDark, BOX, KX, 0.5, -4.1, 0, 0.6, 1.0, 5.2);
 part(C.steel, BOX, KX, 1.04, -4.1, 0, 0.75, 0.08, 5.3);
 for (let z = -6.1; z <= -2.1; z += 1.3) { part(cord, CYL, KX, 2.75, z, 0, 0.02, 1.7, 0.02); part(glow(0xffb060), ROUND, KX, 1.9, z, 0, 0.22, 0.02, 0.22); part(C.steel, CYL, KX, 1.95, z, 0, 0.26, 0.1, 0.26); }
-part(C.tile, BOX, 8.65, 0.006, -4.1, 0, 2.9, 0.01, 6.0);
+const kFloor = mat(0x2a2a2a, { roughness: 0.9 }); photo(kFloor, KART + "rubber-mat.jpg", 1.5, 1.5, 0xffffff);
+part(kFloor, BOX, 8.65, 0.006, -4.1, 0, 2.9, 0.01, 6.0);
 part(C.steel, BOX, 9.55, 0.45, -4.1, 0, 0.9, 0.9, 5.4);
 part(MC.black, BOX, 9.55, 0.92, -4.1, 0, 0.92, 0.04, 5.4);
 for (let z = -6.2; z <= -2.2; z += 0.8) { part(glow(0x4a8cff), ROUND, 9.45, 0.95, z, 0, 0.3, 0.01, 0.3); part(C.copper, CYL, 9.45, 1.02, z + 0.05, 0, 0.32, 0.12, 0.32); }
-part(C.steel, BOX, 9.6, 2.8, -4.1, 0, 1.1, 0.5, 5.4);
+const hoodM = mat(0x8a8a88, { roughness: 0.35, metalness: 0.7 }); photo(hoodM, KART + "steel-hood.jpg", 1, 1, 0xffffff);
+part(hoodM, BOX, 9.6, 2.8, -4.1, 0, 1.1, 0.5, 5.4);
 part(C.steel, BOX, 8.6, 0.45, -1.6, 0, 2.6, 0.9, 0.6); part(C.steel, BOX, 8.6, 0.92, -1.6, 0, 2.6, 0.04, 0.62);
 for (let z = -6.0; z <= -2.4; z += 0.45) part(C.copper, CYL, 9.9, 2.0 + (Math.round(z * 10) % 2) * 0.1, z, 0, 0.3, 0.05, 0.3, Math.PI / 2);
-const tileWall = mat(0xf2efe8, { roughness: 0.3 }); photo(tileWall, "terracotta-tile.jpg", 2, 2, 0xffffff);
+const tileWall = mat(0xf2efe8, { roughness: 0.3 }); photo(tileWall, KART + "kitchen-tile-white.jpg", 1, 1, 0xffffff);
 part(tileWall, BOX, 10.0, 1.8, -4.1, 0, 0.04, 2.0, 6.0);
 
 // the private room: glass walls in brass, one round table for eight, its own chandelier
