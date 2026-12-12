@@ -106,10 +106,10 @@ const { chromium } = require('playwright');
   if (!await page.evaluate(() => !!document.querySelector('.g-top a.g-brand[href="#sam-title"]'))) tour.push('the Mise wordmark is not a link to the title page');
   await page.click('.g-top [data-ask]'); await page.waitForTimeout(100);
   await page.click('.ba-chips button'); await page.waitForTimeout(50);
-  await page.fill('#baIn', 'who is frank'); await page.press('#baIn', 'Enter'); await page.waitForTimeout(50);
+  await page.fill('#baIn', 'who is frank'); await page.press('#baIn', 'Enter'); await page.waitForTimeout(900); // Blake "types" for a moment
   const said = await page.evaluate(() => [...document.querySelectorAll('.ba-a p')].map(p => p.textContent));
   if (said.length !== 2 || !/Frank/.test(said[1])) tour.push('Ask Blake did not answer: ' + JSON.stringify(said));
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   if (await page.evaluate(() => !!document.querySelector('.ba'))) tour.push('Escape did not close Ask Blake');
 
   await browser.close(); server.close();
