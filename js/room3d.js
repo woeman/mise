@@ -761,7 +761,10 @@ function dress(p) {
   p.drawn = []; p.g.add(m); p.g.scale.setScalar(1); p.scale = 1; p.skirt = null;
   Object.assign(p, { real: true, model: m, hipH: src.hipH, body: bone.spine, hip: bone.hips, legL: bone.thigh_L, legR: bone.thigh_R, kneeL: bone.shin_L, kneeR: bone.shin_R, armL: bone.upperarm_L, armR: bone.upperarm_R, elbowL: bone.forearm_L, elbowR: bone.forearm_R });
   held.forEach(h => { h.position.y += 0.36; bone.forearm_R.add(h); });
-  if (p.kind === "chef") { const t = new THREE.Mesh(toqueGeo, toqueMat); t.position.y = src.headTop - 0.035; t.castShadow = true; bone.head.add(t); }
+  if (p.kind === "chef") {
+    const t = new THREE.Mesh(toqueGeo, toqueMat); t.position.y = src.headTop - 0.035; t.castShadow = true; bone.head.add(t);
+    p.g.scale.setScalar(1.05); p.hipH = src.hipH * 1.05; bone.head.scale.setScalar(0.9); // adult proportions: a little taller, a smaller head
+  }
   if (p.seated) seatPose(p); else stand(p);
 }
 const loadPeople = () => {
@@ -928,6 +931,7 @@ let chefs = [];
 // the pizza chef works in front of the oven mouth, facing it; the other two behind the pass, facing the room
 for (const [x, z, ry, sway] of [[OX, MOUTH_Z + 0.7, Math.PI, 0.3], [0.2, -6.15, 0, 0.9], [3.4, -6.15, 0, 0.9]]) {
   const c = person("chef"); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.home = { x, z, ry }; c.axis = "x"; c.sway = sway; chefs.push(c);
+  if (x === OX) c.style = "stir"; // the pizza chef tends the oven
 }
 let bartender = person("waiter"); bartender.g.position.set(-9.3, 0, -1); bartender.g.rotation.y = Math.PI / 2; bartender.home = { x: -9.3, z: -1, ry: Math.PI / 2 }; bartender.axis = "z"; bartender.sway = 2.5;
 let bar = [];
@@ -981,7 +985,7 @@ function tickCandles(t) {
   });
   c.flames.instanceMatrix.needsUpdate = true; col.needsUpdate = true;
 }
-const STEAM = 48;
+const STEAM = 64;
 const steamGeo = new THREE.BufferGeometry();
 steamGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(STEAM * 3), 3));
 steamGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(STEAM * 3), 3));
@@ -991,6 +995,7 @@ const wisps = Array.from({ length: STEAM }, () => ({ life: 0, x: 0, y: 0, z: 0, 
 function tickSteam(dt, now) {
   const fresh = [];
   for (const t of tables) if (t.servedAt && now - t.servedAt < 14) t.plates.children.forEach(m => { if (m.userData.food) fresh.push(m.position); });
+  if (V.stove && phase !== "closed") fresh.push(...V.stove, ...V.stove); // the range steams steadily, more than a plate
   const pos = steamGeo.attributes.position, col = steamGeo.attributes.color;
   wisps.forEach((w, i) => {
     if (w.life <= 0 && fresh.length && Math.random() < dt * 3) { const p = pick(fresh); Object.assign(w, { life: rand(1.6, 2.6), max: 0, x: p.x + rand(-0.04, 0.04), y: p.y + 0.05, z: p.z + rand(-0.04, 0.04), dx: rand(-0.05, 0.05) }); w.max = w.life; }
@@ -1028,7 +1033,7 @@ function makeMeal(table, n, group) {
 const VENUES = {};
 let V = null;
 function pack(id, group, walls, extra) {
-  const lights = []; group.traverse(o => { if (o.isPointLight) { o.userData.base = o.intensity; lights.push(o); } });
+  const lights = []; group.traverse(o => { if (o.isPointLight || o.isSpotLight) { o.userData.base = o.intensity; lights.push(o); } });
   VENUES[id] = Object.assign({ id, group, walls, tables, candles: makeCandles(candleSpots, group), AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar, lights }, extra);
 }
 pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenLight, fire: fireMat, bg: 0x140d08 });
@@ -1247,22 +1252,88 @@ for (let k = 0; k < 2; k++) part(C.brass, BOX, -9.85, 1.4 + k * 0.6, 3.7, 0, 0.3
 }
 for (const z of [1.8, 3.1, 4.4, 5.7]) { part(C.brass, CYL, MBX + 0.8, 0.35, z, 0, 0.05, 0.7, 0.05); part(MC.velvet, ROUND, MBX + 0.8, 0.74, z, 0, 0.44, 0.12, 0.44); }
 
-// the open kitchen in the back right corner: a steel pass, the range, copper pans, a hood
+// the open kitchen in the back right corner: a steel pass under four heat lamps with plates waiting, the range with pans on the go,
+// copper pans hung on a rail, a hood with a light strip under it. The range stops short of the side counter, so no worktops overlap.
 const KX = 7.2;
 part(MC.panelDark, BOX, KX, 0.5, -4.1, 0, 0.6, 1.0, 5.2);
 part(C.steel, BOX, KX, 1.04, -4.1, 0, 0.75, 0.08, 5.3);
-for (let z = -6.1; z <= -2.1; z += 1.3) { part(cord, CYL, KX, 2.75, z, 0, 0.02, 1.7, 0.02); part(glow(0xffb060), ROUND, KX, 1.9, z, 0, 0.22, 0.02, 0.22); part(C.steel, CYL, KX, 1.95, z, 0, 0.26, 0.1, 0.26); }
 const kFloor = mat(0x2a2a2a, { roughness: 0.9 }); photo(kFloor, KART + "rubber-mat.jpg", 1.5, 1.5, 0xffffff);
 part(kFloor, BOX, 8.65, 0.006, -4.1, 0, 2.9, 0.01, 6.0);
-part(C.steel, BOX, 9.55, 0.45, -4.1, 0, 0.9, 0.9, 5.4);
-part(MC.black, BOX, 9.55, 0.92, -4.1, 0, 0.92, 0.04, 5.4);
-for (let z = -6.2; z <= -2.2; z += 0.8) { part(glow(0x4a8cff), ROUND, 9.45, 0.95, z, 0, 0.3, 0.01, 0.3); part(C.copper, CYL, 9.45, 1.02, z + 0.05, 0, 0.32, 0.12, 0.32); }
+part(C.steel, BOX, 9.55, 0.45, -4.4, 0, 0.9, 0.9, 4.8);
+part(MC.black, BOX, 9.55, 0.92, -4.4, 0, 0.92, 0.04, 4.8);
 const hoodM = mat(0x8a8a88, { roughness: 0.35, metalness: 0.7 }); photo(hoodM, KART + "steel-hood.jpg", 1, 1, 0xffffff);
 part(hoodM, BOX, 9.6, 2.8, -4.1, 0, 1.1, 0.5, 5.4);
-part(C.steel, BOX, 8.6, 0.45, -1.6, 0, 2.6, 0.9, 0.6); part(C.steel, BOX, 8.6, 0.92, -1.6, 0, 2.6, 0.04, 0.62);
-for (let z = -6.0; z <= -2.4; z += 0.45) part(C.copper, CYL, 9.9, 2.0 + (Math.round(z * 10) % 2) * 0.1, z, 0, 0.3, 0.05, 0.3, Math.PI / 2);
-const tileWall = mat(0xf2efe8, { roughness: 0.3 }); photo(tileWall, KART + "kitchen-tile-white.jpg", 1, 1, 0xffffff);
+part(glow(0xfff0d6), BOX, 9.5, 2.546, -4.4, 0, 0.36, 0.01, 4.4); // the light strip under the hood
+part(C.steel, BOX, 8.79, 0.45, -1.6, 0, 2.36, 0.9, 0.6); part(C.steel, BOX, 8.79, 0.92, -1.6, 0, 2.36, 0.04, 0.62);
+const tileWall = mat(0xf2efe8, { roughness: 0.3 }); photo(tileWall, KART + "kitchen-tile-white.jpg", 1, 1, 0xf3e9da);
 part(tileWall, BOX, 10.0, 1.8, -4.1, 0, 0.04, 2.0, 6.0);
+// pans: lathed with a real rim and an inside, so they read as pans and not discs; the handles point at the cook
+const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+const PAN = lathe([[0.001, 0], [0.118, 0], [0.132, 0.01], [0.14, 0.058], [0.133, 0.058], [0.125, 0.014], [0.112, 0.006], [0.001, 0.006]]);
+const POT = lathe([[0.001, 0], [0.138, 0], [0.145, 0.012], [0.145, 0.25], [0.152, 0.258], [0.137, 0.258], [0.137, 0.012], [0.001, 0.012]]);
+const panSteel = mat(0xc9c6c0, { roughness: 0.28, metalness: 0.85, side: THREE.DoubleSide }), panCopper = mat(0xc0703f, { roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide });
+const iron = mat(0x141414, { roughness: 0.6, metalness: 0.4 }), flame = glow(0x3f7dff);
+const RING = new THREE.TorusGeometry(0.11, 0.007, 5, 24).rotateX(Math.PI / 2);
+const food = {
+  sugo: mat(0x9a2414, { roughness: 0.32 }), prawn: mat(0xe57a48, { roughness: 0.45 }), herb: mat(0x3d6a26, { roughness: 0.7 }),
+  risotto: mat(0xe2cf98, { roughness: 0.6 }), grain: mat(0xf0e2bc, { roughness: 0.6 }), broth: mat(0xa8721e, { roughness: 0.15 }),
+  fish: mat(0xc98a46, { roughness: 0.5 }), sear: mat(0x7a4420, { roughness: 0.55 }), lemon: mat(0xf0cf4a, { roughness: 0.5 }),
+  shell: mat(0xd8c9ae, { roughness: 0.55 }), oil: mat(0xb9962e, { roughness: 0.12 })
+};
+const PRAWN = new THREE.TorusGeometry(0.026, 0.011, 6, 10, Math.PI * 1.35).rotateX(Math.PI / 2), SHELL = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+const RANGE_X = 9.45, PAN_Y = 0.956, stove = [];
+for (const z of [-6.2, -5.4, -4.6, -3.8, -3.0, -2.2]) {
+  part(iron, BOX, RANGE_X, 0.947, z, 0, 0.34, 0.014, 0.018); part(iron, BOX, RANGE_X, 0.947, z, 0, 0.018, 0.014, 0.34);
+  part(flame, RING, RANGE_X, 0.944, z, 0, 1.12, 1, 1.12);
+}
+const pan = (z, m, handle = C.steel) => { part(m, PAN, RANGE_X, PAN_Y, z); part(handle, BOX, RANGE_X - 0.27, PAN_Y + 0.05, z, 0, 0.27, 0.016, 0.024, 0, -0.16); stove.push(new THREE.Vector3(RANGE_X, PAN_Y + 0.03, z)); };
+const sauce = (z, m, y = PAN_Y + 0.013) => part(m, ROUND, RANGE_X, y, z, 0, 0.245, 0.012, 0.245);
+const bits = (z, m, geo, n, s, y, r = 0.08) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rand(-0.3, 0.3), d = rand(0.02, r); part(m, geo, RANGE_X + Math.cos(a) * d, y, z + Math.sin(a) * d, rand(0, 6.3), s[0], s[1], s[2]); } };
+// tomato sugo with prawns in copper
+pan(-6.2, panCopper, C.brass); sauce(-6.2, food.sugo); bits(-6.2, food.prawn, PRAWN, 6, [1, 1, 1], PAN_Y + 0.024); bits(-6.2, food.herb, SPH, 7, [0.012, 0.006, 0.012], PAN_Y + 0.022);
+// a stockpot of broth with a ladle in it
+part(panSteel, POT, RANGE_X, PAN_Y, -5.4); part(food.broth, ROUND, RANGE_X, PAN_Y + 0.2, -5.4, 0, 0.27, 0.01, 0.27);
+part(C.steel, CYL, RANGE_X - 0.06, PAN_Y + 0.33, -5.4, 0, 0.012, 0.3, 0.012, 0, 0.35); stove.push(new THREE.Vector3(RANGE_X, PAN_Y + 0.22, -5.4));
+// risotto, with rice and parsley through it
+pan(-4.6, panSteel); sauce(-4.6, food.risotto, PAN_Y + 0.016); bits(-4.6, food.grain, SPH, 26, [0.012, 0.008, 0.012], PAN_Y + 0.024, 0.1); bits(-4.6, food.herb, SPH, 8, [0.01, 0.005, 0.01], PAN_Y + 0.026);
+// -3.8 is left free, its flame showing
+// fish fillets searing in butter, a lemon cheek
+pan(-3.0, panSteel); sauce(-3.0, food.oil, PAN_Y + 0.009);
+for (const [dz, ry] of [[-0.045, 0.3], [0.05, -0.2]]) { part(food.fish, BOX, RANGE_X, PAN_Y + 0.022, -3.0 + dz, ry, 0.15, 0.024, 0.065); part(food.sear, BOX, RANGE_X, PAN_Y + 0.0345, -3.0 + dz, ry, 0.13, 0.002, 0.05); }
+part(food.lemon, SHELL, RANGE_X + 0.07, PAN_Y + 0.012, -2.93, 0, 0.03, 0.022, 0.024);
+// clams opening in white wine
+pan(-2.2, panCopper, C.brass); sauce(-2.2, food.oil, PAN_Y + 0.009); bits(-2.2, food.shell, SHELL, 14, [0.022, 0.012, 0.018], PAN_Y + 0.016, 0.095); bits(-2.2, food.herb, SPH, 6, [0.01, 0.005, 0.01], PAN_Y + 0.03);
+// copper pans hung by their handles from a rail on the tiles
+part(C.steel, CYL, 9.93, 2.36, -4.3, 0, 0.02, 4.4, 0.02, Math.PI / 2);
+[0.15, 0.12, 0.14, 0.1, 0.15, 0.12, 0.13].forEach((r, i) => {
+  const z = -6.15 + i * 0.6, top = 2.31 - 0.12, m = i % 3 === 2 ? panSteel : panCopper;
+  part(C.brass, BOX, 9.95, (2.36 + top) / 2, z, 0, 0.01, 2.36 - top, 0.024);
+  part(m, ROUND, 9.955, top - r, z, 0, r * 2, 0.034, r * 2, 0, Math.PI / 2);
+});
+// heat lamps over the pass: an enamel dome lit inside, a bright bulb, a soft cone of light and a real spotlight on the plates
+const domeIn = new THREE.MeshBasicMaterial({ color: 0xffd9a0, side: THREE.BackSide }), domeOut = mat(0x1e2b24, { roughness: 0.4, metalness: 0.35 });
+const shaftTex = canvasTex(64, (x, n) => { const g = x.createLinearGradient(0, 0, 0, n); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(0.35, "rgba(255,255,255,.18)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); });
+shaftTex.wrapS = shaftTex.wrapT = THREE.ClampToEdgeWrapping;
+const shaft = new THREE.MeshBasicMaterial({ color: 0xffc27a, map: shaftTex, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const SHAFT = new THREE.ConeGeometry(0.42, 0.8, 24, 1, true);
+for (const z of [-6.1, -4.8, -3.5, -2.2]) {
+  part(cord, CYL, KX, 2.78, z, 0, 0.016, 1.64, 0.016);
+  part(domeOut, DOME, KX, 1.93, z, 0, 0.17, 0.13, 0.17); part(domeIn, DOME, KX, 1.93, z, 0, 0.165, 0.125, 0.165);
+  part(C.brass, CYL, KX, 2.065, z, 0, 0.05, 0.03, 0.05);
+  part(glow(0xfff3d8), SPH, KX, 1.95, z, 0, 0.07, 0.06, 0.07);
+  part(shaft, SHAFT, KX, 1.52, z);
+  const s = new THREE.SpotLight(0xffc887, 5, 4.5, 0.62, 0.8, 1.5); s.position.set(KX, 1.9, z); s.target.position.set(KX + 0.15, 1.0, z);
+  if (z === -4.8 || z === -3.5) { s.castShadow = true; s.shadow.mapSize.set(512, 512); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.02; s.shadow.radius = 4; }
+  M_GROUP.add(s, s.target);
+}
+{ const s = new THREE.SpotLight(0xfff0dc, 4, 4, 1.05, 0.9, 1.4); s.position.set(9.5, 2.5, -4.4); s.target.position.set(9.5, 0.9, -4.4); M_GROUP.add(s, s.target); } // under the hood, on the pans
+// plates waiting at the pass, ChatGPT's dishes seen from above (Il Margine's menu: no pizza)
+const passFood = new THREE.Group(); M_GROUP.add(passFood);
+[["agnolotti", -6.0], ["prawn-linguine", -5.3], ["market-fish", -4.55], ["steak", -3.8], ["carbonara", -3.05], ["tiramisu", -2.35]].forEach(([d, z], i) => {
+  const x = KX + (i % 2 ? 0.08 : -0.08), pl = new THREE.Mesh(G.plate, plateMat), f = new THREE.Mesh(DISH_GEO, plateMat);
+  pl.position.set(x, 1.095, z); f.position.set(x, 1.112, z); f.rotation.y = rand(0, 6.3); f.visible = false; pl.castShadow = pl.receiveShadow = f.receiveShadow = true;
+  dishMat(d, m => { f.material = m; f.visible = true; }); passFood.add(pl, f);
+});
 
 // the private room: a finished wall to the dining room (panelled below, glazed above in brass, a doorway with an architrave),
 // a solid panelled wall to the kitchen side with a painting, one round table for eight and its own chandelier.
@@ -1387,7 +1458,7 @@ flush();
   };
   for (const [x, z] of [[-4.8, -3.4], [1.6, -3.4], [-4.8, 2.2], [1.6, 2.2]]) chand(x, z);
   chand(7.6, 4.8, 0.8);
-  const kl = new THREE.PointLight(0xfff0dc, 8, 7, 1.6); kl.position.set(8.6, 2.4, -4.1); M_GROUP.add(kl);
+  const kl = new THREE.PointLight(0xfff0dc, 3.5, 7, 1.6); kl.position.set(8.4, 2.4, -4.1); // a soft fill; the heat lamps and the hood light do the rest M_GROUP.add(kl);
   const bl = new THREE.PointLight(0xffc890, 6, 6, 1.6); bl.position.set(-8.4, 2.2, 3.7); M_GROUP.add(bl);
   const wl = new THREE.PointLight(0xffd6a0, 5, 5, 1.8); wl.position.set(-9, 1.8, -3.5); M_GROUP.add(wl);
   flush();
@@ -1397,8 +1468,9 @@ flush();
 AX = [-4.8, -1.6, 1.6, 4.7]; AZ = [-8.3, -6.2, -3.4, -0.6, 2.2, 5.4]; // -8.3 is out on the terrace, through the doors at x -1.6
 DOOR = { x: -1.6, z: 7.8 }; PASS = { x: 6.5, z: -4.1 };
 for (let i = 0; i < 3; i++) { const w = person("butler"); const h = { x: 6.5, z: -5.3 + i * 1.2, ry: -Math.PI / 2 }; w.g.position.set(h.x, 0, h.z); w.g.rotation.y = h.ry; w.home = h; w.job = null; waiters.push(w); }
-for (const [x, z, ry] of [[7.9, -5.2, -Math.PI / 2], [7.9, -3.0, -Math.PI / 2], [9.0, -4.1, Math.PI / 2]]) {
-  const c = person("chef"); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.home = { x, z, ry }; c.axis = "z"; c.sway = 0.6; chefs.push(c);
+// two plate up at the pass, facing the room; one cooks at the range, facing the pans
+for (const [x, z, ry, style] of [[7.9, -5.2, -Math.PI / 2], [7.9, -3.0, -Math.PI / 2], [8.85, -4.6, Math.PI / 2, "stir"]]) {
+  const c = person("chef"); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.home = { x, z, ry }; c.axis = "z"; c.sway = style ? 1.6 : 0.6; c.style = style; chefs.push(c);
 }
 bartender = person("butler"); bartender.home = { x: -9.25, z: 3.7, ry: Math.PI / 2 }; bartender.g.position.set(-9.25, 0, 3.7); bartender.g.rotation.y = Math.PI / 2; bartender.axis = "z"; bartender.sway = 1.8;
 // smokers: now and then a guest steps out through the terrace doors to the rail for a cigarette, then goes back in
@@ -1409,7 +1481,7 @@ const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
   p.g.visible = false; p.spot = { x, z }; p.st = "off"; p.timer = 8 + i * 25; return p;
 });
 const pianist = person("butler"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
-pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, bg: MOODS.dusk.bg });
+pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, stove, bg: MOODS.dusk.bg });
 target = P_GROUP;
 
 /* ---------- cameras: CCTV boxes on the walls, a slow orbit for the title. A wall between a camera and the room is cut away ---------- */
@@ -1464,7 +1536,7 @@ function frame(t = clock.elapsedTime) {
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; frame(); }
+function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); }
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
@@ -1484,7 +1556,7 @@ function applyPhase(ph) {
   const P = PHASES[phase], staff = [...waiters, ...chefs, bartender];
   staff.forEach(p => {
     if (p.seated) stand(p);
-    p.eating = false; p.path = []; p.wait = 0; p.busy = false;
+    p.eating = false; p.path = []; p.wait = 0; p.busy = false; p.mode = null;
     if (p.job) { if (!orders.includes(p.job)) orders.push(p.job); p.job = null; }
     if (p.tray) p.tray.visible = false;
     p.g.position.set(p.home.x, 0, p.home.z); p.g.rotation.y = p.home.ry;
@@ -1494,9 +1566,16 @@ function applyPhase(ph) {
   V.meal.group.visible = phase === "meal";
   if (V.pianist) V.pianist.g.visible = phase === "service" && svcOpen;
   V.candles.flames.visible = V.candles.halos.visible = phase === "service" || phase === "meal";
+  if (V.passFood) V.passFood.visible = phase !== "closed";
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
-  hemi.intensity = 0.85 * (0.4 + 0.6 * lightK); scene.environmentIntensity = 0.35 * (0.35 + 0.65 * lightK); sun.intensity = 1.6 * (0.4 + 0.6 * lightK); rim.intensity = 0.55 * (0.3 + 0.7 * lightK);
+  levels();
   renderer.toneMappingExposure = P.exp;
+}
+// the broad fill lights; the title's close view of the kitchen turns them down, so the lamps and the range light it warmly
+function levels() {
+  const k = lightK, low = camKey === "title" ? 1 : 0;
+  hemi.intensity = 0.85 * (0.4 + 0.6 * k) * (low ? 0.62 : 1); scene.environmentIntensity = 0.35 * (0.35 + 0.65 * k) * (low ? 0.75 : 1);
+  sun.intensity = 1.6 * (0.4 + 0.6 * k) * (low ? 0.55 : 1); rim.intensity = 0.55 * (0.3 + 0.7 * k) * (low ? 0.7 : 1);
 }
 function setVenue(id) {
   const v = VENUES[id === "fine" ? "fine" : "pizza"]; if (v === V) return;
@@ -1567,13 +1646,7 @@ function loop() {
     } else { idle(w, t); }
   }
   const pace = svc ? 1 : 0.6;
-  chefs.forEach((c, i) => {
-    if (!c.g.visible) return;
-    if (c.seated) return idle(c, t);
-    const off = Math.sin(t * 0.7 * pace + i * 2) * c.sway * pace;
-    if (c.axis === "x") c.g.position.x = c.home.x + off; else c.g.position.z = c.home.z + off;
-    c.armR.rotation.x = -0.9 + Math.sin(t * 4 * pace + i) * 0.4; c.armL.rotation.x = -0.6;
-  });
+  chefs.forEach(c => { if (c.g.visible) chefTick(c, t, dt, svc); });
   if (bartender.g.visible) {
     if (bartender.seated) idle(bartender, t);
     else { bartender.g.position.z = bartender.home.z + Math.sin(t * 0.35 * pace) * bartender.sway; bartender.armR.rotation.x = -0.8 + Math.sin(t * 5 * pace) * 0.5; }
@@ -1595,7 +1668,7 @@ function loop() {
     if (P.real) P.elbowL.rotation.x = P.elbowR.rotation.x = -0.75;
   }
   // real staff at work bend their elbows as they reach
-  for (const p of [...waiters, ...chefs, bartender, ...(V.smokers || [])]) if (p.real && !p.seated && !p.path.length && p.g.visible) { p.elbowL.rotation.x = Math.min(0, p.armL.rotation.x) * 0.9 - 0.08; p.elbowR.rotation.x = Math.min(0, p.armR.rotation.x) * 0.9 - 0.08; }
+  for (const p of [...waiters, bartender, ...(V.smokers || [])]) if (p.real && !p.seated && !p.path.length && p.g.visible) { p.elbowL.rotation.x = Math.min(0, p.armL.rotation.x) * 0.9 - 0.08; p.elbowR.rotation.x = Math.min(0, p.armR.rotation.x) * 0.9 - 0.08; }
   if (V.oven) {
     const k = phase === "closed" ? 0.25 : 1;
     V.oven.intensity = (20 + Math.sin(t * 9) * 2.5 + Math.sin(t * 23.3) * 1.5) * k;
@@ -1604,6 +1677,44 @@ function loop() {
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
   grade.uniforms.t.value = t % 100;
   composer.render();
+}
+/* chefs: a kitchen's rhythm rather than a loop. Each works at a station for a while (plating at the pass with small, unhurried
+   hand movements, or stirring at the range or oven), straightens up for a breath, and now and then walks a few steps down the
+   line to the next station and back. Standing, the feet stay planted: only a slow breath and a shift of weight. */
+function chefTick(c, t, dt, svc) {
+  if (c.seated) return idle(c, t);
+  if (c.seed === undefined) { c.seed = rand(0, 6.3); c.speed = rand(0.85, 1.05); }
+  if (!c.mode) { c.mode = "work"; c.until = rand(2, 9); }
+  if (c.mode === "walk") { if (step(c, dt)) { c.mode = "work"; c.until = rand(6, 14); } return; }
+  c.until -= dt;
+  c.g.position.y = 0; c.legL.rotation.x = c.legR.rotation.x = 0;
+  if (c.real) c.kneeL.rotation.x = c.kneeR.rotation.x = 0.03;
+  turnTo(c, c.home.ry, dt);
+  const s = c.seed, breath = Math.sin(t * 1.3 + s) * 0.012, shift = Math.sin(t * 0.21 + s) * 0.022, pace = svc ? 1 : 0.75;
+  if (c.mode === "work") {
+    c.body.rotation.set(0.13 + breath, Math.sin(t * 0.17 + s) * 0.05, shift);
+    if (c.style === "stir") { // one hand on the pan or the peel, small circles; the other resting at the edge
+      const a = t * 2.2 * pace + s;
+      c.armR.rotation.x = -0.42 + Math.sin(a) * 0.05; c.armR.rotation.z = Math.cos(a) * 0.035;
+      c.armL.rotation.x = -0.2 + Math.sin(t * 0.5 + s) * 0.03; c.armL.rotation.z = 0;
+    } else { // plating: both hands low over the pass, a slow reach and back
+      c.armR.rotation.x = -0.36 + Math.sin(t * 1.1 * pace + s) * 0.05; c.armL.rotation.x = -0.3 + Math.sin(t * 0.8 * pace + s + 1.7) * 0.035;
+      c.armR.rotation.z = c.armL.rotation.z = 0;
+    }
+    if (c.real) { c.elbowR.rotation.x = -1.0 + Math.sin(t * 1.5 * pace + s) * 0.07; c.elbowL.rotation.x = -0.9 + Math.sin(t * 0.9 + s) * 0.04; }
+  } else { // a pause: upright, arms loose, a glance along the line
+    c.body.rotation.set(breath * 0.6, Math.sin(t * 0.35 + s) * 0.1, shift);
+    c.armL.rotation.x = c.armR.rotation.x = 0.02 + breath; c.armL.rotation.z = c.armR.rotation.z = 0;
+    if (c.real) c.elbowL.rotation.x = c.elbowR.rotation.x = -0.12;
+  }
+  if (c.until > 0) return;
+  if (c.mode === "work") { c.mode = "rest"; c.until = rand(2.5, 6); return; }
+  if (c.sway && Math.random() < 0.4) { // a few steps to the next station, or back to their own
+    const to = { x: c.home.x, z: c.home.z };
+    if (Math.abs(c.g.position[c.axis] - c.home[c.axis]) < 0.05) to[c.axis] += (Math.random() < 0.5 ? -1 : 1) * c.sway;
+    c.body.rotation.set(0, 0, 0); c.armL.rotation.z = c.armR.rotation.z = 0; c.path = [to]; c.mode = "walk"; return;
+  }
+  c.mode = "work"; c.until = rand(6, 14);
 }
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
