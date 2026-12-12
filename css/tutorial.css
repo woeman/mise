@@ -49,7 +49,7 @@ body.bt-on .g-toast{z-index:80}
 .bt-pics.n1 img{aspect-ratio:21/9}
 .bt-pics figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(8,6,4,.85));font:600 14px/1.1 var(--lx-head,Georgia,serif);color:#f6ecda;letter-spacing:.02em}
 .bt-card.big .bt-face{max-height:min(32svh,280px);aspect-ratio:auto;height:min(32svh,280px)}
-.bt-card{max-height:calc(100svh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.bt-card{max-height:calc(100svh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5a4632 transparent}
 .bt-card.ask .bt-face{width:60px;height:75px}
 
 /* the two decisions */
@@ -107,3 +107,107 @@ body.bt-on .g-toast{z-index:80}
 .ba-form .w-btn{padding:10px 18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 body.ba-on,body.bt-on .tp{overflow:hidden}
+
+/* ---------- pictures and motion (Will, Dec 12: "as pretty as possible", with animation when you do things) ---------- */
+/* each step has a soft photo behind the card */
+.bt-card{isolation:isolate}
+.bt-bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;opacity:.16;filter:blur(2px) saturate(1.1);pointer-events:none;border-radius:inherit}
+.bt-card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,rgba(27,21,17,.55),rgba(27,21,17,.92) 55%);pointer-events:none}
+.bt-card>*{position:relative}
+.bt-card>.bt-bg{position:absolute}
+.bt-pics.n3{grid-template-columns:repeat(3,1fr)}
+.bt-pics.n3 img{aspect-ratio:1}
+.bt-pics.n1 img[src*="blake-hero"]{object-position:50% 22%}
+.bt-chef{display:flex;gap:10px;align-items:center;margin:0 0 8px}
+.bt-chef img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 25%;border:1px solid rgba(201,163,95,.5)}
+.bt-chef p{margin:0;font-size:15px}
+.bt-opt.dish .bt-thumb{width:64px;height:64px}
+.bt-res{display:flex;gap:12px;align-items:flex-start}
+.bt-res-pic{flex:none;width:96px;height:54px;border-radius:8px;object-fit:cover;box-shadow:0 6px 16px -6px rgba(0,0,0,.8)}
+.bt-res-pic.plate{width:72px;height:72px;border-radius:50%}
+
+/* the card slides up and settles; pictures fade in one after another, then drift slowly */
+@keyframes btIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes btInMid{from{opacity:0;transform:translate(-50%,calc(-50% + 16px)) scale(.98)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes btInX{from{opacity:0;transform:translate(-50%,16px) scale(.98)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes btFade{from{opacity:0}to{opacity:1}}
+@keyframes btRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes btDrift{from{transform:scale(1)}to{transform:scale(1.09) translate(-1.5%,-1%)}}
+.bt-card.enter{animation:btInX .42s cubic-bezier(.2,.8,.2,1) both}
+.bt-card.mid.enter{animation-name:btInMid}
+.bt-card.enter .bt-pics figure,.bt-card.enter .bt-face,.bt-card.enter .bt-txt,.bt-card.enter .bt-opt,.bt-card.enter .bt-news,.bt-card.enter .bt-adas,.bt-card.enter .bt-chef{animation:btRise .5s cubic-bezier(.2,.8,.2,1) both}
+.bt-card.enter .bt-pics figure:nth-child(2){animation-delay:.08s}
+.bt-card.enter .bt-pics figure:nth-child(3){animation-delay:.16s}
+.bt-card.enter .bt-face{animation-delay:.1s}
+.bt-card.enter .bt-txt{animation-delay:.16s}
+.bt-card.enter .bt-chef,.bt-card.enter .bt-news,.bt-card.enter .bt-adas{animation-delay:.22s}
+.bt-card.enter .bt-opt:nth-child(1){animation-delay:.34s}
+.bt-card.enter .bt-opt:nth-child(2){animation-delay:.42s}
+.bt-card.enter .bt-opt:nth-child(3){animation-delay:.5s}
+.bt-pics img{animation:btDrift 14s ease-in-out .4s infinite alternate}
+@keyframes btPan{from{object-position:35% 50%}to{object-position:65% 50%}}
+.bt-bg{animation:btPan 24s ease-in-out infinite alternate} /* pans inside its box, so the card never grows a scrollbar */
+.bt.out{animation:btFade .25s reverse both}
+.bt-offer{animation:btInX .45s cubic-bezier(.2,.8,.2,1) both}
+
+/* a warm light passes over the welcome and the last step */
+.bt-pics figure::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,226,170,.18) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.bt-card.enter .bt-pics figure::after{animation:btSheen 1.6s .6s ease-out both}
+@keyframes btSheen{to{transform:translateX(120%)}}
+
+/* the ring round the part being explained breathes gently */
+@keyframes btBreath{0%,100%{box-shadow:0 0 0 9999px rgba(8,6,4,.66),0 0 18px rgba(201,163,95,.35)}50%{box-shadow:0 0 0 9999px rgba(8,6,4,.66),0 0 34px rgba(201,163,95,.75)}}
+.bt-ring{animation:btBreath 2.4s ease-in-out infinite}
+
+/* decisions: the jobs line and the graph draw themselves, the moved curve slides across, then the new meeting point appears */
+@keyframes btDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.bt-dec.fresh .bt-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:btDraw .9s .3s ease-out forwards}
+.bt-dec.fresh .bt-late{animation:btFade .3s 1.1s both}
+@keyframes btShift{from{transform:translateX(var(--sx))}to{transform:none}}
+.bt-dec.fresh .bt-shift{animation:btShift 1.2s 1.2s cubic-bezier(.5,0,.2,1) both}
+.bt-dec.fresh .bt-eq2{animation:btFade .5s 2.3s both}
+
+/* picking: the choice presses in, the right answer glows brass, a miss gives a small shake, and Blake's answer slides in with the plate */
+@keyframes btPress{0%{transform:scale(1)}35%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes btGlow{0%{box-shadow:0 0 0 0 rgba(143,191,122,.7),0 0 0 1px #8fbf7a inset}100%{box-shadow:0 0 0 14px rgba(143,191,122,0),0 0 0 1px #8fbf7a inset}}
+@keyframes btShake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes btPlate{from{opacity:0;transform:rotate(-40deg) scale(.6)}to{opacity:1;transform:none}}
+.bt-opt.just.on{animation:btPress .35s ease-out}
+.bt-opt.just.right{animation:btPress .35s ease-out,btGlow 1.1s .2s ease-out 2}
+.bt-opt.just.on:not(.right){animation:btShake .45s ease-out}
+.bt-opt.just .bt-thumb{transition:transform .4s}
+.bt-opt.just.right .bt-thumb{transform:scale(1.08)}
+.bt-res.just{animation:btRise .45s .25s cubic-bezier(.2,.8,.2,1) both}
+.bt-res.just .bt-res-pic{animation:btPlate .7s .45s cubic-bezier(.2,.8,.2,1) both}
+.bt-res.just .bt-res-pic:not(.plate){animation-name:btRise}
+
+/* Blake's button: a brass ripple when you tap him; his face lifts a little on hover */
+.g-ask{position:relative;overflow:visible;transition:transform .2s}
+.g-ask img{border-radius:50%}
+.g-ask:hover{transform:translateY(-1px) scale(1.05)}
+.g-ask::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--w-brass,#c9a35f);opacity:0;pointer-events:none}
+@keyframes btRipple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
+@keyframes btBob{0%{transform:scale(1)}40%{transform:scale(.9)}100%{transform:scale(1)}}
+.g-ask.tap{animation:btBob .35s ease-out}
+.g-ask.tap::after{animation:btRipple .65s ease-out}
+
+/* Ask Blake: the sheet slides up, Blake "types", answers rise in */
+@keyframes baUp{from{transform:translate(-50%,40px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+.ba-shade{animation:btFade .25s both}
+.ba-card{animation:baUp .35s cubic-bezier(.2,.8,.2,1) both}
+@media (min-width:700px){@keyframes baUpWide{from{transform:translate(-50%,calc(50% + 30px));opacity:0}to{transform:translate(-50%,50%);opacity:1}}.ba-card{animation-name:baUpWide}}
+.ba.out{animation:btFade .2s reverse both}
+.ba-q,.ba-a{animation:btRise .3s ease-out both}
+.ba-t{display:flex;gap:8px;align-items:flex-end}
+.ba-t p{margin:0;padding:12px 14px;border-radius:14px 14px 14px 4px;background:#231b15;border:1px solid var(--w-line,#3a2d22);display:flex;gap:5px}
+.ba-t i{width:7px;height:7px;border-radius:50%;background:var(--w-brass,#c9a35f);opacity:.35;animation:baDot 1s infinite}
+.ba-t i:nth-child(2){animation-delay:.15s}.ba-t i:nth-child(3){animation-delay:.3s}
+@keyframes baDot{0%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ba-chips button{transition:background .2s,transform .15s}
+.ba-chips button:active{transform:scale(.95)}
+
+/* anyone who has asked their device for less motion gets none of it */
+@media (prefers-reduced-motion:reduce){
+ .bt *,.bt,.ba *,.ba,.bt-offer,.g-ask,.g-ask::after,.bt-card,.bt-ring{animation:none!important;transition:none!important}
+ .bt-dec .bt-draw{stroke-dashoffset:0!important}
+}
