@@ -1,0 +1,226 @@
+[
+  {
+    "id": "rival-1",
+    "name": "Luce Pasta Bar",
+    "suburb": "Wollongong",
+    "type": "slick modern pasta bar",
+    "owner": "Marco Velez, a former corporate lawyer who treats the kitchen like a high-stakes deal",
+    "price_band": "$$$",
+    "signature_dish": "Squid ink tagliatelle with Moreton Bay bug",
+    "strengths": [
+      "Impeccable plating",
+      "Strong Instagram presence"
+    ],
+    "weaknesses": [
+      "High staff turnover",
+      "Inconsistent service on busy nights"
+    ],
+    "tactics": [
+      "Poach a sous chef with a better salary offer",
+      "Undercut weekend set menu pricing",
+      "Steal a corporate function booking with a free tasting"
+    ],
+    "events": [
+      "Luce Pasta Bar launches a limited black truffle menu that sells out in two days, drawing food media attention from Sydney.",
+      "A key pasta maker leaves Luce after a public disagreement with the owner about working hours, reported in local hospitality circles.",
+      "The bar wins a regional award for best new pasta concept, boosting weekend bookings by 30 percent according to staff.",
+      "Owner Marco Velez is photographed meeting with a Sydney investor group, sparking rumours of a second site in the city."
+    ]
+  },
+  {
+    "id": "rival-2",
+    "name": "Nonna's Table",
+    "suburb": "Thirroul",
+    "type": "old-school red-sauce trattoria",
+    "owner": "Elena Rossi, a third-generation cook who still makes the sauce from her grandmother’s notebook",
+    "price_band": "$$",
+    "signature_dish": "Slow-cooked ragù with fresh pappardelle",
+    "strengths": [
+      "Loyal local regulars",
+      "Generous portion sizes"
+    ],
+    "weaknesses": [
+      "Dated interior",
+      "Limited wine list"
+    ],
+    "tactics": [
+      "Offer family meal deals that undercut competitors",
+      "Poach a waiter who knows the local regulars",
+      "Book out the private room for a wedding the player was chasing"
+    ],
+    "events": [
+      "Nonna's Table celebrates 25 years with a free pasta night that draws a queue down the street.",
+      "Elena Rossi features in a local paper story about keeping traditional recipes alive in the Illawarra.",
+      "A health inspection finds minor issues in the kitchen storage, prompting a temporary menu simplification.",
+      "The trattoria hosts a charity dinner for the surf club that raises several thousand dollars."
+    ]
+  },
+  {
+    "id": "rival-3",
+    "name": "Forno on the Coast",
+    "suburb": "Kiama",
+    "type": "wood-fired pizza joint",
+    "owner": "Tony Moretti, a former firefighter who built the oven himself and still tends it every night",
+    "price_band": "$$",
+    "signature_dish": "Wood-fired margherita with local buffalo mozzarella",
+    "strengths": [
+      "Authentic wood-fired flavour",
+      "Fast table turnover"
+    ],
+    "weaknesses": [
+      "Limited seating",
+      "Noisy when full"
+    ],
+    "tactics": [
+      "Run a two-for-one pizza night that undercuts set menus",
+      "Poach a dough maker from a competitor",
+      "Secure a large group booking for a sports team"
+    ],
+    "events": [
+      "Forno on the Coast adds a rooftop seating area just in time for summer tourist season.",
+      "Tony Moretti wins a local pizza championship, bringing new customers from Wollongong.",
+      "The oven develops a crack and the restaurant closes for three days of repairs.",
+      "A feature in a Sydney food blog praises the simple menu and coastal views."
+    ]
+  },
+  {
+    "id": "rival-4",
+    "name": "Aether",
+    "suburb": "Surry Hills",
+    "type": "degustation fine diner",
+    "owner": "Sophie Lang, a former fine-dining chef who left a two-hat restaurant to open her own",
+    "price_band": "$$$$",
+    "signature_dish": "Eight-course tasting with native Australian ingredients",
+    "strengths": [
+      "Critical acclaim",
+      "Exceptional wine pairing"
+    ],
+    "weaknesses": [
+      "Very high prices",
+      "Long wait for bookings"
+    ],
+    "tactics": [
+      "Poach a sommelier with equity in the business",
+      "Launch a cheaper lunch degustation to undercut competitors",
+      "Secure an exclusive function for a high-profile client"
+    ],
+    "events": [
+      "Aether receives a glowing review in a national newspaper, with bookings filling for the next three months.",
+      "Sophie Lang appears on a cooking television show demonstrating one of her signature techniques.",
+      "A key supplier of native ingredients has a crop failure, forcing menu changes for several weeks.",
+      "The restaurant hosts a private dinner for visiting international chefs that generates significant social media coverage."
+    ]
+  },
+  {
+    "id": "rival-5",
+    "name": "Salt & Spray",
+    "suburb": "Cronulla",
+    "type": "beachside cafe turned wine bar",
+    "owner": "Jess Harper, a former cafe owner who converted the space after noticing the evening trade potential",
+    "price_band": "$$$",
+    "signature_dish": "Grilled kingfish with local herbs and a glass of coastal pinot",
+    "strengths": [
+      "Stunning ocean views",
+      "Relaxed atmosphere"
+    ],
+    "weaknesses": [
+      "Weather dependent outdoor seating",
+      "Inconsistent kitchen on busy weekends"
+    ],
+    "tactics": [
+      "Undercut weekend brunch pricing",
+      "Poach a barista known for coffee quality",
+      "Steal a birthday function booking with a view package"
+    ],
+    "events": [
+      "Salt & Spray launches a sunset wine flight that becomes the most popular booking slot.",
+      "A storm damages the outdoor deck, closing it for two weeks of repairs.",
+      "Jess Harper partners with a local winery for an exclusive tasting night that sells out.",
+      "The venue is named in a Sydney lifestyle magazine as one of the best beachside spots south of the city."
+    ]
+  },
+  {
+    "id": "rival-6",
+    "name": "Sakura & Sage",
+    "suburb": "Newtown",
+    "type": "Japanese-Italian fusion",
+    "owner": "Kenji Sato, a chef who trained in both Tokyo and Bologna and mixes the two traditions freely",
+    "price_band": "$$$",
+    "signature_dish": "Miso-cured pork belly with handmade gnocchi",
+    "strengths": [
+      "Creative menu",
+      "Strong chef reputation"
+    ],
+    "weaknesses": [
+      "Polarising flavour combinations",
+      "Higher food costs"
+    ],
+    "tactics": [
+      "Poach a pastry chef for dessert collaboration",
+      "Launch a limited fusion set menu at a lower price",
+      "Secure a media dinner that generates coverage"
+    ],
+    "events": [
+      "Sakura & Sage is shortlisted for a national emerging chef award.",
+      "Kenji Sato hosts a collaboration dinner with a visiting Japanese chef that draws a full house.",
+      "A menu item receives mixed reviews online, prompting a quiet adjustment to the recipe.",
+      "The restaurant expands its sake and natural wine list after positive customer feedback."
+    ]
+  },
+  {
+    "id": "rival-7",
+    "name": "The Local Bistro",
+    "suburb": "Parramatta",
+    "type": "suburban bistro",
+    "owner": "David Chen, a neighbourhood favourite who knows most of his regulars by name",
+    "price_band": "$$",
+    "signature_dish": "Roast chicken with seasonal vegetables and jus",
+    "strengths": [
+      "Consistent quality",
+      "Friendly service"
+    ],
+    "weaknesses": [
+      "Limited marketing",
+      "Smaller kitchen capacity"
+    ],
+    "tactics": [
+      "Offer loyalty discounts that undercut set menus",
+      "Poach a line cook from a nearby competitor",
+      "Book a large family celebration that the player had enquired about"
+    ],
+    "events": [
+      "The Local Bistro introduces a Sunday roast special that quickly becomes a weekly sell-out.",
+      "David Chen is interviewed on local radio about supporting suburban dining.",
+      "A minor kitchen equipment failure causes a short menu reduction for one weekend.",
+      "The bistro hosts a community fundraiser that strengthens its neighbourhood reputation."
+    ]
+  },
+  {
+    "id": "rival-8",
+    "name": "Vine & Bone",
+    "suburb": "Bondi",
+    "type": "tiny natural-wine bar",
+    "owner": "Amelia Frost, a former sommelier who opened the bar with a small inheritance and a strong point of view",
+    "price_band": "$$$",
+    "signature_dish": "Seasonal small plates designed to match low-intervention wines",
+    "strengths": [
+      "Curated natural wine list",
+      "Intimate atmosphere"
+    ],
+    "weaknesses": [
+      "Very limited seats",
+      "Polarising for traditional drinkers"
+    ],
+    "tactics": [
+      "Poach a floor staff member known for wine knowledge",
+      "Undercut by offering a cheaper tasting flight",
+      "Steal a private booking for a small celebration"
+    ],
+    "events": [
+      "Vine & Bone is featured in a natural wine guide as one of Sydney’s best small bars.",
+      "Amelia Frost hosts a winemaker dinner that sells out within hours of announcement.",
+      "A shipment of key wines is delayed at customs, forcing temporary list changes.",
+      "The bar wins a local award for best new wine venue, increasing mid-week bookings."
+    ]
+  }
+]
