@@ -1,0 +1,132 @@
+{
+  "stories": {
+    "rain": [
+      {
+        "headline": "Rain forecast to fill pizza rooms",
+        "standfirst": "Casual pasta and pizza operators brace for a busy night while fine dining quietens.",
+        "body": "The Bureau expects solid rain to arrive {when}. Rooms such as Harbour Pasta House and Luna Pizza report full books already. Fine-dining spots including The Quiet Room and Meridian have seen private dining cancellations. Extra dough is going into the proofers across the casual sector."
+      },
+      {
+        "headline": "Wet conditions tip trade towards casual",
+        "standfirst": "Operators expect walk-ins at pizza and pasta venues as diners avoid the rain.",
+        "body": "Steady rain is due to set in {when}. Casual rooms like Eastside Pasta and Brick Oven House are already fielding extra bookings. Fine-dining rooms such as Lumen and The Lantern Room report quieter phone lines and a few table releases. Sauce batches are being scaled up in several kitchens."
+      },
+      {
+        "headline": "Pizza houses prepare for rain-driven covers",
+        "standfirst": "Fine dining expects a quieter service as weather keeps people closer to home.",
+        "body": "Showers are forecast to move across the city {when}. Places including Pasta & Co and The Slice Room have strong reservations for the evening. Fine-dining operators at Solace and Harbour View note reduced interest in later sittings. Teams are checking stock on cheese and toppings."
+      },
+      {
+        "headline": "Rain set to lift casual room volumes",
+        "standfirst": "Pasta and pizza venues look busy while white-tablecloth rooms thin out.",
+        "body": "The forecast calls for persistent rain to arrive {when}. Casual operators at Riverside Pizza and Nonna's Kitchen report near-full books. Fine-dining venues including Aether and The Private Room have fielded several cancellations. Extra pasta dough is being rolled in advance."
+      },
+      {
+        "headline": "Casual trade braces as rain approaches",
+        "standfirst": "Pizza and pasta rooms expect a surge; fine dining anticipates lighter covers.",
+        "body": "Heavy rain is expected to hit the harbour area {when}. Rooms such as Pizzeria Vico and Pasta House North are taking additional walk-in requests. Fine-dining spots like The Dining Room at Meridian and Lumen have quieter reservation books. Kitchens are scaling sauce production accordingly."
+      },
+      {
+        "headline": "Weather tips the balance towards pizza",
+        "standfirst": "Operators in casual rooms prepare for busier service while fine dining softens.",
+        "body": "Rain is due to settle over Sydney {when}. Casual venues including Harbour Slice and East Pasta report solid pre-bookings. Fine-dining rooms such as Quiet Table and Solace have seen a drop in private event enquiries. Dough production is being increased across several kitchens."
+      }
+    ],
+    "footy": [
+      {
+        "headline": "Finals night set to pack casual rooms",
+        "standfirst": "Big game expected to drive heavy trade at pizza and pasta venues while fine dining softens.",
+        "body": "A major finals match is scheduled to kick off {when}. Casual rooms including Harbour Pizza and Pasta House East report near-capacity bookings already. Fine-dining venues such as The Quiet Room and Meridian have fielded several cancellations. Extra screens and dough are being prepared."
+      },
+      {
+        "headline": "Footy finals tip trade hard towards casual",
+        "standfirst": "Operators expect a surge at pizza houses as supporters gather for the game.",
+        "body": "The big finals game is set to draw crowds {when}. Places like Brick Oven North and Eastside Pasta are taking large group bookings. Fine-dining rooms including Lumen and Solace report quieter reservation lists. Kitchens are scaling up pizza production."
+      },
+      {
+        "headline": "Casual rooms brace for finals rush",
+        "standfirst": "Pizza and pasta operators prepare for a packed service while high-end tables empty.",
+        "body": "Supporters are expected to fill casual venues {when}. Rooms such as The Slice Room and Nonna's Kitchen have strong pre-books. Fine-dining spots like Aether and Harbour View note reduced interest. Extra toppings and sauce are going into prep."
+      },
+      {
+        "headline": "Finals game set to lift casual covers sharply",
+        "standfirst": "Walk-ins and groups expected at pizza rooms; fine dining anticipates a quiet night.",
+        "body": "The decisive finals match will be played {when}. Casual operators at Riverside Pizza and Pasta & Co report full books. Fine-dining venues including The Private Room and Meridian have seen table releases. Dough batches are being increased."
+      },
+      {
+        "headline": "Big game expected to pack pizza houses",
+        "standfirst": "Casual trade looks heavy as fine-dining rooms prepare for lighter service.",
+        "body": "Crowds are tipped to head for screens {when}. Venues such as Pizzeria Vico and Harbour Slice are fielding extra enquiries. Fine-dining rooms like Quiet Table and Lumen report ordinary-to-soft bookings. Teams are checking stock on cheese and dough."
+      },
+      {
+        "headline": "Finals night tips the balance to casual rooms",
+        "standfirst": "Pizza and pasta venues expect a busy service while white-tablecloth rooms thin out.",
+        "body": "The finals match is due to pull large numbers {when}. Casual rooms including East Pasta and Brick Oven House have solid reservations. Fine-dining operators at Solace and The Lantern Room note quieter phones. Extra pizza dough is going into the proofers."
+      }
+    ],
+    "critic": [
+      {
+        "headline": "Reviewer expected to lift fine-dining covers",
+        "standfirst": "High-end rooms report early bookings as word spreads of a critic visit.",
+        "body": "A Sydney food writer is tipped to tour several fine-dining rooms {when}. Bookings at places like Lumen and Atelier East have already doubled for that service. Casual pasta and pizza spots say numbers look ordinary. Chefs are tightening plating and service runs."
+      },
+      {
+        "headline": "Fine dining braces for critic night",
+        "standfirst": "Only the high-end tables are filling as operators prepare for scrutiny.",
+        "body": "Staff at Meridian and The Grey Room expect a full house {when}. A well-known critic is said to be circulating. Pizza rooms report normal trade. Owners are running extra prep on sauces and plating."
+      },
+      {
+        "headline": "Critic tour set to favour white-tablecloth rooms",
+        "standfirst": "Casual trade stays steady while fine dining books out in anticipation.",
+        "body": "Word is circulating that a national critic will visit select fine-dining venues {when}. Tables at Lumen and The Grey Room are already gone. Pasta and pizza houses report ordinary mid-week numbers. Managers are briefing floor teams on service notes."
+      },
+      {
+        "headline": "High-end operators prepare for review visit",
+        "standfirst": "Fine dining expects a spike while the rest of the trade sees no change.",
+        "body": "A critic known for sharp notes is expected to drop in on several rooms {when}. Bookings at Atelier East and Meridian have surged. Casual rooms like Harbour Pasta House remain at normal levels. Chefs are adjusting specials to show range."
+      },
+      {
+        "headline": "Fine dining only as critic word spreads",
+        "standfirst": "Pizza and pasta rooms stay ordinary while high-end tables fill.",
+        "body": "Operators report that a critic visit is likely to hit fine-dining houses {when}. Lumen and The Quiet Room are turning away walk-ins already. Casual pizza spots say covers look standard. Extra staff are being rostered for the high-end pass."
+      },
+      {
+        "headline": "Review night lifts only the fine-dining books",
+        "standfirst": "High-end rooms prepare for scrutiny as the rest of Sydney trade holds steady.",
+        "body": "A senior critic is tipped to move through several fine-dining rooms {when}. Reservations at Meridian and Atelier East are solid. Pasta and pizza venues report no unusual demand. Owners are running quiet service drills."
+      }
+    ],
+    "tomato": [
+      {
+        "headline": "Tomato prices set to more than double overnight",
+        "standfirst": "Pizza rooms prepare for higher costs while guest numbers stay ordinary.",
+        "body": "Wholesale tomato prices are expected to more than double {when}. Pizza operators at Harbour Pasta House and Luna Pizza are ordering extra dough to keep output steady. Guest numbers across both casual and fine dining look normal. Chefs are rewriting specials to manage the spike."
+      },
+      {
+        "headline": "Tomato cost surge hits pizza dough usage",
+        "standfirst": "Casual rooms stock up on dough as tomato prices jump, covers unchanged.",
+        "body": "A sharp rise in tomato prices is forecast to hit the trade {when}. Pizza houses report they will push more dough through the proofers to maintain volume. Bookings remain at normal levels for the night. Fine-dining rooms are adjusting sauce quantities quietly."
+      },
+      {
+        "headline": "Tomato night to lift dough orders only",
+        "standfirst": "Guests stay steady while tomato costs more than double and pizza dough rises.",
+        "body": "Operators expect tomato prices to more than double {when}. Pizza rooms at Piazza Luna and Glebe Pizza Co are increasing dough production. Cover counts look ordinary across the board. Managers are watching margins closely."
+      },
+      {
+        "headline": "Tomato spike drives extra pizza dough",
+        "standfirst": "Normal guest numbers expected as tomato costs jump for one night.",
+        "body": "Tomato wholesale is tipped to more than double {when}. Casual pizza operators are prepping extra dough to cover the same number of pies. Fine dining and pasta rooms report standard books. Owners are briefing buyers on the one-night hit."
+      },
+      {
+        "headline": "Tomato prices double as dough demand rises",
+        "standfirst": "Guest trade remains normal while pizza rooms increase dough output.",
+        "body": "A one-night tomato price spike is expected to more than double costs {when}. Pizza venues are ordering additional dough to keep service moving. Bookings look ordinary for both casual and fine dining. Chefs are simplifying tomato-based specials."
+      },
+      {
+        "headline": "Tomato cost jump to push pizza dough higher",
+        "standfirst": "Covers stay steady as operators face doubled tomato prices for the service.",
+        "body": "Trade reports indicate tomato prices will more than double {when}. Pizza rooms are increasing dough production to maintain output on normal guest numbers. Fine-dining operators expect no change in covers. Buyers are locking in alternative suppliers where possible."
+      }
+    ]
+  }
+}
