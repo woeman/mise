@@ -13,6 +13,8 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -491,10 +493,12 @@ const hemi = new THREE.HemisphereLight(0xffe0b0, 0x3a2412, 0.85); scene.add(hemi
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.35; }
 const sun = new THREE.DirectionalLight(0xffd7a0, 1.6);
 sun.position.set(6, 14, 8); sun.target.position.set(0, 0, 0);
-sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); // sharp enough for a person's shadow at a table
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 10, bottom: -10, near: 2, far: 40 });
 sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
+// a cool rim from behind the room, so people and chairs stand off the warm floor as they do under real downlights
+const rim = new THREE.DirectionalLight(0xa8b8e0, 0.55); rim.position.set(-8, 9, -12); scene.add(rim);
 let ovenLight = new THREE.PointLight(0xff7a2a, 22, 9, 1.6); ovenLight.position.set(OX, 1.4, OZ + 1.4); target.add(ovenLight);
 for (const [x, z] of [[-3.7, -2], [2.3, -2], [-3.7, 3.6], [2.3, 3.6], [-8, -0.6]]) {
   const p = new THREE.PointLight(0xffb866, 7, 7, 1.8); p.position.set(x, 2.6, z); target.add(p);
@@ -620,8 +624,9 @@ function outfit() {
   o.scale = rand(0.94, 1.05);
   return o;
 }
-// one person is five draws: a merged body (torso, head, hair, clothes), two arms, two legs; a dress adds a skirt
-function person(kind = "guest") {
+// one drawn person is five draws: a merged body (torso, head, hair, clothes), two arms, two legs; a dress adds a skirt.
+// These stand in until the real people (below) have loaded, and stay if they can't load.
+function drawnPerson(kind = "guest") {
   const g = new THREE.Group(), skin = pick(SKIN);
   const o = kind === "guest" ? outfit() : { style: "uniform", top: kind === "waiter" ? 0xf4efe6 : kind === "butler" ? 0x17171b : 0xf6f3ee, cell: 0, legs: 0x1d1d22, shoes: 0x1a120c, hair: kind === "chef" ? "chef" : "short", hairC: pick(HAIR), scale: 1 };
   const parts = [tinted(G.torso, o.top, 0, 1.15, 0, 1, o.cell), tinted(G.neck, skin, 0, 1.5, 0), tinted(G.head, skin, 0, 1.635, 0)];
@@ -667,18 +672,69 @@ function person(kind = "guest") {
     tray.position.set(0.1, 1.2, 0.36); tray.visible = false; g.add(tray);
   }
   const p = { g, body, hip, legL, legR, armL, armR, skirt, tray, kind, scale: o.scale, path: [], speed: kind === "guest" ? rand(1.0, 1.3) : rand(1.5, 1.8), phase: rand(0, 6), seated: false, seatY: -0.36, wait: 0 };
+  p.drawn = [body, hip, armL, armR];
   target.add(g);
   return p;
 }
-function removePerson(p) { p.g.removeFromParent(); p.body.geometry.dispose(); p.legL.geometry.dispose(); p.armL.geometry.dispose(); if (p.skirt) p.skirt.geometry.dispose(); }
+
+/* ---------- real people: MakeHuman's CC0 figures in art/people (built by scripts/build-people.py), one small skinned GLB each.
+   Once they have all loaded, every drawn person is dressed as one of them, and new people come in real from then on.
+   Their bones stand in for the drawn limbs: legL/legR are the thighs, armL/armR the upper arms, body the waist, so the code
+   that walks, seats and works people is the same for both; the real ones also bend at the knees and elbows. ---------- */
+const CAST = {
+  guest: ["guest-m1", "guest-m2", "guest-m3", "guest-m4", "guest-m5", "guest-m6", "guest-m7", "guest-m8", "guest-f1", "guest-f2", "guest-f3", "guest-f4", "guest-f5", "guest-f6", "guest-f7", "guest-f8"],
+  waiter: ["waiter-m", "waiter-f"], butler: ["butler-m", "butler-f"], chef: ["chef-m", "chef-f"]
+};
+const models = {}, everyone = new Set();
+let peopleReady = false;
+const toqueGeo = new THREE.CylinderGeometry(0.1, 0.088, 0.2, 12).translate(0, 0.1, 0), toqueMat = mat(0xf6f3ee, { roughness: 0.85 });
+function person(kind = "guest") { const p = drawnPerson(kind); everyone.add(p); if (peopleReady) dress(p); return p; }
+function dress(p) {
+  const list = (CAST[p.kind] || CAST.guest).map(id => models[id]).filter(Boolean); if (!list.length) return;
+  const src = pick(list), m = cloneSkinned(src.scene), bone = {};
+  m.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const held = p.armR.children.slice(); held.forEach(h => h.removeFromParent()); // anything in the drawn right hand (a cigarette) moves to the real one
+  p.drawn.forEach(o => { o.removeFromParent(); o.traverse(x => { if (x.isMesh && x.geometry !== G.plate && x.geometry !== G.food) x.geometry.dispose(); }); });
+  p.drawn = []; p.g.add(m); p.g.scale.setScalar(1); p.scale = 1; p.skirt = null;
+  Object.assign(p, { real: true, model: m, hipH: src.hipH, body: bone.spine, hip: bone.hips, legL: bone.thigh_L, legR: bone.thigh_R, kneeL: bone.shin_L, kneeR: bone.shin_R, armL: bone.upperarm_L, armR: bone.upperarm_R, elbowL: bone.forearm_L, elbowR: bone.forearm_R });
+  held.forEach(h => { h.position.y += 0.36; bone.forearm_R.add(h); });
+  if (p.kind === "chef") { const t = new THREE.Mesh(toqueGeo, toqueMat); t.position.y = src.headTop - 0.035; t.castShadow = true; bone.head.add(t); }
+  if (p.seated) seatPose(p); else stand(p);
+}
+const loadPeople = () => {
+  const L = new GLTFLoader(), ids = Object.values(CAST).flat();
+  return Promise.allSettled(ids.map(id => L.loadAsync("art/people/" + id + ".glb").then(g => {
+    g.scene.updateMatrixWorld(true);
+    const at = name => g.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+    models[id] = { scene: g.scene, hipH: at("thigh_L").y, headTop: (g.parser.json.extras || {}).height - at("head").y };
+  }))).then(() => {
+    if (!Object.keys(CAST).every(k => CAST[k].some(id => models[id]))) return; // a kind is missing: keep the drawn people
+    peopleReady = true; everyone.forEach(p => { if (!p.real) dress(p); });
+  });
+};
+function removePerson(p) {
+  p.g.removeFromParent(); everyone.delete(p);
+  if (p.real) p.model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
+  else { p.body.geometry.dispose(); p.legL.geometry.dispose(); p.armL.geometry.dispose(); if (p.skirt) p.skirt.geometry.dispose(); }
+}
+// a real person sitting: thighs level, shins down, forearms on the table
+function seatPose(p) {
+  p.legL.rotation.x = p.legR.rotation.x = -Math.PI / 2; p.kneeL.rotation.x = p.kneeR.rotation.x = Math.PI / 2 - 0.08;
+  p.armL.rotation.x = p.armR.rotation.x = -0.35; p.elbowL.rotation.x = p.elbowR.rotation.x = -1.15;
+}
 function sit(p, s) {
-  p.seated = true; p.path = []; p.seatY = (s.y ?? -0.36) + 0.82 * (1 - p.scale); // a taller person sits a touch lower so the hips meet the chair
+  p.seated = true; p.path = [];
+  p.seatY = p.real ? (s.y ?? -0.36) + 0.88 - p.hipH : (s.y ?? -0.36) + 0.82 * (1 - p.scale); // the hips meet the chair whatever the height
   p.g.position.set(s.x - Math.sin(s.ry) * 0.05, p.seatY, s.z - Math.cos(s.ry) * 0.05); p.g.rotation.y = s.ry;
+  if (p.real) return seatPose(p);
   p.legL.rotation.x = p.legR.rotation.x = -Math.PI / 2;
   if (p.skirt) p.skirt.rotation.x = -Math.PI / 2 + 0.25; // the skirt lies over the lap
   p.armL.rotation.x = p.armR.rotation.x = -1.05;
 }
-function stand(p) { p.seated = false; p.g.position.y = 0; p.legL.rotation.x = p.legR.rotation.x = 0; if (p.skirt) p.skirt.rotation.x = 0; p.armL.rotation.x = p.armR.rotation.x = 0; }
+function stand(p) {
+  p.seated = false; p.g.position.y = 0; p.legL.rotation.x = p.legR.rotation.x = 0; if (p.skirt) p.skirt.rotation.x = 0; p.armL.rotation.x = p.armR.rotation.x = 0;
+  if (p.real) { p.kneeL.rotation.x = p.kneeR.rotation.x = 0; p.elbowL.rotation.x = p.elbowR.rotation.x = -0.08; p.body.rotation.set(0, 0, 0); }
+}
 
 // walking stays on the aisles: across to the nearest aisle, along it, then in
 let AX = [-6.8, -3.7, -0.7, 2.3, 5.5], AZ = [-4.6, -2.44, 0, 2.42, 4.76]; // the gaps between the rows of chairs
@@ -699,14 +755,22 @@ function step(p, dt) {
   p.phase += dt * p.speed * 6.5;
   const s = Math.sin(p.phase);
   p.legL.rotation.x = s * 0.5; p.legR.rotation.x = -s * 0.5;
-  if (!(p.tray && p.tray.visible)) { p.armL.rotation.x = -s * 0.4; p.armR.rotation.x = s * 0.4; } else { p.armR.rotation.x = -1.2; p.armL.rotation.x = -s * 0.3; }
-  p.g.position.y = Math.abs(s) * 0.035;
+  if (!(p.tray && p.tray.visible)) { p.armL.rotation.x = -s * 0.4; p.armR.rotation.x = s * 0.4; } else { p.armR.rotation.x = p.real ? -0.25 : -1.2; p.armL.rotation.x = -s * 0.3; }
+  if (p.real) { // the knee bends as the leg swings back, and the body barely bobs
+    p.kneeL.rotation.x = Math.max(0, s) * 0.75 + 0.05; p.kneeR.rotation.x = Math.max(0, -s) * 0.75 + 0.05;
+    p.elbowR.rotation.x = p.tray && p.tray.visible ? -1.45 : -0.15 + Math.min(0, s * 0.4) * 0.6; p.elbowL.rotation.x = -0.15 + Math.min(0, -s * 0.4) * 0.6;
+    p.g.position.y = Math.abs(Math.cos(p.phase)) * 0.018;
+  } else p.g.position.y = Math.abs(s) * 0.035;
   return !p.path.length;
 }
 function idle(p, t) {
   p.legL.rotation.x = p.legR.rotation.x = p.seated ? -Math.PI / 2 : 0;
   p.g.position.y = p.seated ? p.seatY : 0;
-  if (p.seated) {
+  if (p.seated && p.real) { // a fork up to the mouth now and then, a turn of the head to talk
+    const eat = p.eating ? Math.max(0, Math.sin(t * 2.2 + p.phase)) : 0;
+    p.armR.rotation.x = -0.35 - eat * 0.25; p.elbowR.rotation.x = -1.15 - eat * 0.9; p.armL.rotation.x = -0.35;
+    p.body.rotation.x = 0.06 + eat * 0.05; p.body.rotation.y = Math.sin(t * 0.5 + p.phase) * 0.12;
+  } else if (p.seated) {
     const eat = p.eating ? Math.max(0, Math.sin(t * 2.2 + p.phase)) : 0;
     p.armR.rotation.x = -1.05 - eat * 0.6; p.armL.rotation.x = -1.05;
     p.body.rotation.x = eat * 0.05; p.body.rotation.y = Math.sin(t * 0.5 + p.phase) * 0.12;
@@ -1332,7 +1396,7 @@ function applyPhase(ph) {
   if (V.pianist) V.pianist.g.visible = phase === "service" && svcOpen;
   V.candles.flames.visible = V.candles.halos.visible = phase === "service" || phase === "meal";
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
-  hemi.intensity = 0.85 * (0.4 + 0.6 * lightK); scene.environmentIntensity = 0.35 * (0.35 + 0.65 * lightK); sun.intensity = 1.6 * (0.4 + 0.6 * lightK);
+  hemi.intensity = 0.85 * (0.4 + 0.6 * lightK); scene.environmentIntensity = 0.35 * (0.35 + 0.65 * lightK); sun.intensity = 1.6 * (0.4 + 0.6 * lightK); rim.intensity = 0.55 * (0.3 + 0.7 * lightK);
   renderer.toneMappingExposure = P.exp;
 }
 function setVenue(id) {
@@ -1427,7 +1491,12 @@ function loop() {
       if (p.timer <= 0) { p.st = "in"; p.armR.rotation.z = 0; p.path = [{ x: p.spot.x, z: -8.3 }, { x: -1.6, z: -8.3 }, { x: -1.6, z: -6.6 }]; }
     } else if (p.st === "in") { if (step(p, dt)) { p.st = "off"; p.g.visible = false; p.timer = rand(30, 90); } }
   }
-  if (V.pianist && V.pianist.g.visible) { V.pianist.armL.rotation.x = -1.25 + Math.sin(t * 6.3) * 0.08; V.pianist.armR.rotation.x = -1.25 + Math.sin(t * 5.1 + 1) * 0.08; V.pianist.body.rotation.y = Math.sin(t * 0.8) * 0.1; }
+  if (V.pianist && V.pianist.g.visible) {
+    const P = V.pianist, a = P.real ? -0.55 : -1.25; P.armL.rotation.x = a + Math.sin(t * 6.3) * 0.08; P.armR.rotation.x = a + Math.sin(t * 5.1 + 1) * 0.08; P.body.rotation.y = Math.sin(t * 0.8) * 0.1;
+    if (P.real) P.elbowL.rotation.x = P.elbowR.rotation.x = -0.75;
+  }
+  // real staff at work bend their elbows as they reach
+  for (const p of [...waiters, ...chefs, bartender, ...(V.smokers || [])]) if (p.real && !p.seated && !p.path.length && p.g.visible) { p.elbowL.rotation.x = Math.min(0, p.armL.rotation.x) * 0.9 - 0.08; p.elbowR.rotation.x = Math.min(0, p.armR.rotation.x) * 0.9 - 0.08; }
   if (V.oven) {
     const k = phase === "closed" ? 0.25 : 1;
     V.oven.intensity = (20 + Math.sin(t * 9) * 2.5 + Math.sin(t * 23.3) * 1.5) * k;
@@ -1445,3 +1514,4 @@ window.ROOM3D = {
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
 dispatchEvent(new Event("room3d-ready"));
+loadPeople().catch(() => {}); // the drawn people stay if the real ones can't load
