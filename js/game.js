@@ -59,10 +59,13 @@ function twoTap(btn,label,go){btn.onclick=()=>{if(arm===btn){arm=null;go();retur
 /* ---------- drawing helpers ---------- */
 const STC={empty:"#d9c9ae",seated:"#5f86b3",ent:"#5f8f4e",main:"#c9922f",des:"#b4537a",bill:"#a8321f",reset:"#9a8f80"};
 
-function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r];
- return`<svg class="g-mm" viewBox="0 0 360 410" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
-  return`<g class="g-mmr${cams[cam]&&roomOf(cams[cam])==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+9}" text-anchor="middle">${n}</text></g>`}).join("")}
-  ${r=="pizza"?`<g class="g-mmr${camId=="oven"?" on":""}" data-cam="${cams.findIndex(c=>c[0]=="oven")}" role="button" tabindex="0" aria-label="Pizza oven"><circle cx="305" cy="350" r="26"/><text x="305" y="358" text-anchor="middle">Oven</text></g>`:""}</svg>`}
+function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r],P=M.PLAN[r];
+ return`<svg class="g-mm" viewBox="0 0 360 ${P.h}" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
+  return`<g class="g-mmr${cams[cam]&&roomOf(cams[cam])==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle">${w<80?n.split(" ").pop():n}</text></g>`}).join("")}</svg>`}
+/* the fixed things on the floor plan: counters, shelves, the oven, glass, the piano, the door; the same plan the 3D cameras are built from */
+function planFx(r){const P=M.PLAN[r];return P.fx.map(([kind,...rest])=>{const b=rest.slice(0,4),lab=rest[4],[x,y,w,h]=P.box(b),cx=x+w/2,cy=y+h/2,tall=h>w*1.5;
+  const txt=lab?`<text x="${cx}" y="${cy}" class="g-kt" text-anchor="middle" dominant-baseline="middle"${tall?` transform="rotate(-90 ${cx} ${cy})"`:""}>${lab}</text>`:"";
+  return`<g class="g-fx ${kind}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${kind=="oven"?h/2:2}"/>${txt}</g>`}).join("")}
 
 /* ---------- the Cameras tab (home) ---------- */
 /* the cameras are the 3D room in js/room3d.js (a module that loads after this file); one canvas is moved into each new camera box.
@@ -82,13 +85,14 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="room" class="${camMode!=="replay"?"on":""}">The room now</button><button data-m="replay" class="${camMode==="replay"?"on":""}">Replay last night</button></div>`:""}</div>
  <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${complaintCard(r,{...mo,svc:mo.svc||h})}${passCard()}${ideasCard()}</div></div></div>`);
  const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
- const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="";
+ const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="",fed3d=null;
  const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;light=lightOf(mo)}
   const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
   const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key0=open+":"+Math.round(lvl*10);
   const sh=SAM.syd(Date.now()),hr=sh.h+sh.m/60;const key=key0+":"+light+":"+Math.floor(hr*4);
-  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr})}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
+  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr})}
+  if(window.ROOM3D&&ROOM3D.setFloor&&fl&&fl!==fed3d){fed3d=fl;ROOM3D.setFloor(open?fl.tabs:[],open)}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:PHASE_LABEL[light]};
  frame();every(frame,mo.live?250:160);
  const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===roomOf(list[cam]))?hl:null;cams();setMood()};
@@ -171,16 +175,18 @@ function bindIdeas(v){v.querySelectorAll(".g-idea button").forEach(b=>b.onclick=
 
 /* ---------- the Floor tab: a working floor plan, tables coloured by stage ---------- */
 function floorTab(){const r=rid(),mo=moment(r);
- shell(`<div class="pad"><div class="g-legend" id="fLeg"></div></div><div class="g-floorbox"><svg id="fSvg" viewBox="0 0 360 410" role="group" aria-label="Floor plan of ${REST[r].name}"></svg></div>
+ shell(`<div class="pad"><div class="g-legend" id="fLeg"></div></div><div class="g-floorbox"><svg id="fSvg" viewBox="0 0 360 ${M.PLAN[r].h}" role="group" aria-label="Floor plan of ${REST[r].name}"></svg></div>
  <div class="pad"><p class="small mute g-fnote" id="fNote"></p><div id="fCard"></div>${!mo.s.open&&st.r[r].hist[0]?`<p class="small mute">Closed now, so this is last night replayed at ${SPEED}× speed.</p>`:""}</div>`);
  const v=V(),svg=v.querySelector("#fSvg"),leg=v.querySelector("#fLeg"),card=v.querySelector("#fCard"),note=v.querySelector("#fNote");
  const draw=()=>{const mo=moment(r),fl=M.floor(st,r,mo.svc,mo.vt),cnt={};for(const x of fl.tabs)cnt[x.stage]=(cnt[x.stage]||0)+1;
   leg.innerHTML=M.STAGES.filter(s=>s[0]!="reset").map(([k,l])=>`<span><i style="background:${STC[k]}"></i>${l} <b>${cnt[k]||0}</b></span>`).join("");
   const sp=SAM.syd(mo.vt);note.textContent=`${mo.live?"Live":mo.replay?"Replay":"Now"} · ${SAM.clock(sp)} · ${fl.served} seated so far${fl.walk?` · ${fl.walk} walked out`:""}${fl.wait.length?` · ${fl.wait.length} waiting`:""}`;
-  let g=M.ROOMS[r].map(([id,n,x,y,w,h])=>`<g class="g-room ${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text x="${x+6}" y="${y+h-6}">${n}</text></g>`).join("");
-  if(M.unlockOn(st,r,"orca")){g+=r=="pizza"?`<rect x="20" y="318" width="220" height="58" rx="8" fill="#2a8fbf" opacity=".8"/><text x="130" y="352" text-anchor="middle" fill="#fff" font-size="13">Orca tank</text>`:`<circle cx="150" cy="186" r="30" fill="#2a8fbf" opacity=".8"/><text x="150" y="190" text-anchor="middle" fill="#fff" font-size="11">Orca</text>`}
-  g+=`<path d="M270 20h70v6h-70z" fill="${r=="pizza"?"#6e4226":"#2a1a12"}"/>`;const k=M.ROOMS[r].find(x=>x[0]=="kitchen");
-  g+=`<rect x="${k[2]+8}" y="${k[3]+10}" width="10" height="${k[5]-40}" fill="#b5bcbe"/><text x="${k[2]+13}" y="${k[3]+k[5]/2}" class="g-kt" transform="rotate(-90 ${k[2]+13} ${k[3]+k[5]/2})" text-anchor="middle">PASS</text>${[0,1,2,3].map(i=>`<circle cx="${k[2]+60}" cy="${k[3]+30+i*30}" r="8" fill="none" stroke="#8d9599" stroke-width="3"/>`).join("")}${r=="pizza"?`<path d="M${k[2]+34} ${k[3]+k[5]-40}a22 22 0 0 1 44 0z" fill="#a35a3a"/><text x="${k[2]+56}" y="${k[3]+k[5]-28}" text-anchor="middle" class="g-kt">OVEN</text>`:""}`;
+  const lab=(id,n,x,y,w,h)=>{if(r=="pizza"?id!="bar":id=="bar")return""; // Pronto: only the bar is named, the rest is plain from its counters and tables
+   const up=h>w*1.5&&id!="bar",room=(up?h:w)-12,t=n.length*7>room?(id=="private"?"Private":n.split(" ").pop()):n;
+   return id=="dining"?`<text x="${x+w/2}" y="${y+14}" text-anchor="middle">${t}</text>`:up?`<text x="${x+16}" y="${y+h-8}" transform="rotate(-90 ${x+16} ${y+h-8})">${t}</text>`:`<text x="${x+6}" y="${y+h-6}">${t}</text>`};
+  let g=M.ROOMS[r].map(([id,n,x,y,w,h])=>`<g class="g-room ${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>${lab(id,n,x,y,w,h)}</g>`).join("");
+  g+=planFx(r);
+  if(M.unlockOn(st,r,"orca")){const P=M.PLAN[r],[x,y,w,h]=r=="pizza"?P.box([7.2,-6.4,9.2,6.2]):P.box([-3.4,-2.4,0.4,1.4]);g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#2a8fbf" opacity=".8"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" fill="#fff" font-size="11">Orca</text>`}
   for(const x of fl.tabs){const c=STC[x.stage],on=sel===x.id,cx=x.x+x.w/2,cy=x.y+x.h/2;
    g+=`<g class="g-tab${on?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}">${x.shape=="c"?`<circle cx="${cx}" cy="${cy}" r="${x.w/2}" fill="${c}"/>`:`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="5" fill="${c}"/>`}
     <text x="${cx}" y="${cy-(x.p?1:-4)}" text-anchor="middle" class="g-tno">${x.id}</text>${x.p&&x.stage!="reset"?`<text x="${cx}" y="${cy+9}" text-anchor="middle" class="g-tmin">${x.w>=50?`${x.p.n} guests · `:""}${x.mins}m</text>`:""}</g>`}

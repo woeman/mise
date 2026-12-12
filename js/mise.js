@@ -216,23 +216,40 @@ function toggleUnlock(st,rid,k){const u=st.m.unl[rid];if(!u[k])return;u[k]=u[k]=
 const unlockOn=(st,rid,k)=>st.m.unl[rid][k]===1&&!st.m.classMode;
 
 /* ---------- the floor: who is at which table, at what stage, with what on the bill ---------- */
-/* table: id, seats, x, y, w, h (floor plan units, 360 wide), room */
-function layout(rid,st){const T=[];let n=1;const t=(seats,x,y,w,h,room,shape="r",label)=>T.push({id:label||String(n++),seats,x,y,w,h,room,shape});
- if(rid=="pizza"){for(let i=0;i<5;i++)t(2,24+i*46,24,28,26,"dining");for(let i=0;i<4;i++)t(2,24,74+i*46,28,26,"dining");
-  for(let i=0;i<3;i++)for(let j=0;j<2;j++)t(4,80+i*58,86+j*70,42,32,"dining");t(6,92,228,58,30,"dining");t(6,170,228,58,30,"dining");
-  for(let i=0;i<3;i++)t(2,276,36+i*42,26,26,"bar","c","B"+(i+1));
-  for(let i=0;i<3;i++)t(10,22+i*76,330,70,34,"long","r","L"+(i+1));
+/* The plan of each venue in metres, seen from above (x across, z from the back wall to the street). The 3D cameras (js/room3d.js)
+   build their tables from layout() and the floor plan draws the same plan, so both show the same tables, seats and diners.
+   PLAN: the area drawn, the rooms (tap one to see its camera) and the fixed things drawn on the floor plan. */
+const PLAN={pizza:{x0:-10.4,z0:-7.4,x1:10.4,z1:7.4,
+  rooms:[["dining","Dining room",-7,-4.9,7,7.2],["kitchen","Kitchen pass",-3.4,-7.2,7,-4.9],["oven","Pizza oven",-7,-7.2,-3.4,-4.5],["bar","Bar",-10.2,-5.4,-7,7.2],["long","Long table",7,-7.2,10.2,7.2]],
+  fx:[["counter",-8.75,-5.1,-8.05,3.9],["shelf",-10.1,-5.1,-9.6,3.9],["counter",-2.5,-5.95,6.5,-5.25,"PASS"],["oven",-6.5,-7.1,-3.9,-5.1,"OVEN"],["door",4.6,6.95,6.4,7.25]]},
+ fine:{x0:-10.4,z0:-12.4,x1:10.4,z1:7.4,
+  rooms:[["terrace","Terrace",-10.2,-12.2,10.2,-7.2],["dining","Dining room",-10.2,-7.2,5.2,7.2],["kitchen","Open kitchen",5.2,-7.2,10.2,2.6],["private","Private room",5.2,2.6,10.2,7.2],["bar","Bar",-10.2,0.9,-6.9,6.5],["cellar","Wine cellar",-10.2,-6.5,-8.6,-0.6]],
+  fx:[["counter",-8.5,1.2,-7.9,6.2],["shelf",-10.1,1.4,-9.6,6],["counter",6.85,-6.75,7.55,-1.45,"PASS"],["shelf",9.1,-6.8,10,-1.4],["glass",-10.2,-7.2,10.2,-7.05],["glass",5.15,2.6,5.25,7.2],["glass",5.2,2.55,10.2,2.65],
+   ["wine",-10.1,-6.2,-9.7,-0.8],["piano",-6.15,4.35,-4.65,6.25,"PIANO"],["rail",-10.2,-12.2,10.2,-11.85],["door",-2.5,6.95,-0.7,7.25]]}};
+/* table: id, seats, X, Z (centre, metres), W, D (footprint), shape (c round, r square or long), room; plus x, y, w, h on the floor plan (360 wide) */
+function layout(rid,st){const P=PLAN[rid],k=360/(P.x1-P.x0),T=[];let n=1;
+ const t=(seats,X,Z,W,D,room,shape="r",label)=>{const w=Math.max(W*k,seats>2?30:26),h=Math.max(D*k,seats>2?30:26);T.push({id:label||String(n++),seats,X,Z,W,D,room,shape,x:+((X-P.x0)*k-w/2).toFixed(1),y:+((Z-P.z0)*k-h/2).toFixed(1),w:+w.toFixed(1),h:+h.toFixed(1)})};
+ if(rid=="pizza"){
+  for(const x of [-2.2,0.8,3.8])t(2,x,-3.6,1,1,"dining","c");
+  for(const z of [-1.2,1.2]){t(2,-5.2,z,1,1,"dining","c");for(const x of [-2.2,0.8,3.8])t(4,x,z,1.15,1.15,"dining")}
+  t(2,-5.2,3.6,1,1,"dining","c");t(6,-2.2,3.6,1.9,1,"dining");t(6,3.8,3.6,1.9,1,"dining");
+  for(const x of [-5.2,-2.2,0.8])t(2,x,5.9,1,1,"dining","c");
+  [-4.1,-1.1,1.9].forEach((z,i)=>t(2,-7.5,z,0.5,1.5,"bar","r","B"+(i+1)));
+  [-3.9,0.1,4.1].forEach((z,i)=>t(10,8.1,z,1.2,3.9,"long","r","L"+(i+1)));
   if(st&&unlockOn(st,rid,"orca"))for(let i=T.length-1;i>=0;i--)if(T[i].room=="long")T.splice(i,1)}
- else{for(let i=0;i<5;i++)t(2,24+i*46,24,28,26,"dining");for(let i=0;i<6;i++)t(2,24,70+i*36,26,26,"dining");
-  for(let i=0;i<2;i++)t(4,74+i*126,86,40,32,"dining");for(let i=0;i<3;i++)t(4,74+i*63,246,40,32,"dining");
-  t(8,124,160,52,52,"dining","c","C");for(let i=0;i<2;i++)t(2,276,36+i*44,26,26,"bar","c","B"+(i+1));t(6,40,334,70,34,"private","r","P");
-  if(st&&unlockOn(st,rid,"orca"))for(let i=T.length-1;i>=0;i--)if(T[i].id=="C")T.splice(i,1)}
+ else{const C=[-6.4,-3.2,0,3.2],R=[-4.8,-2,0.8,3.6];
+  R.forEach((z,ri)=>C.forEach((x,ci)=>{if(ri==3&&ci==0)return;const four=(ri+ci)%2;t(four?4:2,x,z,four?1.1:0.84,four?1.1:0.84,"dining","c")}));
+  [2.45,5.05].forEach((z,i)=>t(2,-7.4,z,0.5,1.5,"bar","r","B"+(i+1)));
+  t(8,7.6,4.8,1.9,1.9,"private","c","P");
+  [-5.7,0].forEach((x,i)=>t(2,x,-9.2,0.8,0.8,"terrace","c","T"+(i+1)));
+  if(st&&unlockOn(st,rid,"orca"))for(let i=T.length-1;i>=0;i--)if((T[i].X==0&&T[i].Z==-2)||(T[i].X==-3.2&&T[i].Z==0.8))T.splice(i,1)}
  return T}
-const ROOMS={pizza:[["dining","Dining room",10,10,240,280],["bar","Bar",260,10,90,170],["long","Long table",10,300,240,90],["kitchen","Kitchen",260,190,90,200]],
- fine:[["dining","Dining room",10,10,240,300],["bar","Bar",260,10,90,120],["private","Private room",10,320,150,80],["cellar","Cellar",170,320,80,80],["kitchen","Kitchen",260,140,90,260]]};
+const ROOMS={};for(const r in PLAN){const P=PLAN[r],k=360/(P.x1-P.x0);P.k=k;P.h=+((P.z1-P.z0)*k).toFixed(1);
+ P.box=([X0,Z0,X1,Z1])=>[+((X0-P.x0)*k).toFixed(1),+((Z0-P.z0)*k).toFixed(1),+((X1-X0)*k).toFixed(1),+((Z1-Z0)*k).toFixed(1)];
+ ROOMS[r]=P.rooms.map(([id,n,...b])=>[id,n,...P.box(b)])}
 // [3D camera id, name, room it watches when that differs from the id]
 const CAMS={pizza:[["dining","Dining room"],["dining2","From the kitchen","dining"],["bar","Bar"],["long","Long table"],["kitchen","Kitchen pass"],["oven","Pizza oven"],["street","Out the front"]],
- fine:[["dining","Dining room"],["dining2","From the terrace","dining"],["bar","Bar"],["private","Private room"],["kitchen","Open kitchen"],["cellar","Wine cellar"],["view","Out to the view"]]};
+ fine:[["dining","Dining room"],["dining2","From the terrace","dining"],["bar","Bar"],["private","Private room"],["kitchen","Open kitchen"],["cellar","Wine cellar"],["terrace","The terrace"]]};
 const STAGES=[["empty","Empty"],["seated","Seated, drinks"],["ent","Entrées"],["main","Mains"],["des","Dessert"],["bill","Bill"],["reset","Resetting"]];
 /* replay the night's parties onto the tables up to moment vt */
 function floor(st,rid,svc,vt){const tabs=layout(rid,st).map(x=>({...x,free:0,p:null})),out={tabs,wait:[],walk:0,served:0,rev:0};if(!svc)return out;
@@ -248,6 +265,6 @@ function floor(st,rid,svc,vt){const tabs=layout(rid,st).map(x=>({...x,free:0,p:n
   const show={drink:0,wine:0,ent:.12,side:.35,main:.35,des:.7,bill:.88};x.lines=p.lines.filter(l=>f>=(show[l.course]??0));x.so=r2(x.lines.reduce((a,l)=>a+l.price*l.q,0))}
  return out}
 
-return{PANTRY,TARGET,CATN,COURSES,MENU,WINE,TYPES,ROLES,DECOR,UNL,ROOMS,CAMS,STAGES,STAY,GLASSES,ensure,touch,view,dishCost,priceOf,wPrice,costTag,orders,mods,caps,sample,
+return{PANTRY,TARGET,CATN,COURSES,MENU,WINE,TYPES,ROLES,DECOR,UNL,PLAN,ROOMS,CAMS,STAGES,STAY,GLASSES,ensure,touch,view,dishCost,priceOf,wPrice,costTag,orders,mods,caps,sample,
  ambience,priceLevel,fair,repBonus,upkeep,newDay,forecast,week,suggestions,apply,netWorth,buyDecor,decorCost,train,staffMeal,complaint,hire,setRoster,setPrice,resetMenu,buyUnlock,toggleUnlock,unlockOn,active,layout,floor,evCost}})();
 SAM.setLayer(MISE);
