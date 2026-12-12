@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "setup": "A table of four asks the server about the wine pairing for the duck. The sommelier is occupied with a large booking.",
+    "choices": [
+      {
+        "label": "Recommend the Barolo and describe the pairing",
+        "outcome": "They order two bottles and compliment the suggestion.",
+        "effect": {"revenue": 220, "reputation": 6}
+      },
+      {
+        "label": "Offer the house red to speed things up",
+        "outcome": "They accept but later mention the service felt hurried.",
+        "effect": {"revenue": 70, "reputation": -1}
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "setup": "A couple celebrating an anniversary notes that the neighbouring table is loud.",
+    "choices": [
+      {
+        "label": "Move them to a quieter table near the window",
+        "outcome": "They stay for dessert and leave a warm note.",
+        "effect": {"revenue": 110, "reputation": 5}
+      },
+      {
+        "label": "Apologise and send a complimentary amuse-bouche",
+        "outcome": "They thank the server but still remark on the noise.",
+        "effect": {"revenue": 25, "reputation": 1}
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "setup": "A regular guest asks if the truffle pasta can be prepared without cream tonight.",
+    "choices": [
+      {
+        "label": "Check with the kitchen and offer a butter-based version",
+        "outcome": "The guest is pleased and orders a second course.",
+        "effect": {"revenue": 85, "reputation": 4}
+      },
+      {
+        "label": "Explain the dish is fixed and suggest an alternative",
+        "outcome": "They accept the alternative but seem disappointed.",
+        "effect": {"revenue": 40, "reputation": -1}
+      }
+    ]
+  }
+]
