@@ -215,8 +215,10 @@ const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",
  STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
 // "#name" is from the next batch (art/batch-next/web), Il Margine's plates; the portraits there are matched to Grok's regulars by look
 // batch 3 added the rest of both menus and the bar drinks; burrata is a different plate at each restaurant
-const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="#"?ARTN+(k.startsWith("#drink-")?"":"dish-")+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
- dishArt=(id,r)=>{const a=DISH_ART[id];return a&&typeof a=="object"?a[r]:a},
+// AI drop-ins (AI-GUIDE.md): a photo converted into art/dropins/ after a merge fills a dish or wine that has no art of its own
+const dropArt=(slot,id)=>{const D=window.DROPINS,x=D&&D.list(slot).find(i=>i.name===id);return x?x.path:null};
+const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="@"?k.slice(1):k[0]=="#"?ARTN+(k.startsWith("#drink-")?"":"dish-")+k.slice(1)+".webp":ART2+"dish-"+k+".webp",
+ dishArt=(id,r)=>{const a=DISH_ART[id];if(!a){const d=dropArt("dish-art",id);return d?"@"+d:a}return typeof a=="object"?a[r]:a},
  FACE={"Marco Pell":"aldo","Julian Voss (no relation)":"ivo","Nia Sol":"mara","Sera Quinn":"nella","Tomas Reed":"remy","Elira Voss":"rina"};
 const artImg=(f,cls,w,h)=>`<img class="${cls}" src="${f.includes("/")?f:ART2+f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.view(st,r,ev);
@@ -224,7 +226,7 @@ function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.v
   return`<li class="g-dish" data-id="${d.id}">${dishArt(d.id,r)?artImg(dishSrc(dishArt(d.id,r)),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
   ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
   ${pstep("p:"+d.id,it.p,1)}</li>`};
- const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
+ const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):dropArt("wine-art",w.id)?artImg(dropArt("wine-art",w.id),"g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
   <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
  shell(`<div class="pad"><h2 class="g-h">${REST[r].name} menu</h2><div class="w-card g-fc" id="mFc"></div>
  ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
