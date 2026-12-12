@@ -80,7 +80,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
   <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
  <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"${i==cam?' aria-current="true"':""}><span>${c[1]}</span></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="room" class="${camMode!=="replay"?"on":""}">The room now</button><button data-m="replay" class="${camMode==="replay"?"on":""}">Replay last night</button></div>`:""}</div>
- <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${complaintCard(r,{...mo,svc:mo.svc||h})}${ideasCard()}</div></div></div>`);
+ <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${complaintCard(r,{...mo,svc:mo.svc||h})}${passCard()}${ideasCard()}</div></div></div>`);
  const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
  const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="";
  const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
@@ -278,7 +278,7 @@ function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netW
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  shell(`<div class="pad"><h2 class="g-h">More</h2>
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
- <div class="w-modes"><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a></div>
+ <div class="w-modes"><a href="#sam-pass" class="w-mode ps-tile">${U.ic("book")}<b>The Pass</b><span>${PASS.isNew(st)?"New issue out":"This week's trade paper"}</span></a><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a></div>
  ${cellarCard()}${boardCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
@@ -289,6 +289,11 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  const v=V();U.bindSeg(v,"home",x=>{st.m.home=x;save()});
  v.querySelector("#oCls").onclick=()=>{st.m.classMode=!st.m.classMode;M.touch(st);save();moreTab();toast(st.m.classMode?"Class mode on: fantasy unlocks are off.":"Class mode off.")};
  twoTap(v.querySelector("#oReset"),"Tap again to wipe the save",()=>{U.reset();st=U.st;welcome={first:true};location.hash="#sam-cams"})}
+
+/* ---------- The Pass (js/pass.js): the weekly trade paper whose stories hint at the nights ahead ---------- */
+function passCard(){if(!PASS.isNew(st))return"";const I=PASS.issue();
+ return`<section class="w-card ps-card"><span class="ps-kick">The Pass · No. ${I.no}</span><h4 class="ps-cardh">${esc(I.cover.h)}</h4><p class="small">${esc(I.cover.s)}</p><a class="w-btn ghost full" href="#sam-pass">Read this week's issue</a></section>`}
+function passTab(){shell(`<div class="pad">${PASS.html(st)}</div>`);PASS.markRead(st);save()}
 
 /* ---------- router ---------- */
 /* ---------- the title page (#sam): the 3D kitchen at work behind, the name, one card, one button ---------- */
@@ -308,8 +313,8 @@ function title(){stop();tab="title";document.body.classList.add("tp-on");const a
  const tick=()=>{if(!window.ROOM3D)return;const r="fine",R=st.r[r],on=!!(R.cur&&SAM.status(st,r).open),sh=SAM.syd(Date.now());
   ROOM3D.setService({venue:r,open:on,level:on?.6:0,phase:on?"service":"prep",hour:sh.h+sh.m/60})};
  tick();addEventListener("room3d-ready",tick,{once:true});every(tick,60000);every(()=>U.sync(),15000)}
-function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
-function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|fine|pizza|title))?$/);if(!m)return false;
+function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab,pass:passTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
+function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|pass|fine|pizza|title))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");
  let t=m[1]||"title";if(t=="title"){title();return true}if(t=="fine"||t=="pizza"){st.m.venue=t;save();t="cams"}show(t);return true}
 return{route,stop}})();

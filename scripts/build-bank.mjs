@@ -1,4 +1,4 @@
-// Builds js/bank.js from the writing in text/grok-bank (diners.md, diners-2.md, il-margine-regulars.md, trattoria-pronto-regulars.md, karen-battle.md, karen-moves.md and karen-battle-2.md).
+// Builds js/bank.js from the writing in text/grok-bank (diners.md, diners-2.md, il-margine-regulars.md, trattoria-pronto-regulars.md, karen-battle.md, karen-moves.md, karen-battle-2.md and any trade-magazine-*.json).
 // The markdown is the source: edit it, then run `npm run bank` and commit both.
 import fs from "fs";
 import path from "path";
@@ -183,7 +183,31 @@ if (clash.length || new Set(characters.map(c => c.name)).size !== characters.len
 const all = [...battle.diners.flatMap(d => d.moves).filter(m => m.name), ...battle.trees.flatMap(t => t.moves), ...battle.wild, ...battle.counters].map(m => m.name);
 const dup = all.filter((n, i) => all.indexOf(n) !== i); if (dup.length) throw new Error("move names used twice: " + dup.join(", "));
 
+/* ---------- trade-magazine-*.json: Grok's extra stories for The Pass (js/pass.js), the weekly trade paper that hints at coming nights ---------- */
+/* Optional. Each file: { "stories": { "rain": [{ "headline", "standfirst", "body" }], ... }, "around": ["..."] }. A story's body must say {when}
+   (it becomes "on Thursday" or "late next week"), so the hint names the right night. Keys are the engine's daily events, plus "none" for a quiet week. */
+const MAG_KEYS = ["rain", "footy", "critic", "tomato", "heat", "hols", "fest", "none"];
+const magFiles = fs.readdirSync(path.join(root, "text/grok-bank")).filter(f => /^trade-magazine-.*\.json$/.test(f)).sort();
+let magazine = null;
+for (const f of magFiles) {
+  let j; try { j = JSON.parse(read(f)); } catch (e) { throw new Error(f + ": not valid JSON (" + e.message + ")"); }
+  magazine ||= { stories: {}, around: [] };
+  for (const [k, list] of Object.entries(j.stories || {})) {
+    if (!MAG_KEYS.includes(k)) throw new Error(f + ": unknown story key " + k + " (use " + MAG_KEYS.join(", ") + ")");
+    for (const x of list) {
+      const st = { headline: String(x.headline || "").trim(), standfirst: String(x.standfirst || "").trim(), body: String(x.body || "").trim() };
+      if (!st.headline || !st.standfirst || !st.body) throw new Error(f + ": a " + k + " story is missing its headline, standfirst or body");
+      if (k !== "none" && !st.body.includes("{when}")) throw new Error(f + ": a " + k + " story's body doesn't say {when}: " + st.headline);
+      if (/\{when\}/.test(st.headline + st.standfirst)) throw new Error(f + ": put {when} in the body only: " + st.headline);
+      if (st.body.length > 600) throw new Error(f + ": story body over 600 characters: " + st.headline);
+      (magazine.stories[k] ||= []).push(st);
+    }
+  }
+  for (const a of j.around || []) { const t = String(a).trim(); if (t) magazine.around.push(t); }
+}
+
 const bank = { overheard, complaints, scenarios, reviews, shouts, characters, margine, pronto, battle };
+if (magazine) bank.magazine = magazine;
 const names = [...JSON.stringify(bank).matchAll(/Kneading Ruby|Santino|\bSanto\b|\bSam\b|\bRuby\b|Instagram|TikTok|Facebook|Uber ?Eats|Campari|Aperol/g)];
 if (names.length) throw new Error("a real name or brand slipped into the bank: " + names.map(m => m[0]).join(", "));
 const js = `/* Mise: the writing bank (overheard lines, small complaints, reviews, kitchen shouts, table characters, Il Margine's regulars and wine notes, and the Karen Battle).
@@ -192,4 +216,4 @@ const js = `/* Mise: the writing bank (overheard lines, small complaints, review
 const BANK=${JSON.stringify(bank)};
 `;
 fs.writeFileSync(path.join(root, "js/bank.js"), js);
-console.log(`js/bank.js: ${Object.values(overheard).flat().length} overheard lines, ${complaints.length}+${scenarios.length} complaints, ${reviews.length} reviews, ${shouts.length} shouts, ${characters.length} table characters, ${regulars.length}+${pronto.regulars.length} regulars, ${cellar.length} wine notes, ${specials.length} specials, ${upsell.length}+${pronto.upsell.length} upsell lines, ${diners.length} diner types, ${trees.length} staff trees, ${battle.wild.length} wild attacks, ${battle.counters.length} counters.`);
+console.log(`js/bank.js: ${magazine ? Object.values(magazine.stories).flat().length + " magazine stories, " + magazine.around.length + " trade notes, " : ""}${Object.values(overheard).flat().length} overheard lines, ${complaints.length}+${scenarios.length} complaints, ${reviews.length} reviews, ${shouts.length} shouts, ${characters.length} table characters, ${regulars.length}+${pronto.regulars.length} regulars, ${cellar.length} wine notes, ${specials.length} specials, ${upsell.length}+${pronto.upsell.length} upsell lines, ${diners.length} diner types, ${trees.length} staff trees, ${battle.wild.length} wild attacks, ${battle.counters.length} counters.`);
