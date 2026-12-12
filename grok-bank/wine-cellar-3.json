@@ -1,1 +1,32 @@
-$(cat /home/workdir/artifacts/wine-cellar-3.json | base64 -w 0)
+[
+  {
+    "id": "w042",
+    "name": "Podere Fiorito Sangiovese",
+    "style": "red",
+    "grape": "Sangiovese",
+    "region": "Tuscany, Italy",
+    "vintage": "2019",
+    "cost_ex_gst": 9,
+    "list_price_bottle": 28,
+    "glass_ok": true,
+    "glasses_per_bottle": 5,
+    "rarity": "house",
+    "pairing": "Spaghetti Bolognese",
+    "upsell_line": "A beautiful red that pairs wonderfully with the spaghetti bolognese."
+  },
+  {
+    "id": "w043",
+    "name": "Cascina del Sole Nebbiolo",
+    "style": "red",
+    "grape": "Nebbiolo",
+    "region": "Piedmont, Italy",
+    "vintage": "2020",
+    "cost_ex_gst": 10,
+    "list_price_bottle": 32,
+    "glass_ok": true,
+    "glasses_per_bottle": 5,
+    "rarity": "house",
+    "pairing": "Osso Buco",
+    "upsell_line": "A beautiful red that pairs wonderfully with the osso buco."
+  }
+]
