@@ -50,7 +50,11 @@ Code names (`SAM`, `SAMUI`, `samFace`, the `sam-` routes) date from when the man
 - With the layer on, a tick's takings and food cost come from actual parties ordering actual dishes (`MISE.orders`, seeded by tick), so the floor plan's bills are the same orders the books count. Demand still comes from the engine's curve, scaled by the menu's price level and ambience; capacity is the tightest role or the seats.
 - Silly unlocks (orca tank, the moon) need net worth, are labelled fantasy, and do nothing while `st.m.classMode` is on.
 - Purchases post to the journal: decor and unlocks to `160 Fit-out and decor` (an asset), training and staff meals to `480 Staff training and meals`, complaint comps and refunds to `481 Complaints: comps and refunds`, unlock upkeep to lease each Monday.
-- Not built yet from the design doc: weekend lunch hours, the bottle shop, cellar stock and waste, rivals, weekly goals and the report card, custom dishes, lesson modes on the new engine, the art drop-in.
+- Not built yet from the design doc: weekend lunch hours, the bottle shop, cellar stock and waste, rivals, weekly goals and the report card, custom dishes, lesson modes on the new engine.
+
+## Drop-ins for ChatGPT, Gemini and Grok
+
+- `AI-GUIDE.md` tells the other AIs where to save dish and wine photos (`incoming/`), music by mood (`music/dropins/<mood>/`) and The Pass stories (`text/dropins/the-pass/`). `dropins/slots.json` holds the rules; `tools/dropins.mjs` checks every pull request and, after a merge, converts photos into `art/dropins/`, runs `npm run bank` and rebuilds `dropins/manifest.json` and `dropins/WANTED.md` (`.github/workflows/dropins.yml`). The game reads the manifest through `dropins/dropins.js`. Keep the hooks (`dropArt` in game.js, the `ALT` hook in music.js, the drop-in folder in build-bank.mjs) when editing those files. Mise merges still need Will's own word.
 
 ## The sim
 
