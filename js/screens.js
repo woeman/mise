@@ -103,13 +103,16 @@ function download(name,data,type){const b=new Blob([data],{type}),a=document.cre
 const lastWeek=()=>st.weeks[0];
 
 /* ---------- #play: the Sim Hub ---------- */
+/* Blake at the bar: Gemini's 4.5 s loop (art/staff/clips/), muted, over his portrait. Skipped under reduced motion, so the still stays. */
+function blakeClip(){try{if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return""}catch(e){}
+ return`<video class="lx-clip" src="art/staff/clips/blake-bar-loop.mp4" poster="art/staff/clips/blake-bar-loop.webp" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1" onerror="this.remove()"></video>`}
 function hub(){const v=V(),open=RIDS.filter(r=>SAM.status(st,r).open).length;
  const soon=[["farm","Kurrajong farm","Scarcity and the PPF: wheat or sheep on the same paddocks. Droughts as supply shocks. Being a price taker."],
   ["vine","The vineyard","Time and patience: ageing wine is an investment. Cellar door v export prices. Standing out from other wineries."],
   ["mine","The mine","Diminishing returns as the pit gets deeper. Fixed v variable costs. World price shocks, dust and carbon: externalities."],
   ["prop","Property developer","Housing supply and demand, zoning as a limit on supply, rent control, and how interest rates bite."],
   ["oz","Australia map","A 3D map for macro: move the cash rate or spend on a stimulus and watch the states react."]];
- v.innerHTML=`<div class="w-page lx-hub"><header class="lx-hero"><img src="art/staff/web/blake-hero.webp" alt="" width="720" height="900" decoding="async" fetchpriority="high">
+ v.innerHTML=`<div class="w-page lx-hub"><header class="lx-hero"><img src="art/staff/web/blake-hero.webp" alt="" width="720" height="900" decoding="async" fetchpriority="high">${blakeClip()}
  <a class="w-back" href="https://woeman.github.io/margin/">${ic("back")}Margin</a>
  <span class="lx-kick">Sim Hub · Restaurant sim</span><h1>Mise</h1>
  <p>Two Italian restaurants in Sydney. You and Frank own them. Watch a service, read the books, and learn what moves the numbers.</p>
