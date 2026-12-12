@@ -1,0 +1,109 @@
+/* Mise: Blake's quick tour and Ask Blake (js/tutorial.js). Loaded after luxe.css and uses its evening tokens. */
+
+/* ---------- the Ask Blake face button (top bar and title page) and the Mise wordmark link ---------- */
+.g-ask{flex:none;width:40px;height:40px;padding:0;border-radius:50%;overflow:hidden;border:1px solid rgba(201,163,95,.55);background:#1b1511;cursor:pointer;box-shadow:0 0 0 3px rgba(201,163,95,.10)}
+.g-ask img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.g-ask:focus-visible,.g-brand:focus-visible{outline:2px solid var(--w-brass,#c9a35f);outline-offset:2px}
+a.g-brand{cursor:pointer}
+.tp-head .g-ask{margin-left:auto;margin-right:8px}
+@media (max-width:400px){.g-row{gap:6px}.g-brand img{width:84px;height:31px}.g-ask{width:36px;height:36px}}
+/* the More tab's Ask Blake tile is a button that looks like the link tiles beside it */
+button.w-mode{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+
+/* ---------- the tour ---------- */
+.bt{position:fixed;inset:0;z-index:70}
+.bt-shade{position:absolute;inset:0;background:transparent;transition:background .25s}
+.bt-shade.dim{background:rgba(8,6,4,.72)}
+.bt-ring{position:fixed;border-radius:12px;pointer-events:none;border:2px solid var(--w-brass,#c9a35f);box-shadow:0 0 0 9999px rgba(8,6,4,.66),0 0 24px rgba(201,163,95,.45);transition:left .2s,top .2s,width .2s,height .2s}
+.bt-card,.bt-offer{position:fixed;left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 20px));box-sizing:border-box;padding:14px 14px 12px;border-radius:16px;
+ background:linear-gradient(180deg,#2a2018,#1b1511);border:1px solid rgba(201,163,95,.45);color:#efe4d1;box-shadow:0 24px 48px -16px rgba(0,0,0,.9)}
+.bt-card{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.bt-card.top{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
+.bt-card.bot{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body:not(:has(.g-tabs)) .bt-card.bot{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.bt-card.mid{top:50%;bottom:auto;transform:translate(-50%,-50%)}
+.bt-offer{z-index:65;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body:has(.tp) .bt-offer{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.bt-row{display:flex;gap:12px;align-items:flex-start}
+.bt-face{flex:none;width:76px;height:95px;border-radius:10px;object-fit:cover;object-position:50% 18%;border:1px solid rgba(201,163,95,.45);background:#110d0a}
+.bt-card.big .bt-row{flex-direction:column;align-items:stretch}
+.bt-card.big .bt-face{width:100%;height:auto;aspect-ratio:4/5;max-height:min(46svh,380px);object-position:50% 15%}
+.bt-txt{min-width:0}
+.bt-k{display:block;font:600 11px/1.2 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--w-brass,#c9a35f)}
+.bt-card h3,.bt-offer h3{margin:4px 0 4px;font:600 22px/1.15 var(--lx-head,Georgia,serif);color:#f6ecda}
+.bt-card p,.bt-offer p{margin:0;font-size:16px;line-height:1.4;color:#e3d5bd}
+.bt-dots{display:flex;gap:6px;justify-content:center;margin:12px 0 2px}
+.bt-dots i{width:7px;height:7px;border-radius:50%;background:#4a3a2c}
+.bt-dots i.done{background:#8a7151}.bt-dots i.on{background:var(--w-brass,#c9a35f);width:18px;border-radius:4px}
+.bt-nav{display:flex;align-items:center;gap:8px;margin-top:10px}
+.bt-nav span{flex:1}
+.bt-nav .w-btn{min-width:0;padding:10px 16px}
+.bt-skip{background:none;border:0;padding:8px 4px;color:var(--w-mute,#a8977f);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+body.bt-on .g-toast{z-index:80}
+
+/* pictures: a strip of one or two scenes at the top of a step, and thumbnails on the decision options */
+.bt-pics{display:grid;gap:8px;margin:0 0 12px}
+.bt-pics.n2{grid-template-columns:1fr 1fr}
+.bt-pics figure{position:relative;margin:0;border-radius:12px;overflow:hidden;border:1px solid rgba(201,163,95,.35);background:#110d0a}
+.bt-pics img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.bt-pics.n1 img{aspect-ratio:21/9}
+.bt-pics figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(8,6,4,.85));font:600 14px/1.1 var(--lx-head,Georgia,serif);color:#f6ecda;letter-spacing:.02em}
+.bt-card.big .bt-face{max-height:min(32svh,280px);aspect-ratio:auto;height:min(32svh,280px)}
+.bt-card{max-height:calc(100svh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.bt-card.ask .bt-face{width:60px;height:75px}
+
+/* the two decisions */
+.bt-dec{margin-top:10px}
+.bt-dec>p{margin:0 0 8px;font-size:15px}
+.bt-news{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#110d0a;border:1px solid var(--w-line,#3a2d22)}
+.bt-news>div{flex:1;min-width:0}
+.bt-news b{display:block;font:600 30px/1.05 var(--lx-head,Georgia,serif);color:#f6ecda}
+.bt-news span:last-child{font-size:14px;color:var(--w-mute,#a8977f)}
+.bt-spark{flex:none;width:120px;height:40px}
+.bt-adas{display:block;width:100%;max-width:360px;height:auto;margin:0 auto 6px;background:#110d0a;border:1px solid var(--w-line,#3a2d22);border-radius:12px}
+.bt-dec .bt-q{margin:8px 0;font-weight:600;color:#f6ecda}
+.bt-opts{display:grid;gap:8px}
+.bt-opt{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px 6px 6px;border-radius:12px;border:1px solid rgba(201,163,95,.45);background:#1b1511;color:#efe4d1;font:inherit;text-align:left;cursor:pointer}
+.bt-opt:hover:not(:disabled){background:#2a2018}
+.bt-opt:focus-visible{outline:2px solid var(--w-brass,#c9a35f);outline-offset:2px}
+.bt-thumb{flex:none;width:84px;height:48px;border-radius:8px;object-fit:cover;background:#110d0a}
+.bt-opt.dish .bt-thumb{width:56px;height:56px;border-radius:50%}
+.bt-ot{min-width:0}
+.bt-ot b{display:block;font-size:16px;line-height:1.25}
+.bt-ot span{display:block;font-size:14px;color:var(--w-mute,#a8977f)}
+.bt-opt:disabled{cursor:default;opacity:.55}
+.bt-opt.on{opacity:1;border-color:var(--w-tom,#e07a68)}
+.bt-opt.right{opacity:1;border-color:#8fbf7a;box-shadow:0 0 0 1px #8fbf7a inset}
+.bt-res{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:15px;line-height:1.4;border-left:4px solid var(--w-tom,#e07a68);background:rgba(224,122,104,.10)}
+.bt-res.ok{border-left-color:#8fbf7a;background:rgba(143,191,122,.10)}
+.bt-res b{color:#f6ecda}
+.bt-fx{display:block;margin-top:6px;font-size:13px;color:var(--w-mute,#a8977f)}
+.bt-nav .w-btn:disabled{opacity:.5;cursor:default}
+
+/* ---------- Ask Blake ---------- */
+.ba{position:fixed;inset:0;z-index:75}
+.ba-shade{position:absolute;inset:0;background:rgba(8,6,4,.7)}
+.ba-card{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100vw);box-sizing:border-box;max-height:min(88svh,720px);display:flex;flex-direction:column;
+ padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;background:linear-gradient(180deg,#2a2018,#17120e);border:1px solid rgba(201,163,95,.4);border-bottom:0;color:#efe4d1}
+@media (min-width:700px){.ba-card{bottom:50%;transform:translate(-50%,50%);border-radius:18px;border-bottom:1px solid rgba(201,163,95,.4)}}
+.ba-head{display:flex;gap:12px;align-items:flex-start}
+.ba-face{flex:none;width:64px;height:80px;border-radius:10px;object-fit:cover;object-position:50% 18%;border:1px solid rgba(201,163,95,.45)}
+.ba-head h3{margin:2px 0 4px;font:600 24px/1.1 var(--lx-head,Georgia,serif);color:#f6ecda}
+.ba-head p{margin:0;font-size:15px;line-height:1.35;color:var(--w-mute,#a8977f)}
+.ba-head div{flex:1;min-width:0}
+.ba-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--w-line,#3a2d22);background:transparent;color:#efe4d1;font-size:24px;line-height:1;cursor:pointer}
+.ba-log{flex:1 1 auto;overflow-y:auto;margin:12px 0 4px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.ba-log:empty{display:none}
+.ba-q{align-self:flex-end;max-width:85%;margin:0;padding:8px 12px;border-radius:14px 14px 4px 14px;background:#3a2d22;font-size:15px}
+.ba-a{display:flex;gap:8px;align-items:flex-end;max-width:94%}
+.ba-a p{margin:0;padding:10px 12px;border-radius:14px 14px 14px 4px;background:#231b15;border:1px solid var(--w-line,#3a2d22);font-size:16px;line-height:1.4}
+.ba-mini{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 25%}
+.ba-tour{align-self:flex-start;margin-left:40px}
+.ba-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;max-height:132px;overflow-y:auto}
+.ba-chips button{padding:7px 11px;border-radius:999px;border:1px solid rgba(201,163,95,.45);background:transparent;color:#efe4d1;font:inherit;font-size:14px;cursor:pointer}
+.ba-chips button:hover{background:rgba(201,163,95,.12)}
+.ba-form{display:flex;gap:8px}
+.ba-form input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--w-line,#3a2d22);background:#110d0a;color:#efe4d1;font:inherit;font-size:16px}
+.ba-form .w-btn{padding:10px 18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.ba-on,body.bt-on .tp{overflow:hidden}

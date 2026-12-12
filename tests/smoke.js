@@ -1,6 +1,6 @@
 // Smoke test for Mise. Run: npm install && npx playwright install chromium && npm test
 // Checks: five weeks of trading balance, The Pass foreshadows every coming event, every screen renders, nothing scrolls sideways
-// at phone width (390px), and the page logs no script errors.
+// at phone width (390px), Blake's quick tour and Ask Blake work, and the page logs no script errors.
 const path = require('path');
 const { chromium } = require('playwright');
 
@@ -81,10 +81,42 @@ const { chromium } = require('playwright');
   const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.tp-go').length === 1 && document.querySelectorAll('.tp a.tp-ven').length === 2);
   if (!titleOk) overflow.push('the title page is missing its one Enter button');
 
+  // 4. Blake's quick tour: #sam-tour opens it on the title page, each step shows its card without sideways scroll, the two decisions
+  //    wait for a pick and then explain it, and Done closes it.
+  //    The Mise wordmark goes back to the title page, and Ask Blake answers a chip and a typed question.
+  const tour = [];
+  await page.evaluate(() => { TOUR.reset(); location.hash = 'sam-tour'; }); await page.waitForTimeout(400);
+  const steps = await page.evaluate(() => TOUR.STEPS.length);
+  for (let s = 0; s < steps; s++) {
+    const ok = await page.evaluate(n => { const c = document.querySelector('.bt-card'); return !!c && c.textContent.includes(TOUR.STEPS[n].h); }, s);
+    if (!ok) tour.push(`tour step ${s + 1} did not show`);
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    if (w > 390) tour.push(`tour step ${s + 1} scrolls sideways (${w}px)`);
+    // the two decisions: Next waits for a pick, then the answer appears
+    if (ok && await page.evaluate(n => !!TOUR.STEPS[n].ask, s)) {
+      if (!await page.evaluate(() => document.querySelector('.bt-card [data-b="next"]').disabled)) tour.push(`tour step ${s + 1} lets you skip the decision`);
+      await page.click('.bt-card [data-pick]'); await page.waitForTimeout(100);
+      if (!await page.evaluate(() => !!document.querySelector('.bt-card .bt-res'))) tour.push(`tour step ${s + 1} gave no answer after a pick`);
+    }
+    if (ok) await page.click('.bt-card [data-b="next"]');
+    await page.waitForTimeout(400);
+  }
+  if (await page.evaluate(() => TOUR.active)) tour.push('the tour did not close after Done');
+  await page.evaluate(() => { location.hash = 'sam-cams'; }); await page.waitForTimeout(200);
+  if (!await page.evaluate(() => !!document.querySelector('.g-top a.g-brand[href="#sam-title"]'))) tour.push('the Mise wordmark is not a link to the title page');
+  await page.click('.g-top [data-ask]'); await page.waitForTimeout(100);
+  await page.click('.ba-chips button'); await page.waitForTimeout(50);
+  await page.fill('#baIn', 'who is frank'); await page.press('#baIn', 'Enter'); await page.waitForTimeout(50);
+  const said = await page.evaluate(() => [...document.querySelectorAll('.ba-a p')].map(p => p.textContent));
+  if (said.length !== 2 || !/Frank/.test(said[1])) tour.push('Ask Blake did not answer: ' + JSON.stringify(said));
+  await page.keyboard.press('Escape');
+  if (await page.evaluate(() => !!document.querySelector('.ba'))) tour.push('Escape did not close Ask Blake');
+
   await browser.close(); server.close();
   const report = [
     ['Engine (Blake\'s restaurants)', simProblems],
     ['Sideways overflow', overflow],
+    ['Tour and Ask Blake', tour],
     ['Script errors', errors],
   ];
   let failed = false;
