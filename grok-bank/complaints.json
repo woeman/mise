@@ -1,0 +1,722 @@
+[
+  {
+    "diner": "regular",
+    "complaint": "The lasagne came out cold. Not what we expected.",
+    "responses": [
+      {
+        "say": "I'll get a hot one out for you right now.",
+        "effect": "Remake hot: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "first date",
+    "complaint": "We asked for no mushrooms but there's heaps in this.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "family",
+    "complaint": "Been waiting 40 minutes for the mains. Kids are getting restless.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "function table",
+    "complaint": "This red tastes off. Pretty sure it's corked.",
+    "responses": [
+      {
+        "say": "Let me open a fresh bottle for you.",
+        "effect": "New bottle: -$30, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "big spender",
+    "complaint": "There's a charge for a pizza we never ordered.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "frugal table",
+    "complaint": "The table next door is very loud. Hard to talk.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "old couple",
+    "complaint": "I said no nuts but the dessert looks like it has them.",
+    "responses": [
+      {
+        "say": "I'll check with the kitchen immediately and remake it safely.",
+        "effect": "Safe remake: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "regular",
+    "complaint": "Our booking was for four but you only have a table for two.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "Sorry for the mix-up. We'll fit you in and add a free starter.",
+        "effect": "Free starter: -$10, mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "first date",
+    "complaint": "Found a hair in the carbonara. Bit off-putting.",
+    "responses": [
+      {
+        "say": "That's unacceptable. Fresh dish and dessert on us.",
+        "effect": "Remake + dessert: -$25, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "Let me get that replaced immediately.",
+        "effect": "Replace: mood slight up"
+      }
+    ]
+  },
+  {
+    "diner": "family",
+    "complaint": "The osso buco isn't as tender as it was last month.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "function table",
+    "complaint": "The lasagne came out cold. Not what we expected.",
+    "responses": [
+      {
+        "say": "I'll get a hot one out for you right now.",
+        "effect": "Remake hot: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "big spender",
+    "complaint": "We asked for no mushrooms but there's heaps in this.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "frugal table",
+    "complaint": "Been waiting 40 minutes for the mains. Kids are getting restless. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "old couple",
+    "complaint": "This red tastes off. Pretty sure it's corked.",
+    "responses": [
+      {
+        "say": "Let me open a fresh bottle for you.",
+        "effect": "New bottle: -$30, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "regular",
+    "complaint": "There's a charge for a pizza we never ordered.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "first date",
+    "complaint": "The table next door is very loud. Hard to talk. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "family",
+    "complaint": "I said no nuts but the dessert looks like it has them.",
+    "responses": [
+      {
+        "say": "I'll check with the kitchen immediately and remake it safely.",
+        "effect": "Safe remake: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "function table",
+    "complaint": "Our booking was for four but you only have a table for two.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "Sorry for the mix-up. We'll fit you in and add a free starter.",
+        "effect": "Free starter: -$10, mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "big spender",
+    "complaint": "Found a hair in the carbonara. Bit off-putting. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "That's unacceptable. Fresh dish and dessert on us.",
+        "effect": "Remake + dessert: -$25, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "Let me get that replaced immediately.",
+        "effect": "Replace: mood slight up"
+      }
+    ]
+  },
+  {
+    "diner": "frugal table",
+    "complaint": "The osso buco isn't as tender as it was last month.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "old couple",
+    "complaint": "The lasagne came out cold. Not what we expected.",
+    "responses": [
+      {
+        "say": "I'll get a hot one out for you right now.",
+        "effect": "Remake hot: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "regular",
+    "complaint": "We asked for no mushrooms but there's heaps in this. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "first date",
+    "complaint": "Been waiting 40 minutes for the mains. Kids are getting restless.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "family",
+    "complaint": "This red tastes off. Pretty sure it's corked.",
+    "responses": [
+      {
+        "say": "Let me open a fresh bottle for you.",
+        "effect": "New bottle: -$30, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "function table",
+    "complaint": "There's a charge for a pizza we never ordered. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "big spender",
+    "complaint": "The table next door is very loud. Hard to talk.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "frugal table",
+    "complaint": "I said no nuts but the dessert looks like it has them.",
+    "responses": [
+      {
+        "say": "I'll check with the kitchen immediately and remake it safely.",
+        "effect": "Safe remake: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "old couple",
+    "complaint": "Our booking was for four but you only have a table for two. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "Sorry for the mix-up. We'll fit you in and add a free starter.",
+        "effect": "Free starter: -$10, mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "regular",
+    "complaint": "Found a hair in the carbonara. Bit off-putting.",
+    "responses": [
+      {
+        "say": "That's unacceptable. Fresh dish and dessert on us.",
+        "effect": "Remake + dessert: -$25, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "Let me get that replaced immediately.",
+        "effect": "Replace: mood slight up"
+      }
+    ]
+  },
+  {
+    "diner": "first date",
+    "complaint": "The osso buco isn't as tender as it was last month.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "family",
+    "complaint": "The lasagne came out cold. Not what we expected. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "I'll get a hot one out for you right now.",
+        "effect": "Remake hot: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "function table",
+    "complaint": "We asked for no mushrooms but there's heaps in this.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "big spender",
+    "complaint": "Been waiting 40 minutes for the mains. Kids are getting restless.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "frugal table",
+    "complaint": "This red tastes off. Pretty sure it's corked. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Let me open a fresh bottle for you.",
+        "effect": "New bottle: -$30, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "old couple",
+    "complaint": "There's a charge for a pizza we never ordered.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "regular",
+    "complaint": "The table next door is very loud. Hard to talk.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "first date",
+    "complaint": "I said no nuts but the dessert looks like it has them. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "I'll check with the kitchen immediately and remake it safely.",
+        "effect": "Safe remake: mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "family",
+    "complaint": "Our booking was for four but you only have a table for two.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "Sorry for the mix-up. We'll fit you in and add a free starter.",
+        "effect": "Free starter: -$10, mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  },
+  {
+    "diner": "function table",
+    "complaint": "Found a hair in the carbonara. Bit off-putting.",
+    "responses": [
+      {
+        "say": "That's unacceptable. Fresh dish and dessert on us.",
+        "effect": "Remake + dessert: -$25, mood up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "Let me get that replaced immediately.",
+        "effect": "Replace: mood slight up"
+      }
+    ]
+  },
+  {
+    "diner": "big spender",
+    "complaint": "The osso buco isn't as tender as it was last month. It's happened a few times now.",
+    "responses": [
+      {
+        "say": "Sorry about that. I'll get the kitchen to sort it straight away.",
+        "effect": "Fix issue: mood slight up"
+      },
+      {
+        "say": "My apologies. How about I take something off the bill?",
+        "effect": "Discount $10-15: mood up"
+      },
+      {
+        "say": "That's not good enough. Let me make it right with a free extra.",
+        "effect": "Free item: -$8 to -$20, mood up"
+      }
+    ]
+  }
+]
