@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { makeLite } from "./lite3d.js"; // how much of the room to draw, so phones stay smooth
 import * as LIGHT from "./light3d.js"; // how the rooms are lit through the day, and how they are filmed
 import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
 import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
@@ -50,6 +51,8 @@ let target = P_GROUP;
 function wallGroup(walls, name, build) { flush(); const g = new THREE.Group(), keep = target; target.add(g); target = g; build(); flush(); target = keep; walls[name] = g; }
 
 const film = LIGHT.makeFilm(renderer, scene, camera), rig = LIGHT.makeRig(renderer, scene, film);
+const fewerPixels = to => () => PR > to && (PR = to, renderer.setPixelRatio(PR), lastW = lastH = 0, resize(), true);
+const lite = makeLite(renderer, camera, [1, () => film.ease(), fewerPixels(1.2), fewerPixels(1), 2, fewerPixels(0.85)]); // what a slow phone gives up, in order
 
 /* ---------- materials ---------- */
 const matCache = new Map();
@@ -722,7 +725,7 @@ const CAST = {
 const models = {}, everyone = new Set();
 const readyKinds = new Set(), askedKinds = new Set(), toDress = [];
 const toqueGeo = new THREE.CylinderGeometry(0.1, 0.088, 0.2, 12).translate(0, 0.1, 0), toqueMat = mat(0xf6f3ee, { roughness: 0.85 });
-function person(kind = "guest") { const p = drawnPerson(kind); everyone.add(p); if (readyKinds.has(p.kind)) dress(p); return p; }
+function person(kind = "guest") { const p = drawnPerson(kind); p.g.userData.person = true; everyone.add(p); if (readyKinds.has(p.kind)) dress(p); return p; }
 const PERSON_SPHERE = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.5);
 function dress(p) {
   if (p.real) return;
@@ -744,7 +747,7 @@ function needPeople(kind) {
   if (askedKinds.has(kind)) return; askedKinds.add(kind);
   const L = new GLTFLoader(), ids = CAST[kind];
   Promise.allSettled(ids.map(id => L.loadAsync("art/people/" + id + ".glb").then(g => {
-    g.scene.updateMatrixWorld(true);
+    g.scene.updateMatrixWorld(true); lite.learn(g.scene);
     const at = name => g.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
     models[id] = { scene: g.scene, hipH: at("thigh_L").y, headTop: (g.parser.json.extras || {}).height - at("head").y };
   }))).then(() => {
@@ -1442,12 +1445,12 @@ function frame(t = clock.elapsedTime) {
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); renderer.shadowMap.needsUpdate = true; }
+function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); lite.trim(V.group); }
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
   renderer.setSize(w, h, false); film.setSize(w, h, PR);
-  frame();
+  frame(); lite.trim(V.group);
 }
 new ResizeObserver(resize).observe(stage);
 
@@ -1519,16 +1522,15 @@ function setServiceAll(o) {
 }
 
 /* ---------- loop ---------- */
-let running = false, onScreen = true, lastMs = 0, frames = 0, gaps = [];
+let running = false, onScreen = true, lastMs = 0, gaps = [];
 function start() { if (running || document.hidden || !onScreen || !stage.isConnected) return; running = true; lastMs = 0; gaps = []; clock.getDelta(); loop(performance.now()); }
 new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) start(); }).observe(stage); // scrolled away: stop drawing
-// every 45 frames: if the usual gap is well past 30 a second, draw fewer pixels, down to one per CSS pixel
+// every 45 frames: if the usual gap is well past 30 a second, make the picture one stage cheaper
 function easeOff(gap) {
   if (gap > 250) return; // a pause while something loads says nothing about the phone
   gaps.push(gap); if (gaps.length < 45) return;
   const mid = gaps.sort((a, b) => a - b)[22]; gaps = [];
-  if (mid <= 42 || film.ease()) return; // first the smoothed edges go, then the pixels
-  if (PR > 1) { PR = Math.max(1, PR * 0.8); renderer.setPixelRatio(PR); lastW = lastH = 0; resize(); }
+  if (mid > 42 && lite.step()) lite.trim(V.group);
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) running = false; else start(); });
 const turnTo = (p, want, dt) => { let d = want - p.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.g.rotation.y += d * Math.min(1, dt * 4); };
@@ -1538,7 +1540,7 @@ function loop(ms) {
   requestAnimationFrame(loop);
   if (lastMs && ms - lastMs < 30) return; // about 30 frames a second: plenty for a security camera, and kinder to the battery
   if (lastMs) easeOff(ms - lastMs); lastMs = ms;
-  if (frames++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
+  if (lite.tick(V.group, everyone, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   if ((V.cams[camKey] || {}).orbit) frame(t);
@@ -1654,6 +1656,7 @@ window.ROOM3D = {
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
-PROPS.dressRooms({ pizza: P_GROUP, fine: M_GROUP, vases, breads, extra: { pizza: prontoLine.props, fine: margineLine.props } }).then(() => { renderer.shadowMap.needsUpdate = true; }, () => {}); // the counters stay bare if the models can't load
-PROPS.loadProps("kitchen.glb").then(set => { P_GROUP.add(PROPS.propMesh(set, prontoLine.more.concat(prontoWine.more))); M_GROUP.add(PROPS.propMesh(set, margineLine.more.concat(margineWine.more))); renderer.shadowMap.needsUpdate = true; }, () => {});
+PROPS.dressRooms({ pizza: P_GROUP, fine: M_GROUP, vases, breads, extra: { pizza: prontoLine.props, fine: margineLine.props } }).then(() => { if (V) lite.trim(V.group); }, () => {}); // the counters stay bare if the models can't load
+PROPS.loadProps("kitchen.glb").then(set => { P_GROUP.add(PROPS.propMesh(set, prontoLine.more.concat(prontoWine.more))); M_GROUP.add(PROPS.propMesh(set, margineLine.more.concat(margineWine.more))); if (V) lite.trim(V.group); }, () => {});
+lite.recall();
 dispatchEvent(new Event("room3d-ready"));
