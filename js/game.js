@@ -80,10 +80,12 @@ function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&
  load3d().then(()=>{if(el.isConnected){el.innerHTML="";go()}},()=>{if(el.isConnected)fail(el,window.ROOM3D_FAILED?"":"The 3D camera didn't load. Try again in a moment.")})}
 const T3="https://cdn.jsdelivr.net/npm/three@0.170.0/",T3X=["utils/BufferGeometryUtils","utils/SkeletonUtils","loaders/GLTFLoader","libs/meshopt_decoder.module"];
 // every file room3d.js pulls in, so none waits for another to arrive first (the smoke test checks this list)
-const ROOM_JS=["room3d","lite3d","light3d","people3d","props3d","detail3d","detail-pronto","detail-margine","detail-kitchens","detail-outside","detail-cellar","kitchen-fx","margine-art"];
+const ROOM_JS=["room3d","lite3d","light3d","people3d","props3d","detail3d","detail-pronto","detail-margine","detail-kitchens","detail-outside","detail-cellar","kitchen-fx","margine-art","street3d","harbour3d","weather3d"];
 let warmed=false;
 function warm3d(){if(warmed||window.ROOM3D||(navigator.connection&&navigator.connection.saveData))return;warmed=true;
  for(const u of[...ROOM_JS.map(x=>`js/${x}.js`),T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
+// what the sky is doing on a date: rain, a heatwave and a street festival are the same events the books count; other days draw clear, cloud or mist
+function skyOf(ymd){const ev=SAM.dayEvent(ymd),n=SAM.h32("sky"+ymd)%20;return{weather:ev=="rain"||ev=="heat"?ev:ev=="fest"||n<12?"clear":n<17?"cloud":"mist",fest:ev=="fest",december:ymd.slice(5,7)=="12"}}
 function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}
@@ -99,8 +101,8 @@ function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);con
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;light=lightOf(mo)}
   const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
   const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key0=open+":"+Math.round(lvl*10);
-  const sh=SAM.syd(Date.now()),hr=sh.h+sh.m/60;const key=key0+":"+light+":"+Math.floor(hr*4);
-  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr})}
+  const sh=SAM.syd(mo.replay?mo.vt:Date.now()),hr=sh.h+sh.m/60,sky=skyOf(sh.ymd);const key=key0+":"+light+":"+Math.floor(hr*(mo.replay?12:4))+sh.ymd; // a replay shows its own night's hour and weather
+  if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr,...sky})}
   if(window.ROOM3D&&ROOM3D.setFloor&&fl&&fl!==fed3d){fed3d=fl;ROOM3D.setFloor(open?fl.tabs:[],open)}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:PHASE_LABEL[light]};
  frame();every(frame,mo.live?250:160);

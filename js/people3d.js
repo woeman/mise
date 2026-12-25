@@ -282,12 +282,13 @@ export function tables(list, t, music) {
 /* ---------- on their feet ---------- */
 function carry(p, t) { // what a waiter has in hand while walking
   const c = p.carry; if (!c) return;
+  if (c === "umbrella") reach(p, 0, 0.16, 1.16, 0.16, 1, 0.6); // the umbrella itself hangs on the figure (strollers in js/room3d.js)
   if (c === "stack") { reach(p, 0, 0.12, 1.08, 0.3, 1, 0.7); reach(p, 1, -0.12, 1.08, 0.3, 1, 0.7); }
   if (c === "red" || c === "jug") reach(p, 1, -0.16, 1.02, 0.26, 1, 0.6);
   if (c === "pad" || c === "card" || c === "cloth") reach(p, 0, 0.14, 1.04, 0.22, 1, 0.6);
 }
 function show(p, t) {
-  const c = p.carry; if (!c) return;
+  const c = p.carry; if (!c || c === "umbrella") return;
   if (c === "stack") { palm(p, 0, W); palm(p, 1, W2); W.add(W2).multiplyScalar(0.5); W.y += 0.02; put("stack", W, p.g.quaternion); }
   else if (c === "pad") inHand(p, "pad", 0, 0, 0.02, 0.02, -0.9); else if (c === "card") inHand(p, "card", 0, 0, 0.02, 0.02); else if (c === "cloth") inHand(p, "cloth", p.wiping ? 1 : 0, 0, -0.015, 0);
   else inHand(p, c, 1, 0, -0.1, 0.01);
