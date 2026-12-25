@@ -19,6 +19,7 @@ import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitch
 import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
 import { pronto } from "./detail-pronto.js";
 import { margine } from "./detail-margine.js";
+import { floorTex } from "./margine-art.js";
 import { prontoKitchen, margineKitchen } from "./detail-kitchens.js";
 import { street, terrace } from "./detail-outside.js";
 
@@ -1071,22 +1072,16 @@ const M_GROUP = new THREE.Group(); M_GROUP.visible = false; scene.add(M_GROUP);
 target = M_GROUP; tables = []; candleSpots = []; guests = []; waiters = []; orders = []; chefs = []; bar = [];
 const MW = {};
 const MC = {
-  panel: mat(0x243d33, { roughness: 0.55 }), panelDark: mat(0x16261f, { roughness: 0.5 }), panelTrim: mat(0x3a5a4c, { roughness: 0.5 }),
+  panel: mat(0x243d33, { roughness: 0.55 }), panelDark: mat(0x16261f, { roughness: 0.5 }),
   velvet: mat(0x6a1428, { roughness: 0.9 }), black: mat(0x0c0c0e, { roughness: 0.12, metalness: 0.3 }),
   stone: mat(0xd9d0c0, { roughness: 0.85 }), rock: mat(0x2a2622, { roughness: 1 }), olive: mat(0x6b7a52, { roughness: 0.9 }),
   glass: new THREE.MeshStandardMaterial({ color: 0xbcd6de, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, depthWrite: false }),
-  onyx: glow(0xf0b878), wine: glow(0xc8955a)
+  wine: glow(0xc8955a)
 };
-photo(MC.velvet, "burgundy-velvet.jpg", 2, 2, 0xb04a5a);
+photo(MC.velvet, "burgundy-velvet.jpg", 2, 2, 0xff96a4);
 photo(MC.stone, "marble-bar.jpg", 0.4, 0.4, 0xe8e0d2);
-const marbleFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05, map: canvasTex(512, (x, n) => {
-  const q = n / 4;
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? "#ddd4c4" : "#33403a"; x.fillRect(i * q, j * q, q, q); }
-  x.globalAlpha = 0.18; x.strokeStyle = "#8a8074"; x.lineWidth = 1.2;
-  for (let k = 0; k < 26; k++) { x.beginPath(); let px = Math.random() * n, py = Math.random() * n; x.moveTo(px, py); for (let s = 0; s < 6; s++) { px += rand(-40, 40); py += rand(-40, 40); x.lineTo(px, py); } x.stroke(); }
-  x.globalAlpha = 1; x.fillStyle = "#c9a24f"; for (let i = 0; i <= 4; i++) { x.fillRect(i * q - 1, 0, 2, n); x.fillRect(0, i * q - 1, n, 2); }
-}, 1) }));
-marbleFloor.material.map.repeat.set(20 / 2.2, 14 / 2.2);
+const marbleFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshPhysicalMaterial({ roughness: 0.34, specularIntensity: 0.3, map: floorTex() }));
+marbleFloor.material.map.repeat.set(20 / 4.4, 14 / 4.4);
 marbleFloor.rotation.x = -Math.PI / 2; marbleFloor.receiveShadow = true; M_GROUP.add(marbleFloor);
 
 // the view: a painted harbour on a curved backdrop far beyond the glass, repainted for day, dusk and night
@@ -1214,7 +1209,7 @@ for (const x of [-8.5, -3, 3, 8.5]) {
 }
 for (const x of [-12, -6, 0, 6, 12]) { part(MC.black, CYL, x, 0.7, -11.6, 0, 0.06, 1.4, 0.06); part(glow(0xffe4b0), SPH, x, 1.45, -11.6, 0, 0.16, 0.2, 0.16); }
 
-// walls: floor-to-ceiling glass on the harbour side; green panelling, brass and paintings elsewhere
+// walls: floor-to-ceiling glass on the harbour side; bare green plaster elsewhere, dressed by js/detail-margine.js
 const MH = 3.6;
 wallGroup(MW, "back", () => {
   part(MC.stone, BOX, -1.5, 0.12, -7.1, 0, 17.2, 0.24, 0.3); part(MC.panelDark, BOX, -1.5, MH - 0.12, -7.1, 0, 17.2, 0.24, 0.3);
@@ -1226,32 +1221,13 @@ wallGroup(MW, "back", () => {
   for (const x of [-1.75, -1.45]) part(C.brass, BOX, x, 1.1, -7.0, 0, 0.03, 0.4, 0.03);
   flush(); part(MC.glass, BOX, -1.5, MH / 2, -7.1, 0, 17.2, MH - 0.48, 0.04); flush(false);
 });
-const panelWall = (x, z, len, alongZ) => {
-  const sx = alongZ ? 0.2 : len, sz = alongZ ? len : 0.2;
-  part(MC.panel, BOX, x, MH / 2, z, 0, sx, MH, sz);
-  const ix = alongZ ? (x < 0 ? 0.12 : -0.12) : 0, iz = alongZ ? 0 : (z < 0 ? 0.12 : -0.12);
-  part(MC.panelDark, BOX, x + ix, 0.5, z + iz, 0, alongZ ? 0.04 : len, 1.0, alongZ ? len : 0.04);
-  // raised frames on the panelling above and below the rail
-  const n = Math.max(1, Math.round(len / 1.55)), w = len / n - 0.24, bar = (c, y, l, h) => part(MC.panelTrim, BOX, alongZ ? x + ix * 1.02 : c, y, alongZ ? c : z + iz * 1.02, 0, alongZ ? 0.05 : l, h, alongZ ? l : 0.05);
-  for (let i = 0; i < n; i++) { const c = (alongZ ? z : x) - len / 2 + (i + 0.5) * len / n; if (alongZ && c < (x > 0 ? -1.3 : 0.3)) continue; /* the kitchen's tiles and the wine wall */ for (const [y0, y1] of [[0.2, 0.86], [1.25, MH - 0.42]]) { bar(c, y0, w, 0.035); bar(c, y1, w, 0.035); for (const d of [-w / 2, w / 2]) bar(c + d, (y0 + y1) / 2, 0.035, y1 - y0); } }
-  part(C.brass, BOX, x + ix * 1.2, 1.02, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.04, alongZ ? len : 0.04);
-  part(C.brass, BOX, x + ix * 1.2, MH - 0.2, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.06, alongZ ? len : 0.04);
-};
-// the paintings: small copies of the game's own view photographs, darkened like old varnish
-const canvasOf = name => { const m = mat(0x5b4a32 + canvasOf.n++, { roughness: 0.7 }); photo(m, new URL("../art/views/web/thumb-" + name + ".jpg", import.meta.url).href, 1, 1, 0xb89a78); return m; }; canvasOf.n = 0;
-const paintingAt = (x, z, ry, w, h, name) => {
-  part(C.brass, BOX, x, 2.45, z, ry, w + 0.16, h + 0.16, 0.06);
-  part(canvasOf(name), new THREE.PlaneGeometry(1, 1), x + Math.sin(ry) * 0.052, 2.45, z + Math.cos(ry) * 0.052, ry, w, h, 1);
-  part(glow(0xffe8c0), BOX, x + Math.sin(ry) * 0.12, 2.45 + h / 2 + 0.16, z + Math.cos(ry) * 0.12, ry, w * 0.6, 0.04, 0.04);
-};
-wallGroup(MW, "left", () => { panelWall(-10.1, 0, 14.4, true); paintingAt(-9.98, 3.7, Math.PI / 2, 1.6, 0.6, "cliffs-sunset"); });
-wallGroup(MW, "right", () => { panelWall(10.1, 0, 14.4, true); paintingAt(9.98, 0.8, -Math.PI / 2, 1.4, 1.0, "vineyard-dusk"); });
+const panelWall = (x, z, len, alongZ) => part(MC.panel, BOX, x, MH / 2, z, 0, alongZ ? 0.2 : len, MH, alongZ ? len : 0.2);
+wallGroup(MW, "left", () => panelWall(-10.1, 0, 14.4, true));
+wallGroup(MW, "right", () => panelWall(10.1, 0, 14.4, true));
 wallGroup(MW, "front", () => {
   for (const [x0, x1] of [[-10.2, -2.8], [-0.4, 10.2]]) panelWall((x0 + x1) / 2, 7.1, x1 - x0, false);
   part(MC.panel, BOX, -1.6, 3.35, 7.1, 0, 2.4, 0.5, 0.2);
   for (const dx of [-0.58, 0.58]) { part(C.woodDark, BOX, -1.6 + dx, 1.55, 7.14, 0, 1.12, 3.1, 0.1); part(C.brass, BOX, -1.6 + dx * 0.15, 1.35, 7.06, 0, 0.04, 0.6, 0.04); }
-  part(glow(0xffd9a0), BOX, -1.6, 3.2, 7.0, 0, 2.0, 0.12, 0.04);
-  paintingAt(-6.4, 6.98, Math.PI, 2.0, 1.2, "old-town-rain"); paintingAt(3.2, 6.98, Math.PI, 1.6, 1.0, "vineyard-dusk");
 });
 
 // the cellar wall: back-lit glass case of bottles on the left wall
@@ -1264,21 +1240,7 @@ for (let y = 0.55; y <= 2.8; y += 0.45) part(MC.panelDark, BOX, -9.92, y - 0.17,
   for (let y = 0.55; y <= 2.8; y += 0.45) for (let z = -6.2; z <= -0.8; z += 0.105) if (Math.random() < 0.92) spots.push([-10.0, y - 0.115, z, pick([0, 0, 0, 1, 1, 2, 4]), true]); // lying down, necks to the room
   M_GROUP.add(PROPS.bottles(spots));
 }
-// the bar: onyx lit from inside, marble top, velvet stools, a mirrored back bar
-const MBX = -8.2;
-part(MC.onyx, BOX, MBX, 0.55, 3.7, 0, 0.6, 1.0, 5);
-part(MC.stone, BOX, MBX + 0.05, 1.1, 3.7, 0, 0.85, 0.08, 5.2);
-part(C.brass, BOX, MBX + 0.36, 0.12, 3.7, 0, 0.05, 0.05, 5);
-part(MC.panelDark, BOX, -9.85, 0.55, 3.7, 0, 0.45, 1.1, 5);
-part(MC.wine, BOX, -9.97, 1.85, 3.7, 0, 0.04, 1.3, 4.6);
-for (let k = 0; k < 2; k++) part(C.brass, BOX, -9.85, 1.4 + k * 0.6, 3.7, 0, 0.36, 0.03, 4.8);
-{
-  const spots = []; for (let k = 0; k < 2; k++) for (let z = 1.5; z <= 5.9; z += 0.13) if (Math.random() < 0.85) spots.push([-9.85 + rand(-0.05, 0.05), 1.417 + k * 0.6, z, k ? pick([0, 1, 2, 4]) : pick([3, 3, 2, 4])]);
-  M_GROUP.add(PROPS.bottles(spots));
-  const row = []; for (let z = 1.5; z <= 5.9; z += 0.12) row.push([-9.8, 1.1, z]); for (const z of [2.45, 2.57, 2.69, 5.05, 5.17]) row.push([MBX - 0.12, 1.142, z]);
-  M_GROUP.add(PROPS.glassRow(row));
-}
-for (const z of [1.8, 3.1, 4.4, 5.7]) { part(C.brass, CYL, MBX + 0.8, 0.35, z, 0, 0.05, 0.7, 0.05); part(MC.velvet, ROUND, MBX + 0.8, 0.74, z, 0, 0.44, 0.12, 0.44); }
+const MBX = -8.2; // the bar, built by js/detail-margine.js
 
 // the open kitchen in the back right corner: a steel pass under four heat lamps with plates waiting, the range with pans on the go,
 // copper pans hung on a rail, a hood with a light strip under it. The range stops short of the side counter, so no worktops overlap.
@@ -1375,7 +1337,6 @@ wallGroup(MW, "privL", () => {
 });
 wallGroup(MW, "privB", () => {
   panelWall(7.65, 2.6, 4.9, false);
-  paintingAt(7.65, 2.72, 0, 1.5, 0.8, "harbour-golden-hour");
 });
 
 // the piano, played through service: a concert grand in gloss black, lid up on its prop, the bench before the keys.
@@ -1426,25 +1387,17 @@ const PIX = -5.4, PIZ = 5.3;
 
 // host stand, plants
 part(C.woodDark, BOX, 0.4, 0.55, 6.3, 0, 0.6, 1.1, 0.45); part(C.brass, BOX, 0.4, 1.12, 6.3, 0, 0.66, 0.04, 0.5);
-part(glow(0xffe0a8), SPH, 0.55, 1.25, 6.3, 0, 0.12, 0.16, 0.12);
 const potM = mat(0x1a1a1c, { roughness: 0.4, metalness: 0.4 });
-for (const [x, z, s] of [[-9.4, 6.4, 1.3], [4.6, 6.5, 1.1], [-9.4, -0.1, 1.1]]) pottedTree(x, z, s, "ficus", potM);
+for (const [x, z, s] of [[-9.4, 6.4, 1.3], [9.45, 6.5, 1.05], [-9.4, -0.1, 1.1]]) pottedTree(x, z, s, "ficus", potM);
 
-// tables: round, cloths to the floor, velvet chairs on brass legs, a candle and a posy each
-function vchair(x, z, ry) {
-  part(MC.velvet, BOX, x, 0.47, z, ry, 0.5, 0.1, 0.5);
-  part(MC.velvet, DETAIL.CHAIR_BACK, x - Math.sin(ry) * 0.23, 0.48, z - Math.cos(ry) * 0.23, ry);
-  for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) part(C.brass, CYL, x + a, 0.21, z + b, 0, 0.035, 0.42, 0.035);
-}
+// tables: round, for two, four or eight, with a candle and a posy; js/detail-margine.js lays the cloths and settings and brings the chairs
 const vases = []; // where the posies stand; the vases come with the props
 function roundTable(tx, tz, n, r) {
   const t = { x: tx, z: tz, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group(), reach: 0.505 };
-  part(C.cloth, ROUND, tx, 0.76, tz, 0, r * 2, 0.04, r * 2);
-  part(C.cloth, DETAIL.drape(r, r, true, 0.77, 0.02, 0.05), tx, 0, tz);
+  t.r = r;
   const d = r + 0.32;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (n === 2 ? 0 : Math.PI / n); t.seats.push(seatAt(tx + Math.sin(a) * d, tz + Math.cos(a) * d, tx, tz)); }
-  t.seats.forEach(s => vchair(s.x, s.z, s.ry));
-  candle(tx - 0.1, tz); PROPS.posy(part, tx + 0.09, 0.78, tz); vases.push([tx + 0.09, 0.78, tz]);
+  if (n < 8) { candle(tx - 0.1, tz); PROPS.posy(part, tx + 0.09, 0.78, tz); vases.push([tx + 0.09, 0.78, tz]); }
   M_GROUP.add(t.plates); tables.push(t);
   return t;
 }
@@ -1466,21 +1419,13 @@ for (const tb of PLAN_OF("fine")) {
 }
 flush();
 
-margine(M_GROUP, MW, { MBX, PIX, PIZ }); margineKitchen(M_GROUP, { KX }); terrace(M_GROUP); DETAIL.finishKits();
+const LAMPS = [[-4.8, -3.4, 1], [1.6, -3.4, 1], [-4.8, 2.2, 1], [1.6, 2.2, 1], [7.6, 4.8, 0.85]];
+const dressing = await margine(M_GROUP, MW, { MBX, PIX, PIZ, C, MC, part, wallGroup, tables, chandeliers: LAMPS, breathe });
+ margineKitchen(M_GROUP, { KX }); terrace(M_GROUP); DETAIL.finishKits(); dressing.settle();
 
-// chandeliers: brass rings of candle bulbs and crystal drops, each with a light
+// a light in each chandelier
 {
-  const ring = new THREE.TorusGeometry(0.5, 0.025, 6, 28).rotateX(Math.PI / 2), drop = new THREE.OctahedronGeometry(0.05);
-  const crystal = mat(0xffffff, { roughness: 0.05, metalness: 0.2, emissive: 0x6a5a40 });
-  const chand = (x, z, s = 1) => {
-    part(cord, CYL, x, (MH + 2.9) / 2, z, 0, 0.02, MH - 2.9, 0.02);
-    part(C.brass, ring, x, 2.75, z, 0, s, 1, s); part(C.brass, ring, x, 2.55, z, 0, s * 0.6, 1, s * 0.6);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; part(glow(0xfff0c8), SPH, x + Math.sin(a) * 0.5 * s, 2.82, z + Math.cos(a) * 0.5 * s, 0, 0.06, 0.09, 0.06); part(crystal, drop, x + Math.sin(a + 0.3) * 0.45 * s, 2.6, z + Math.cos(a + 0.3) * 0.45 * s, 0, 1, 1.6, 1); }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; part(crystal, drop, x + Math.sin(a) * 0.28 * s, 2.38, z + Math.cos(a) * 0.28 * s, 0, 0.8, 1.4, 0.8); }
-    const l = new THREE.PointLight(0xffd8a0, 9, 8, 1.6); l.position.set(x, 2.5, z); M_GROUP.add(l);
-  };
-  for (const [x, z] of [[-4.8, -3.4], [1.6, -3.4], [-4.8, 2.2], [1.6, 2.2]]) chand(x, z);
-  chand(7.6, 4.8, 0.8);
+  for (const [x, z] of LAMPS) { const l = new THREE.PointLight(0xffd8a0, 9, 8, 1.6); l.position.set(x, 2.5, z); M_GROUP.add(l); }
   const kl = new THREE.PointLight(0xfff0dc, 3.5, 7, 1.6); kl.position.set(8.4, 2.4, -4.1); // a soft fill; the heat lamps and the hood light do the rest M_GROUP.add(kl);
   const bl = new THREE.PointLight(0xffc890, 6, 6, 1.6); bl.position.set(-8.4, 2.2, 3.7); M_GROUP.add(bl);
   const wl = new THREE.PointLight(0xffd6a0, 5, 5, 1.8); wl.position.set(-9, 1.8, -3.5); M_GROUP.add(wl);
@@ -1504,7 +1449,7 @@ const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
   p.g.visible = false; p.spot = { x, z }; p.st = "off"; p.timer = 8 + i * 25; return p;
 });
 const pianist = person("butler"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
-pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, stove, bg: MOODS.dusk.bg });
+pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, stove, dressing, bg: MOODS.dusk.bg });
 target = P_GROUP;
 
 /* ---------- cameras: CCTV boxes on the walls, a slow orbit for the title. A wall between a camera and the room is cut away ---------- */
@@ -1593,6 +1538,7 @@ function applyPhase(ph) {
   if (V.passFood) V.passFood.visible = phase !== "closed";
   V.laid.visible = phase !== "close"; // cleared for the wipe-down, laid again for tomorrow
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
+  if (V.dressing) V.dressing.dim(lightK, phase);
   levels();
   renderer.toneMappingExposure = P.exp;
   DETAIL.windowM.color.setScalar(phase === "closed" ? 0.1 : 0.95); // the windows, from the street
@@ -1613,6 +1559,7 @@ function setVenue(id) {
   svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
   V = v; ({ tables, AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar } = v); target = v.group;
   v.group.visible = true; scene.background.setHex(v.bg);
+  if (v.dressing) v.dressing.arrive(() => { renderer.shadowMap.needsUpdate = true; });
   applyPhase(phase);
   if (!v.cams[camKey]) camKey = "dining";
   frame();
@@ -1714,6 +1661,7 @@ function loop(ms) {
     V.oven.intensity = (20 + Math.sin(t * 9) * 2.5 + Math.sin(t * 23.3) * 1.5) * k;
     V.fire.color.setScalar((0.85 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23.3) * 0.05) * (phase === "closed" ? 0.45 : 1));
   }
+  if (V.dressing) V.dressing.tick(t);
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
   grade.uniforms.t.value = t % 100;
   composer.render();
