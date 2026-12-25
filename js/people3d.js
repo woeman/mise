@@ -66,11 +66,11 @@ export function dress(p) {
   const id = deal(p.cast); if (!id) return false;
   const src = models[id], m = cloneSkinned(src.scene), bone = {}, meshes = {};
   m.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.boundingSphere = SPHERE; meshes[o.name] = o; } }); // a roomy sphere, so people out of shot aren't drawn
-  const mat = clothes(meshes.person.material, src.ex); meshes.person.material = meshes.far.material = mat; meshes.person.visible = false;
+  const mat = clothes(meshes.person.material, src.ex); meshes.person.material = meshes.far.material = meshes.tiny.material = mat; meshes.person.visible = meshes.far.visible = false;
   const held = p.armR.children.slice(); held.forEach(h => h.removeFromParent()); // a cigarette in the drawn hand moves to the real one
   p.drawn.forEach(o => { o.removeFromParent(); o.traverse(x => { if (x.isMesh) x.geometry.dispose(); }); });
   const B = NAMES.map(n => bone[n]), s = p.kind === "guest" ? rand(0.95, 1.05) : rand(0.99, 1.04);
-  Object.assign(p, { drawn: [], real: true, id, model: m, near: meshes.person, far: meshes.far, mat, skirt: null, scale: s, hipH: src.hipH * s, B, G: B.map(() => new QT()),
+  Object.assign(p, { drawn: [], real: true, id, model: m, near: meshes.person, far: meshes.far, tiny: meshes.tiny, mat, skirt: null, scale: s, hipH: src.hipH * s, B, G: B.map(() => new QT()),
     body: bone.spine, hip: bone.hips, legL: bone.thigh_L, legR: bone.thigh_R, kneeL: bone.shin_L, kneeR: bone.shin_R, armL: bone.upperarm_L, armR: bone.upperarm_R, elbowL: bone.forearm_L, elbowR: bone.forearm_R,
     rest: Math.floor(rand(0, 5)), k: rand(0, 6.3), next: 0, act: null, gaze: new V3(0, 1.4, 2), gazeAt: null });
   p.g.add(m); p.g.scale.setScalar(s); if (p.tray) p.tray.position.set(0, 1.09, 0.4);
@@ -160,15 +160,18 @@ const moved = new Set(), REST = new WeakMap();
 function restOf(mesh, i) { let r = REST.get(mesh); if (!r) REST.set(mesh, r = mesh.instanceMatrix.array.slice()); return M4.fromArray(r, i * 16); }
 function lift(seat, what, pos, quat) { const l = seat && seat.laid && seat.laid[what]; if (!l) return; l[0].setMatrixAt(l[1], M4.compose(pos, quat, ONE)); moved.add(l[0]); (seat.up || (seat.up = {}))[what] = true; }
 function drop(seat, what) { const l = seat && seat.laid && seat.laid[what]; if (!l || !seat.up || !seat.up[what]) return; l[0].setMatrixAt(l[1], restOf(...l)); moved.add(l[0]); seat.up[what] = false; }
-function release(p) { if (p.seat) { drop(p.seat, "glass"); drop(p.seat, "fork"); } if (p.wine && p.wineAt) { p.wine.position.copy(p.wineAt); p.wine.quaternion.identity(); } p.act = null; }
+// the wine in a glass is drawn with every other glass's (lite3d.js batches them), so it leaves its table's group while it is in the air
+function takeWine(p) { const w = p.wine; if (!w || p.wineAt || !w.parent) return; p.wineAt = w.position.clone(); p.wineOf = w.parent; w.layers.enable(0); hands.add(w); }
+function putWine(p) { const w = p.wine; if (!w || !p.wineAt) return; w.position.copy(p.wineAt); w.quaternion.identity(); p.wineOf.add(w); p.wineAt = null; }
+function release(p) { if (p.seat) { drop(p.seat, "glass"); drop(p.seat, "fork"); } putWine(p); p.act = null; }
 export const leave = release; // up from the table: the glass goes back where it stood
 const mid = new V3(), GQ = new QT();
 function glass(p, w, tilt) { // w 0 on the table, 1 in the hand
   const s = p.seat; if (!s || !s.laid || !s.laid.glass) return;
-  if (w < 0.02) { drop(s, "glass"); if (p.wine && p.wineAt) { p.wine.position.copy(p.wineAt); p.wine.quaternion.identity(); } return; }
+  if (w < 0.02) { drop(s, "glass"); putWine(p); return; }
   palm(p, 1, W); GQ.copy(p.g.quaternion).multiply(turn(q3, -tilt, 0, 0)); W.sub(v0.set(0, 0.1, 0).applyQuaternion(GQ));
   const g = s.spot; mid.set(g[0], g[1], g[2]).lerp(W, ease(0, 1, w)); lift(s, "glass", mid, GQ);
-  if (p.wine) { if (!p.wineAt) p.wineAt = p.wine.position.clone(); p.wine.position.copy(mid); p.wine.quaternion.copy(GQ); }
+  takeWine(p); if (p.wineAt) { p.wine.position.copy(mid); p.wine.quaternion.copy(GQ); }
 }
 function fork(p, w, x, y, z) { // the fork points along (x, y, z) from the hand
   const s = p.seat; if (!s || !s.laid || !s.laid.fork) return; if (w < 0.02) return drop(s, "fork");
@@ -178,7 +181,7 @@ function fork(p, w, x, y, z) { // the fork points along (x, y, z) from the hand
 /* ---------- sitting ---------- */
 // called when someone takes a chair: works out where their plate and glass are, in their own space
 export function sat(p, table) {
-  const s = p.seat || p.chair; p.table = table || null; p.act = null; p.wineAt = null;
+  const s = p.seat || p.chair; p.table = table || null; p.act = null;
   if (!s || !table) { p.top = 0.785; return; }
   const w = PROPS.place(table, s); s.spot = PROPS.glassSpot(w); p.plate = local(p, v0.set(w.x, w.y, w.z), new V3()); p.cup = local(p, v0.set(...s.spot), new V3()); p.top = p.plate.y;
 }
@@ -384,5 +387,5 @@ export function smoker(p, t, dt) { // a long look at the harbour, a drag, a brea
 
 /* ---------- how much of each person to draw: in full when they are big on the screen, thin when they are small ---------- */
 export function detail(p, cam, K) { // K: pixels a metre covers at one metre away
-  if (!p.real) return; const px = K / Math.max(0.5, cam.distanceTo(p.g.position)), near = p.near.visible ? px > 62 : px > 72; if (near !== p.near.visible) { p.near.visible = near; p.far.visible = !near; }
+  if (!p.real) return; const px = K / Math.max(0.5, cam.distanceTo(p.g.position)), near = px > (p.near.visible ? 62 : 72), tiny = !near && px < (p.tiny.visible ? 36 : 31); p.near.visible = near; p.tiny.visible = tiny; p.far.visible = !near && !tiny;
 }

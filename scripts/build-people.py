@@ -14,8 +14,8 @@ whose rest pose is upright with the arms down, so js/people3d.js can turn a
 thigh, knee, shoulder, elbow, wrist, waist or neck with a plain rotation. No
 motion capture is used: the game poses them in code.
 
-Two meshes share the vertices: "person" for close cameras and "far", a thinner
-one for the wide cameras, where a guest is about 40 pixels tall.
+Three meshes share the vertices: "person" for close cameras, "far" and "tiny", thinner
+ones for the wide cameras, where a guest can be 40 pixels tall.
 
 Colours the game changes from guest to guest are drawn in grey, and the texture's
 alpha marks them: 255 leave alone, about 180 take the top colour (uTop) or, in the
@@ -363,7 +363,7 @@ def extras(spec, parts, J, body, o):
         def fn(P, c):
             x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; vy = ct + 0.03; front = z > nk[2]
             # how far inside the waistcoat's edge each point is, in metres; the last few millimetres blend, so the edge isn't a staircase
-            edge = np.minimum(arm * (1.02 - 0.12 * smooth(ct - 0.12, ct, y) - 0.25 * smooth(ct + 0.05, nk[1], y)) - x, y - hipY + 0.03 + np.where(front, 0.025 * (1 - smooth(0, 0.05, x)), 0))
+            edge = np.minimum(arm * (1.02 - 0.12 * smooth(ct - 0.12, ct, y) - 0.25 * smooth(ct + 0.05, nk[1], y)) + 0.5 * (1 - smooth(ct - 0.2, ct - 0.1, y)) - x, y - hipY + 0.03 + np.where(front, 0.025 * (1 - smooth(0, 0.05, x)), 0))
             edge = np.minimum(np.minimum(edge, nk[1] - 0.005 - y), np.where(front, (x - (y - vy) * 0.42) * 0.92, 1)); k = smooth(-0.005, 0.005, edge) * (1 - smooth(0.45, 0.7, P[:, 3])); m = k > 0.5
             if not (k > 0).any(): return None
             c[:, :3] = c[:, :3] * (1 - k[:, None]) + np.array(vest) * (0.45 + 0.75 * c[:, :3].mean(1, keepdims=True) / 255) * k[:, None]; c[m, 3] = 255
@@ -481,7 +481,7 @@ def build(spec):
     buf = io.BytesIO(); atlas.save(buf, "WEBP", quality=82, method=6); img = buf.getvalue()
 
     # merge into one vertex list, split where a vertex has two UVs; each part is thinned on its own, twice
-    P, N, UV, JI, JW, IDX, FAR = [], [], [], [], [], [], []
+    P, N, UV, JI, JW, IDX, FAR, TINY = [], [], [], [], [], [], [], []
     for p, cell in parts:
         x0, y0, s = CELLS[cell]; verts = p["verts"]; wts = p["gw"] if "gw" in p else p["wts"] @ GMAP
         nrm = normals(p); seen = {}; pp, nn, uv_, ji, jw, lock, idx = [], [], [], [], [], [], []
@@ -503,13 +503,16 @@ def build(spec):
         i0 = thin(pp, uv_, idx, near, np.array(lock, np.uint8), 0.03 if cell == "hair" else 0.012) if near else idx
         i1 = thin(pp, uv_, i0, far, np.zeros(len(pp), np.uint8), 0.15 if cell == "hair" else 0.06) if far else i0
         if cell == "brows": i1 = i0[:0]  # too fine to see from across the room
+        i2 = i1[:0] if cell in ("brows", "eyes") else thin(pp, uv_, i1, TINIEST[cell], np.zeros(len(pp), np.uint8), 0.3 if cell == "hair" else 0.12) if cell in TINIEST and len(i1) else i1
         used = np.unique(i0); remap = np.full(len(pp), -1, np.int64); remap[used] = np.arange(len(used)) + base
         P.extend(pp[used]); N.extend(nn[used]); UV.extend(uv_[used]); JI.extend(np.array(ji)[used]); JW.extend(np.array(jw)[used])
-        IDX.extend(remap[i0]); FAR.extend(remap[i1])
+        IDX.extend(remap[i0]); FAR.extend(remap[i1]); TINY.extend(remap[i2])
     P = np.array(P, np.float32); N = np.array(N, np.float32); UV = np.array(UV, np.float32)
     JI = np.array(JI, np.uint8); JW = np.array(JW, np.float32)
-    return write_glb(spec["id"], P, N, UV, JI, JW, np.array(IDX, np.uint16), np.array(FAR, np.uint16), J, img, spec)
+    return write_glb(spec["id"], P, N, UV, JI, JW, np.array(IDX, np.uint16), np.array(FAR, np.uint16), np.array(TINY, np.uint16), J, img, spec)
 
+# and the thinnest, for someone a few dozen pixels tall
+TINIEST = {"skin": 170, "outfit": 340, "hair": 130, "shoes": 40, "flat": 90}
 # triangles to keep in each part: near, and far for the wide cameras. The rest (eyes, brows, accessories) is small already.
 BUDGET = {"skin": (1500, 380), "outfit": (1900, 720), "hair": (1100, 300), "shoes": (260, 70), "flat": (0, 260)}
 
@@ -541,7 +544,7 @@ def thin(P, UV, IDX, tris, lock, err):
     idx = np.fromfile(tmp + ".out", np.uint32); os.remove(tmp + ".in"); os.remove(tmp + ".out")
     return idx
 
-def write_glb(name, P, N, UV, JI, JW, IDX, FAR, J, img, spec):
+def write_glb(name, P, N, UV, JI, JW, IDX, FAR, TINY, J, img, spec):
     bin_ = bytearray(); views = []; acc = []
     def add(arr, target=None, comp=5126, typ="VEC3", minmax=False, norm=False, stride=None):
         while len(bin_) % 4: bin_.append(0)
@@ -560,7 +563,7 @@ def write_glb(name, P, N, UV, JI, JW, IDX, FAR, J, img, spec):
     aP = add(P, 34962, minmax=True); aN = add(n8, 34962, 5120, "VEC3", norm=True, stride=4)
     aUV = add(np.round(np.clip(UV, 0, 1) * 65535).astype(np.uint16), 34962, 5123, "VEC2", norm=True)
     aJ = add(JI, 34962, 5121, "VEC4"); aW = add(w8.astype(np.uint8), 34962, 5121, "VEC4", norm=True)
-    aI = add(IDX, 34963, 5123, "SCALAR"); aF = add(FAR, 34963, 5123, "SCALAR")
+    aI = add(IDX, 34963, 5123, "SCALAR"); aF = add(FAR, 34963, 5123, "SCALAR"); aT = add(TINY, 34963, 5123, "SCALAR")
     ibm = []
     for b in BONES:
         mtx = np.eye(4, dtype=np.float32); mtx[:3, 3] = -J[b]; ibm.append(mtx.T.flatten())  # column-major
@@ -576,14 +579,14 @@ def write_glb(name, P, N, UV, JI, JW, IDX, FAR, J, img, spec):
         kids = [j for j, c in enumerate(BONES) if PARENT[c] == b]
         if kids: nodes[i]["children"] = kids
     nodes.append({"name": "person", "mesh": 0, "skin": 0})
-    nodes.append({"name": "far", "mesh": 1, "skin": 0})
+    nodes.append({"name": "far", "mesh": 1, "skin": 0}); nodes.append({"name": "tiny", "mesh": 2, "skin": 0})
     at_ = {"POSITION": aP, "NORMAL": aN, "TEXCOORD_0": aUV, "JOINTS_0": aJ, "WEIGHTS_0": aW}
     gl = {
         "asset": {"version": "2.0", "generator": "Mise build-people.py (MakeHuman CC0 data)", "copyright": "CC0 1.0: MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) and community asset packs"},
         "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"], "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
-        "scene": 0, "scenes": [{"nodes": [0, len(nodes) - 2, len(nodes) - 1]}], "nodes": nodes,
+        "scene": 0, "scenes": [{"nodes": [0, *range(len(nodes) - 3, len(nodes))]}], "nodes": nodes,
         "skins": [{"joints": list(range(len(BONES))), "inverseBindMatrices": aIBM, "skeleton": 0}],
-        "meshes": [{"name": n, "primitives": [{"attributes": at_, "indices": i, "material": 0}]} for n, i in (("person", aI), ("far", aF))],
+        "meshes": [{"name": n, "primitives": [{"attributes": at_, "indices": i, "material": 0}]} for n, i in (("person", aI), ("far", aF), ("tiny", aT))],
         "materials": [{"name": "person", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.78}, "alphaMode": "MASK", "alphaCutoff": 0.5, "doubleSided": True}],
         "textures": [{"sampler": 0, "extensions": {"EXT_texture_webp": {"source": 0}}}],
         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
@@ -596,12 +599,12 @@ def write_glb(name, P, N, UV, JI, JW, IDX, FAR, J, img, spec):
     out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bytes(bin_)
     os.makedirs(OUT, exist_ok=True)
     open(os.path.join(OUT, name + ".glb"), "wb").write(out)
-    return len(out), len(P), len(IDX) // 3, len(FAR) // 3
+    return len(out), len(P), len(IDX) // 3, len(FAR) // 3, len(TINY) // 3
 
 if __name__ == "__main__":
     specs = json.load(open(os.environ.get("PEOPLE_JSON") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "people.json")))
     only = sys.argv[2:]
     for s in specs:
         if only and s["id"] not in only: continue
-        size, nv, nt, nf = build(s)
-        print(f"{s['id']:<14} {size / 1024:6.0f} KB  {nv:5d} verts  {nt:5d} tris near  {nf:5d} far")
+        size, nv, nt, nf, nz = build(s)
+        print(f"{s['id']:<14} {size / 1024:6.0f} KB  {nv:5d} verts  {nt:5d} tris near  {nf:5d} far  {nz:5d} tiny")
