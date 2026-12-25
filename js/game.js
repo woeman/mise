@@ -70,6 +70,7 @@ function miniMap(r,camId){const rooms=M.ROOMS[r],cams=camsOf(r),P=M.PLAN[r];
    fetches the code, and nothing else, while the title page sits idle. Without WebGL the box keeps the photo. */
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 const photoHTML=(cls,note)=>`<img class="cc3d-photo${cls}" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">${note}</span>`;
+const camStill=()=>{try{return localStorage.getItem("mise-camera")=="still"}catch(e){return false}}; // js/cine3d.js reads the same key
 function camPhoto(el,why){el.innerHTML=photoHTML("",why||"This browser can't show the 3D cameras.")}
 const unlocksOn=()=>Object.fromEntries(["pizza","fine"].map(r=>[r,{orca:M.unlockOn(st,r,"orca"),moon:M.unlockOn(st,r,"moon")}])); // the orca and the moon, for the 3D rooms
 let room3dJob=null,askWatch=null; // askWatch: the table "Watch" was tapped for, passed on once the camera is up
@@ -80,7 +81,7 @@ function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&
  load3d().then(()=>{if(el.isConnected){el.innerHTML="";go()}},()=>{if(el.isConnected)fail(el,window.ROOM3D_FAILED?"":"The 3D camera didn't load. Try again in a moment.")})}
 const T3="https://cdn.jsdelivr.net/npm/three@0.170.0/",T3X=["utils/BufferGeometryUtils","utils/SkeletonUtils","loaders/GLTFLoader","libs/meshopt_decoder.module"];
 // every file room3d.js pulls in, so none waits for another to arrive first (the smoke test checks this list)
-const ROOM_JS=["room3d","lite3d","light3d","people3d","props3d","detail3d","detail-pronto","detail-margine","detail-kitchens","detail-outside","detail-cellar","kitchen-fx","margine-art","street3d","harbour3d","weather3d"];
+const ROOM_JS=["room3d","lite3d","light3d","cine3d","people3d","props3d","detail3d","detail-pronto","detail-margine","detail-kitchens","detail-outside","detail-cellar","kitchen-fx","margine-art","street3d","harbour3d","weather3d"];
 let warmed=false;
 function warm3d(){if(warmed||window.ROOM3D||(navigator.connection&&navigator.connection.saveData))return;warmed=true;
  for(const u of[...ROOM_JS.map(x=>`js/${x}.js`),T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
@@ -99,7 +100,7 @@ function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);con
  const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="",fed3d=null;
  const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;light=lightOf(mo)}
-  const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
+  const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;window.ROOM3D&&ROOM3D.hear&&ROOM3D.hear(talk);sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
   const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key0=open+":"+Math.round(lvl*10);
   const sh=SAM.syd(mo.replay?mo.vt:Date.now()),hr=sh.h+sh.m/60,sky=skyOf(sh.ymd);const key=key0+":"+light+":"+Math.floor(hr*(mo.replay?12:4))+sh.ymd; // a replay shows its own night's hour and weather
   if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr,...sky})}
@@ -121,7 +122,7 @@ function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const 
  if(G&&(camId=="cellar"||(camId=="bar"&&SAM.h32("ub"+slot)%2)))return sell();
  const on=camId=="close"?window.ROOM3D&&ROOM3D.watching&&ROOM3D.watching():0; // the camera at the tables hears the table it is looking at
  const tabs=fl.tabs.filter(x=>(camId=="close"?x.id===on:x.room==camId)&&x.p&&x.stage!="empty"&&x.stage!="reset");if(!tabs.length)return null;
- const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,reg=regularAt(r,tb),kids=type=="family"&&BANK.overheard.kids&&SAM.h32("kd"+slot+tb.id)%2==0,L=kids?BANK.overheard.kids:BANK.overheard[type]||BANK.overheard.regular;
+ const near=window.ROOM3D&&ROOM3D.shot&&ROOM3D.shot(),tb=near&&near.table&&tabs.find(x=>x.id===near.table)||tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,reg=regularAt(r,tb),kids=type=="family"&&BANK.overheard.kids&&SAM.h32("kd"+slot+tb.id)%2==0,L=kids?BANK.overheard.kids:BANK.overheard[type]||BANK.overheard.regular;
  if(reg)return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${reg.name.replace(/ \(.*\)$/,"")}: “${reg.chat[SAM.h32("rc"+slot+tb.id)%reg.chat.length]}”`};
  return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${kids?"Kids' table":M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
 const kbOf=()=>st.m.kb||(st.m.kb={cp:{},won:0,lost:0});
@@ -351,11 +352,12 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  ${cellarCard()}${boardCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
+ <div class="w-row"><b>Cameras</b>${U.seg("camera",[["follow","Follow"],["still","Fixed"]],camStill()?"still":"follow")}</div>
  <div class="w-row"><div><b>Class mode</b><span class="small mute g-blk">Switches off the fantasy unlocks so the numbers stay realistic.</span></div><button class="w-toggle ${cls?"on":""}" id="oCls" aria-pressed="${cls}" aria-label="Class mode"><i></i></button></div>
  <p class="small"><a class="w-link" href="#sam-blake">Blake's office</a> · <a class="w-link" href="#play">Sim Hub</a> · <a class="w-link" href="https://woeman.github.io/margin/">Margin</a></p>
  <button class="w-btn ghost full" id="oReset">Start over</button></section>
  <p class="w-foot">Mise trades on Sydney time, Tuesday to Sunday from 5 pm. Every price, cost, rate and effect in it is a made-up game number. The restaurants and people are invented.</p></div>`);
- const v=V();U.bindSeg(v,"home",x=>{st.m.home=x;save()});
+ const v=V();U.bindSeg(v,"home",x=>{st.m.home=x;save()});U.bindSeg(v,"camera",x=>{if(window.ROOM3D&&ROOM3D.follow)ROOM3D.follow(x=="follow");else try{localStorage.setItem("mise-camera",x)}catch(e){}});
  v.querySelector("#oCls").onclick=()=>{st.m.classMode=!st.m.classMode;M.touch(st);save();moreTab();toast(st.m.classMode?"Class mode on: fantasy unlocks are off.":"Class mode off.")};
  twoTap(v.querySelector("#oReset"),"Tap again to wipe the save",()=>{U.reset();st=U.st;welcome={first:true};location.hash="#sam-cams"})}
 

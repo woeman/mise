@@ -86,7 +86,7 @@ export function unlocks(ctx) {
 
   function build(v, k, make) {
     if (parts[v.id][k]) return;
-    const kids = things(v), p = make(v); parts[v.id][k] = p; v.group.add(p.group); if (v.groupSize) v.groupSize += things(v) - kids;
+    const kids = things(v), p = make(v); parts[v.id][k] = p; p.group.userData.unlock = true; v.group.add(p.group); if (v.groupSize) v.groupSize += things(v) - kids;
   }
   const FILES = { orca: () => import("./orca3d.js").then(m => m.ready.then(() => m)).then(m => v => m.orcaTank(TANKS[v.id], v, ctx)), moon: () => import("./moon3d.js").then(m => m.ready.then(() => m)).then(m => v => m.moon(SITE[v.id], v, ctx)) };
   function apply() {

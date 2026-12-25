@@ -1,0 +1,21 @@
+/* The camera operator's marks on the CCTV picture (js/cine3d.js): on a close shot the scan lines clear, two film bars slide in behind
+   the camera's own read-outs, and a line says what it is watching. */
+.cctv::before{transition:opacity .5s}
+.cctv.cn-close::before{opacity:.22}
+.cctv.cn-close::after{opacity:.14}
+.cc3d::before,.cc3d::after{content:"";position:absolute;left:0;right:0;height:26px;background:#060504;z-index:2;pointer-events:none;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.cc3d::before{top:0;transform:translateY(-101%)}.cc3d::after{bottom:0;transform:translateY(101%)}
+.cn-close .cc3d::before,.cn-close .cc3d::after{transform:none}
+.cn-close .cc-ov span:not(.cc-sub){background:none}
+.cn-close .cc-ov .cc-sub{bottom:31px}
+.cn-line{position:absolute;z-index:3;left:50%;top:33px;transform:translate(-50%,-4px);max-width:70%;pointer-events:none;font:500 italic 17px/1.2 "Cormorant Garamond","EB Garamond",serif;color:#f6ead2;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6);white-space:nowrap;opacity:0}
+.cn-close .cn-line{animation:cnline 4.2s ease both}
+@keyframes cnline{0%{opacity:0;transform:translate(-50%,-4px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+/* while it zooms in: a viewfinder's corners close round the subject */
+.cctv .cn-look{position:absolute;z-index:4;right:2px;top:50%;width:44px;height:44px;margin-top:-22px;padding:11px;border:0;background:none;color:#f3e7d0;opacity:.72;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cctv .cn-look[hidden]{display:none}
+.cctv .cn-look svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000);transition:transform .4s}
+.cctv .cn-look:hover,.cctv .cn-look:focus-visible{opacity:1}
+.cctv.cn-zoom .cn-look svg{transform:scale(.72)}
+.cc3d .r3d-stage{cursor:pointer}
+@media (prefers-reduced-motion:reduce){.cctv::before,.cc3d::before,.cc3d::after,.cctv .cn-look svg{transition:none}.cn-close .cn-line{animation:none;opacity:1;transform:translate(-50%,0)}}
