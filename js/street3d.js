@@ -291,12 +291,14 @@ export function buildStreet(walls, POOL) {
   // one car that comes by now and then
   const driver = new THREE.Mesh(car(0x8a9a5a, 0, 0), carM), beamG = new THREE.PlaneGeometry(7, 3.4).rotateX(-Math.PI / 2).translate(4.6, 0.09, 0), beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ map: POOL, color: 0xffe0a8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 })), eyes = new THREE.Mesh(mergeGeometries([-0.47, 0.47].map(z => new THREE.CircleGeometry(0.11, 12).rotateY(Math.PI / 2).translate(1.72, 0.65, z))), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7, 4.4) })); driver.castShadow = true; driver.add(beam, eyes); beam.renderOrder = 3; driver.visible = false; out.add(driver);
   let mirrors = null;
-  let quiet = 1;
+  let quiet = 1, plain = false;
   return {
+    // for a slow phone: the shine on wet stone goes, the light stays
+    ease() { if (plain) return false; plain = true; for (const o of [sheen, veils, ...near.children.filter(c => c.userData.mirrored)]) o.visible = false; return near.visible; },
     party, xmas,
     tick(t) { const every = 34 * quiet, a = (t + 20) % every, x = -44 + a * 5.2; driver.visible = x < 24; driver.position.set(x, 0, 13.3); },
     // after finishKits: the lit things, drawn again below ground
-    reflect() { mirrors = [mirrorM(sheet.lit, 1.5)]; for (const g of [far, near, out]) for (const o of [...g.children]) { const m = o.userData.mirror ? mirrors[0] : null; if (m) { const r = new THREE.Mesh(o.geometry, m); r.scale.y = -1; r.renderOrder = 2; r.frustumCulled = false; near.add(r); } } },
+    reflect() { mirrors = [mirrorM(sheet.lit, 1.5)]; for (const g of [far, near, out]) for (const o of [...g.children]) { const m = o.userData.mirror ? mirrors[0] : null; if (m) { const r = new THREE.Mesh(o.geometry, m); r.scale.y = -1; r.renderOrder = 2; r.frustumCulled = false; r.userData.mirrored = true; near.add(r); } } },
     // L is the light for the hour (js/light3d.js), sun its key light; wet runs from 0 to 1
     set({ hour, weather, L, sun, wet, fest, december }) {
       const u = skyAt(hour, weather), night = Math.max(0, Math.min(1, 1 - L.day)); u.dir.value.copy(sun.position).sub(sun.target.position).normalize();
@@ -306,7 +308,7 @@ export function buildStreet(walls, POOL) {
       WET.value = wet; roadM.roughness = 0.9 - 0.4 * wet; paveM.roughness = 0.92 - 0.35 * wet; roadM.color.setScalar(1 - 0.42 * wet); paveM.color.setScalar(1 - 0.3 * wet);
       if (mirrors) { mirrors[0].uniforms.k.value = 1.7 * lit; }
       veilM.color.copy(u.low.value).lerp(u.mid.value, 0.4); veilM.opacity = { mist: 0.34, rain: 0.2, heat: 0.12, cloud: 0.1 }[weather] || 0.075;
-      streakM.uniforms.k.value = 2.6 * Math.min(1, lit) * wet; beam.visible = eyes.visible = night > 0.3 || weather === "rain" || weather === "mist"; quiet = hour < 6 ? 3 : 1;
+      streakM.uniforms.k.value = 1.6 * Math.min(1, lit) * wet; beam.visible = eyes.visible = night > 0.3 || weather === "rain" || weather === "mist"; quiet = hour < 6 ? 3 : 1;
       party.visible = !!fest; xmas.visible = !!december;
     }
   };

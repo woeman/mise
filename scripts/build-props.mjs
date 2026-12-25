@@ -1,8 +1,8 @@
-// Builds art/props/props.glb (the 3D cameras' kitchen props) and art/props/margine.glb (Il Margine's furniture and ornaments),
+// Builds art/props/props.glb (the 3D cameras' counter props), art/props/kitchen.glb (the kitchens and cellars) and art/props/margine.glb (Il Margine's furniture and ornaments),
 // from Poly Haven's CC0 models, small enough for a phone.
 // Each model is thinned to a few hundred triangles and all of them share one texture sheet, so the room draws them in one go.
-//   1. node scripts/build-props.mjs --list [margine]  prints the model ids; download each one's 1k glTF into <dir>/<id>/
-//   2. NODE_PATH=<folder with the packages below>/node_modules node scripts/build-props.mjs <dir> [margine]
+//   1. node scripts/build-props.mjs --list [margine|kitchen]  prints the model ids; download each one's 1k glTF into <dir>/<id>/
+//   2. NODE_PATH=<folder with the packages below>/node_modules node scripts/build-props.mjs <dir> [margine|kitchen]
 // Packages: @gltf-transform/core, @gltf-transform/extensions, @gltf-transform/functions, meshoptimizer, sharp.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,9 @@ const SETS = { props: {
   marble_bust_01: 900, vintage_grandfather_clock_01: [900, "vintage_grandfather_clock_01"], ornate_mirror_01: 800, fancy_picture_frame_01: [400, "fancy_picture_frame_01"],
   antique_ceramic_vase_01: 380, brass_vase_02: 380, brass_vase_04: 220, ClassicConsole_01: 900, GothicCommode_01: 900, Sofa_01: 800, ArmChair_01: 800,
   mantel_clock_01: [600, "mantel_clock_01"], horse_statue_01: [500, "horse_statue_01"], side_table_tall_01: 420, dining_chair_02: 640
+}, kitchen: { // the kitchens' and cellars' own
+  wine_barrel_01: 760, wooden_crate_02: 420, oil_tin: 260, wooden_bucket_01: 420, korean_fire_extinguisher_01: 420, croissant: 260,
+  wooden_lantern_01: 560, plastic_crate_02: 700, sweet_potato: 120, food_ginger_01: 160, wicker_basket_02: 900, brass_goblets: 700
 } };
 // recoloured: the chair's leather as velvet (its light and shade over one colour, the black legs left alone), and the mirror's white glass
 // darkened, so it reflects a dim room and not a bright studio
