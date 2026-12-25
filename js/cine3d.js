@@ -50,7 +50,7 @@ export function makeMap(group, skip) {
   const list = [];
   group.updateMatrixWorld(true);
   (function walk(o) {
-    if (skip.has(o) || o.userData.person || o.userData.batch) return;
+    if (skip.has(o) || !o.visible && o.userData.unlock || o.userData.person || o.userData.batch) return;
     if (o.isMesh && !o.isSkinnedMesh && o.geometry.attributes.position) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m.transparent || m.opacity > 0.6 && m.blending === THREE.NormalBlending && m.depthWrite) list.push(o); }
     o.children.forEach(walk);
   })(group);
@@ -114,12 +114,12 @@ export function makeCine({ room, lens, film, warm }) {
 
   const R = () => room(), V = () => R().V;
   function mapFor() {
-    const v = V(), old = maps[v.id]; if (old && clock - old.looked < 5) return old.map; 
+    const r = R(), v = r.V, fit = `${r.orca}${r.moon}`, old = maps[v.id]; if (old && old.fit === fit && clock - old.looked < 5) return old.map; 
     const skip = new Set([v.laid, v.meal.group, v.walls.out, v.walls.street, v.walls.upper, v.candles.flames, v.candles.halos, ...v.tables.map(t => t.plates)]); let n = 0;
     (function count(o) { if (skip.has(o) || o.userData.person || o.userData.batch) return; if (o.isMesh) n++; o.children.forEach(count); })(v.group);
     // plates, wine and people come and go and don't count; the room is read again when its own things have changed (props that load late, an unlock)
-    if (old && old.n === n) { old.looked = clock; return old.map; }
-    maps[v.id] = { map: makeMap(v.group, skip), n, at: clock, looked: clock }; return maps[v.id].map;
+    if (old && old.fit === fit && old.n === n) { old.looked = clock; return old.map; }
+    maps[v.id] = { map: makeMap(v.group, skip), n, fit, at: clock, looked: clock }; return maps[v.id].map;
   }
   const people = () => { const r = R(), v = r.V; return [...v.guests, ...v.waiters, ...v.chefs, v.bartender, ...(v.pianist ? [v.pianist] : []), ...(v.smokers || [])].filter(p => p && p.g.visible && !(p.wait > 0 && !p.seated && p.path.length && p.seat)); };
 
@@ -127,7 +127,7 @@ export function makeCine({ room, lens, film, warm }) {
   // nobody is filmed up close until their real figure has loaded: the stand-ins (drawnPerson) are only made for the wide view
   function find(camKey) {
     const r = R(), v = r.V, area = ROOM_OF[camKey] ?? camKey, out = [], svc = r.phase === "service" && r.open, now = performance.now() / 1000;
-    if (!area || area === "street") return out;
+    if (!area || r.own || area === "street") return out;
     const add = m => { if (m.party && !m.party.every(p => p.real)) return; const i = seen.lastIndexOf(m.id); m.score += Math.random() * 0.8 - (i < 0 ? 0 : 0.8 + 0.7 * (i + 6 - seen.length)); out.push(m); };
     const name = t => /^\d/.test(t.id) ? "Table " + t.id : /^B/.test(t.id) ? "At the bar" : /^L/.test(t.id) ? "The long table" : /^T/.test(t.id) ? "On the terrace" : "The private room";
     for (const t of v.tables) {
@@ -157,7 +157,7 @@ export function makeCine({ room, lens, film, warm }) {
     if (v.pianist && v.pianist.g.visible && (area === "dining" || area === "bar")) { const p = v.pianist; add({ id: "pianist", label: "The pianist", score: 2.1, w: 1.8, at: o => o.set(p.g.position.x, 1.05, p.g.position.z + 0.35), party: [p], dur: 8, away: 0.7, side: 1 }); }
     if (area === "terrace") for (const p of v.smokers || []) if (p.g.visible && p.st === "smoke") { add({ id: "smoke", label: "A smoke at the rail", score: 2.8, w: 1.9, at: o => o.set(p.spot.x + 0.2, 1.3, p.spot.z), party: [p], dur: 8, away: 0.8, side: 1, tint: [0.96, 1, 1.06] }); break; }
     if (r.phase === "meal") { const s = v.meal.seats, mid = s.reduce((o, q) => { o.x += q.x / s.length; o.z += q.z / s.length; return o; }, { x: 0, z: 0 }), staff = v.waiters.filter(w => w.seated); if (staff.length && (area === (v.id === "fine" ? "private" : "long"))) add({ id: "meal", label: "The staff meal", score: 3, w: 2.6, at: o => o.set(mid.x, 0.98, mid.z), party: staff, dur: 9, away: 0.9 }); }
-    for (const s of STILLS[v.id]) if (s.in.includes(camKey) && (!s.when || s.when.includes(r.phase))) {
+    for (const s of STILLS[v.id]) if (s.in.includes(camKey) && !(r.moon && s.id === "rail") && (!s.when || s.when.includes(r.phase))) {
       if (!s.still) { add({ ...s, at: o => o.set(...s.look), dur: 8, fixed: true }); continue; }
       const ts = v.tables.filter(t => t.room === (s.still === "private" ? "private" : "dining")); if (!ts.length || !v.laid.visible) continue;
       const t = ts[Math.floor(Math.random() * ts.length)]; add({ ...s, id: s.id + t.id, at: o => o.set(t.x, 0.86, t.z), over: true, dur: 8, away: 0.4 });
@@ -227,7 +227,7 @@ export function makeCine({ room, lens, film, warm }) {
     shot: () => mode === "close" && shot ? { id: shot.id, label: shot.label, table: shot.table || null } : null,
     hear(id) { heard = id; if (id && mode === "wide" && since > 1.5 && this.following) lastLook = 0; },
     tap() { want = true; }, // the player asks for a closer look, or for the next one
-    can() { return !!(ROOM_OF[R().camKey] ?? R().camKey) && R().camKey !== "street"; },
+    can() { return !R().own && !!(ROOM_OF[R().camKey] ?? R().camKey) && R().camKey !== "street"; },
     tick(dt) {
       clock += dt; since += dt;
       const map = mapFor(); if (!map.ready) { if (map.work(3)) warm(); return; }

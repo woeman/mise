@@ -27,6 +27,8 @@ const ART={
  web:{at:[.5,.6],air:["mote",8],fx:[[.51,.53,.14,.18,"beam"],[.67,.43,.05,.12,"smoke"]]},
  office:{at:[.5,.35],air:["mote",14],fx:[[.56,.28,.12,.18,"beam"]]},
  staff:{at:[.5,.18],air:["mote",20],fx:[[.1,.36,.14,.26,"smoke"],[.42,.14,.14,.16,"smoke"],[.62,.16,.18,.2,"beam"]]},
+ "pronto-room":{at:[.5,.4],air:["mote",18],fx:[[.5,.09,.09,.09,"beam"],[.5,.45,.4,.35,"beam"]]},
+ "margine-room":{at:[.45,.5],air:["mote",14],fx:[[.43,.28,.05,.09,"beam"],[.5,.6,.45,.35,"beam"]]},
  menu:{at:[.45,.6],air:["mote",14],fx:[[.3,.36,.12,.26,"smoke"],[.51,.3,.07,.26,"smoke"]]}};
 const src=n=>`${DIR}${n}.webp`,small=n=>`${DIR}${n}-s.webp`;
 

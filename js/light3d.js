@@ -14,9 +14,9 @@ const clamp01 = v => Math.max(0, Math.min(1, v)), mix = (a, b, t) => a + (b - a)
 
 /* ---------- the film ---------- */
 export function makeFilm(renderer, scene, camera) {
-  const target = (samples = 0, depth = false) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthBuffer: depth });
+  const target = (samples = 0, depth = false) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthBuffer: depth, stencilBuffer: depth });
   const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-  const depth = t => { t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); t.resolveDepthBuffer = false; return t; }; // read only by the soft focus of a close shot (js/cine3d.js)
+  const depth = t => { const d = t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type); d.format = THREE.DepthStencilFormat; t.resolveDepthBuffer = false; return t; }; // read only by the soft focus of a close shot (js/cine3d.js)
   let room = depth(target(4, true));
   const near = [target(), target()], far = [target(), target()]; // the glow at a quarter and a sixteenth of the size
   const bright = pass(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
@@ -106,7 +106,7 @@ const HOURS = [
     out: { key: 0xfff2de, k: 2.6, sky: 0xc4dcf6, floor: 0x8a7258, fill: 1.25, rim: 0xc8d6ee, r: 0.3, lamps: 0, day: 1, env: 0.5, gain: [1.02, 1.0, 0.98], shade: [0.0, 0.001, 0.003], sat: 0.98 } },
   { h: 15.5, same: 3 },
   { h: 18.2, in: { key: 0xffba70, k: 1.45, sky: 0xe0bcae, floor: 0x54301a, fill: 0.66, rim: 0x9aa6e0, r: 0.45, lamps: 1.0, day: 1, env: 0.36, gain: [1.08, 0.99, 0.87], shade: [0.004, 0.002, 0.007], sat: 0.96 },
-    out: { key: 0xffa858, k: 2.5, sky: 0xb8b0d4, floor: 0x7a4a2c, fill: 0.85, rim: 0x9aa6e0, r: 0.4, lamps: 0.7, day: 1, env: 0.4, gain: [1.07, 0.99, 0.9], shade: [0.004, 0.002, 0.008], sat: 1.0 } },
+    out: { key: 0xffc088, k: 2.3, sky: 0xb4bce4, floor: 0x74523c, fill: 1.0, rim: 0x9aa6e0, r: 0.5, lamps: 0.7, day: 1, env: 0.42, gain: [1.03, 1.0, 0.95], shade: [0.004, 0.002, 0.008], sat: 1.0 } },
   { h: 19.7, in: { key: 0xffc890, k: 0.8, sky: 0xb2aac8, floor: 0x4c2a14, fill: 0.6, rim: 0x90a4ea, r: 0.5, lamps: 1.4, day: 0.12, env: 0.31, gain: [1.06, 0.99, 0.91], shade: [0.001, 0.003, 0.011], sat: 0.96 },
     out: { key: 0x96a0e0, k: 0.7, sky: 0x6a7cc8, floor: 0x4a3024, fill: 0.68, rim: 0x86a0f0, r: 0.5, lamps: 1.35, day: 0, env: 0.24, gain: [1.0, 0.99, 1.04], shade: [0.002, 0.003, 0.014], sat: 1.0 } },
   { h: 20.9, same: 0 }, { h: 24, same: 0 }
@@ -156,8 +156,8 @@ export function makeRig(renderer, scene, film) {
       // the sun swings round and drops through the afternoon; after dark the key sits high, so shadows fall softly under things
       const a = clamp01((hour - 9) / 9.5), dusk = clamp01((hour - 15.5) / 3) * daylight, high = mix(10.5, 14, daylight); // the evening key is lower, so it reaches faces and chair backs
       if (V.id === "fine") sun.position.set(mix(9, -9, a), mix(out ? 14 : high, out ? 6 : 9, dusk), out ? mix(-4, -9, dusk) + (daylight < 0.1 ? 14 : 0) : 8);
-      else sun.position.set(mix(4, 9, a), mix(out ? 14 : high, out ? 6 : 9, dusk), out ? mix(16, 13, a) : 8);
-      sun.target.position.set(0, 0, out ? (V.id === "fine" ? -9 : 9) : 0); if (out) sun.position.z += sun.target.position.z;
+      else sun.position.set(out ? mix(6, -13, a) : mix(4, 9, a), mix(out ? 14 : high, out ? 5 : 9, dusk), out ? mix(-9, -2.2, dusk) : 8); // over Pronto's own roof in the morning, down the end of the street by evening
+      sun.target.position.set(0, 0, out ? (V.id === "fine" ? -9 : 12) : 0); if (out) sun.position.z += sun.target.position.z;
       // the lamps: indoors where they hang; outdoors they go where the camera is looking
       const spots = out && V.lampsOut, up = Math.max(L.lamps, L.lamps + w.lamps * (0.4 + daylight));
       let n = 0;
@@ -185,7 +185,7 @@ export function makeRig(renderer, scene, film) {
 
 /* ---------- light you can see ---------- */
 const canvas = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-const POOL = canvas(128, 128, (x, n) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, a] of [[0, 1], [0.25, 0.72], [0.5, 0.34], [0.75, 0.09], [1, 0]]) g.addColorStop(s, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, n, n); });
+export const POOL = canvas(128, 128, (x, n) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, a] of [[0, 1], [0.25, 0.72], [0.5, 0.34], [0.75, 0.09], [1, 0]]) g.addColorStop(s, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, n, n); });
 const flatQuad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const CONE = new THREE.CylinderGeometry(0.16, 1, 1, 18, 1, true).translate(0, -0.5, 0);
 { const p = CONE.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const a = Math.pow(p.getY(i) + 1, 1.6); c.set([a, a * 0.7, a * 0.36], i * 3); } CONE.setAttribute("color", new THREE.BufferAttribute(c, 3)); }

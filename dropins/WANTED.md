@@ -9,9 +9,9 @@ Save to `incoming/dish-art/<name>.png`, 256×256. Square. One plate or drink see
 
 `soft`
 
-## Wine bottle photos (4 of 11 missing)
+## Wine bottle photos (11 of 11 missing)
 
 Save to `incoming/wine-art/<name>.png`, 160×320. Tall, 1:2. One bottle standing upright, label facing, filling the height, on a plain dark background. Shown on the wine list.
 
-`lupi`, `moscato`, `pros`, `spark`
+`amber`, `house`, `lupi`, `monte`, `moscato`, `nebb`, `pinot`, `pros`, `sangio`, `spark`, `verm`
 
