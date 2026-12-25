@@ -70,12 +70,21 @@ function planFx(r){const P=M.PLAN[r];return P.fx.map(([kind,...rest])=>{const b=
 
 /* ---------- the Cameras tab (home) ---------- */
 /* the cameras are the 3D room in js/room3d.js (a module that loads after this file); one canvas is moved into each new camera box.
-   Without WebGL the box shows a photo of the room instead. */
+   It's a heavy file (with three.js behind it), so it loads the first time a camera opens, over a dimmed photo of the room; warm3d()
+   fetches the code, and nothing else, while the title page sits idle. Without WebGL the box keeps the photo. */
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
-function camPhoto(el){el.innerHTML=`<img class="cc3d-photo" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">This browser can't show the 3D cameras.</span>`}
-function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return fail(el);
- const ok=()=>{off();if(el.isConnected)go()},bad=()=>{off();if(el.isConnected)fail(el)},off=()=>{removeEventListener("room3d-ready",ok);removeEventListener("room3d-failed",bad)};
- addEventListener("room3d-ready",ok);addEventListener("room3d-failed",bad)}
+const photoHTML=(cls,note)=>`<img class="cc3d-photo${cls}" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">${note}</span>`;
+function camPhoto(el,why){el.innerHTML=photoHTML("",why||"This browser can't show the 3D cameras.")}
+let room3dJob=null;
+const load3d=()=>room3dJob||(room3dJob=import("./room3d.js").catch(e=>{room3dJob=null;throw e})); // forget a failed load, so the next camera tries again
+function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};
+ if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return fail(el);
+ el.innerHTML=photoHTML(" wait","Connecting to the camera…");
+ load3d().then(()=>{if(el.isConnected){el.innerHTML="";go()}},()=>{if(el.isConnected)fail(el,window.ROOM3D_FAILED?"":"The 3D camera didn't load. Try again in a moment.")})}
+const T3="https://cdn.jsdelivr.net/npm/three@0.170.0/",T3X=["utils/BufferGeometryUtils","utils/SkeletonUtils","postprocessing/EffectComposer","postprocessing/RenderPass","postprocessing/ShaderPass","postprocessing/OutputPass","environments/RoomEnvironment","loaders/GLTFLoader"];
+let warmed=false;
+function warm3d(){if(warmed||window.ROOM3D||(navigator.connection&&navigator.connection.saveData))return;warmed=true;
+ for(const u of["js/room3d.js",T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
 function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}
@@ -183,7 +192,9 @@ function floorTab(){const r=rid(),mo=moment(r);
  // so a tap on a table (or the Watch button) is never lost to a redraw.
  let lastG="",lastC="",down=null;
  const pick=id=>{sel=id;draw();const el=svg.querySelector(`.g-tab[data-id="${id}"]`);if(el&&document.activeElement!==el&&down===false)el.focus()};
- svg.addEventListener("pointerdown",e=>{const t=e.target.closest(".g-tab");down=t?{id:t.dataset.id,x:e.clientX,y:e.clientY}:null});
+ // tables are small on a phone, so a tap that just misses counts for the closest one
+ const near=e=>{let b=null,m=16;svg.querySelectorAll(".g-tab").forEach(t=>{const r=t.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom));if(d<m){m=d;b=t}});return b};
+ svg.addEventListener("pointerdown",e=>{const t=e.target.closest(".g-tab")||near(e);down=t?{id:t.dataset.id,x:e.clientX,y:e.clientY}:null});
  svg.addEventListener("pointerup",e=>{const d=down;down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)pick(d.id)});
  svg.addEventListener("pointercancel",()=>{down=null});
  let cdown=false;card.addEventListener("pointerdown",()=>{cdown=true});const cup=()=>setTimeout(()=>{cdown=false},60);card.addEventListener("pointerup",cup);card.addEventListener("pointercancel",cup);
@@ -348,7 +359,7 @@ function title(){stop();tab="title";document.body.classList.add("tp-on");const a
     <nav class="tp-vens" aria-label="Your restaurants">${ven("fine")}${ven("pizza")}</nav>
    </div></div></div>`;
  const v=V();bindMusic();MUSIC.start();setMood();
- EPIC.paint(v.querySelector(".tp-scene"),"title");every(()=>U.sync(),15000)}
+ const pic=EPIC.paint(v.querySelector(".tp-scene"),"title"),rest=()=>setTimeout(()=>{if(pic.isConnected)warm3d()},1500);pic.complete?rest():pic.onload=pic.onerror=rest;every(()=>U.sync(),15000)}
 function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab,pass:passTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
 function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|pass|fine|pizza|title))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");

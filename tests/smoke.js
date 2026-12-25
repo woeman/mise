@@ -23,8 +23,15 @@ const { chromium } = require('playwright');
   const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|woeman\.github\.io\/margin\//;
   page.on('requestfailed', r => { if (!offline.test(r.url())) errors.push('failed request: ' + r.url()); });
   page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+  const asked = []; page.on('request', r => asked.push(r.url()));
   await page.goto(url);
   await page.waitForTimeout(500);
+  const early = asked.filter(u => /room3d|three@|\.glb/.test(u)); // the title page is a picture: no 3D with it
+  if (early.length) errors.push('the title page loaded 3D files: ' + early.join(', '));
+  await page.waitForSelector('.bt-offer', { timeout: 5000 }).catch(() => errors.push("Blake's offer did not show"));
+  await page.waitForTimeout(600); // the offer slides in
+  const covered = await page.evaluate(() => { const o = document.querySelector('.bt-offer'), g = document.querySelector('.tp-go'); if (!o || !g) return false; const a = o.getBoundingClientRect(), b = g.getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom; });
+  if (covered) errors.push("Blake's offer covers the title page's button");
 
   // 1. The engine: five weeks of trading from a fresh start, then the books must balance,
   //    figures must be numbers, and the Excel and Xero files must build.

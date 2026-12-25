@@ -1,6 +1,6 @@
 /* Mise: the 3D camera room for the Cameras tab, made from the lab test room (lab/3d-room.html, which stays as it was).
    A tilt-shift 3D trattoria with ChatGPT's photographic materials (art/3d/web) and a brick pizza oven, seen through fixed cameras.
-   js/game.js mounts its canvas into the camera box (ROOM3D.mount), picks the camera by the game's camera id (ROOM3D.setCam)
+   js/game.js loads this file the first time a camera is opened, mounts its canvas into the camera box (ROOM3D.mount), picks the camera by the game's camera id (ROOM3D.setCam)
    and says whether the venue is serving and how full it is (ROOM3D.setService). The game draws its own CCTV overlay on top.
    If WebGL is off it sets window.ROOM3D_FAILED and the game shows a photo instead. */
 /* Mise lab: a tilt-shift 3D dining room seen through fixed security cameras.
@@ -24,9 +24,12 @@ const stage = document.createElement("div"); stage.className = "r3d-stage";
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }); }
 catch (e) { window.ROOM3D_FAILED = true; dispatchEvent(new Event("room3d-failed")); throw e; }
-const PR = Math.min(window.devicePixelRatio || 1, 1.5);
+let PR = Math.min(window.devicePixelRatio || 1, 1.5); // the loop lowers this on a phone that can't keep up
+// a pause between the big pieces of the build, so a tap or a scroll gets through while the room goes up
+const breathe = () => new Promise(r => setTimeout(r));
 renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false; // the loop redraws shadows every third frame: they are soft, and nobody moves fast
 renderer.shadowMap.type = THREE.PCFShadowMap; // PCF honours shadow.radius, which softens the edges
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -582,6 +585,7 @@ for (const [x, z] of [[-3.7, -2], [2.3, -2], [-3.7, 3.6], [2.3, 3.6], [-8, -0.6]
 }
 
 /* ---------- people ---------- */
+await breathe();
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68c5e, 0x9a6440, 0x6e4529, 0xf6d6bd, 0x4f3220];
 const HAIR = [0x2a1a10, 0x2a1a10, 0x4a2c16, 0x4a2c16, 0x8a5a2b, 0xc9a35a, 0xe6d3a0, 0x1a1a1a, 0x1a1a1a, 0x9a9590, 0xd8d6d2, 0x9c4320];
 const HAIR_DYED = [0xb04a86, 0x4a62b0, 0x7a2a5a];
@@ -741,7 +745,8 @@ function drawnPerson(kind = "guest") {
 }
 
 /* ---------- real people: MakeHuman's CC0 figures in art/people (built by scripts/build-people.py), one small skinned GLB each.
-   Once they have all loaded, every drawn person is dressed as one of them, and new people come in real from then on.
+   Each kind loads the first time the room needs it (needPeople: staff from prep on, diners only for a service). Once a kind has loaded,
+   its drawn people are dressed as real ones a few each frame, and new ones come in real from then on.
    Their bones stand in for the drawn limbs: legL/legR are the thighs, armL/armR the upper arms, body the waist, so the code
    that walks, seats and works people is the same for both; the real ones also bend at the knees and elbows. ---------- */
 const CAST = {
@@ -749,13 +754,15 @@ const CAST = {
   waiter: ["waiter-m", "waiter-f"], butler: ["butler-m", "butler-f"], chef: ["chef-m", "chef-f"]
 };
 const models = {}, everyone = new Set();
-let peopleReady = false;
+const readyKinds = new Set(), askedKinds = new Set(), toDress = [];
 const toqueGeo = new THREE.CylinderGeometry(0.1, 0.088, 0.2, 12).translate(0, 0.1, 0), toqueMat = mat(0xf6f3ee, { roughness: 0.85 });
-function person(kind = "guest") { const p = drawnPerson(kind); everyone.add(p); if (peopleReady) dress(p); return p; }
+function person(kind = "guest") { const p = drawnPerson(kind); everyone.add(p); if (readyKinds.has(p.kind)) dress(p); return p; }
+const PERSON_SPHERE = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.5);
 function dress(p) {
+  if (p.real) return;
   const list = (CAST[p.kind] || CAST.guest).map(id => models[id]).filter(Boolean); if (!list.length) return;
   const src = pick(list), m = cloneSkinned(src.scene), bone = {};
-  m.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  m.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.boundingSphere = PERSON_SPHERE; } }); // a roomy sphere, so people out of shot aren't drawn
   const held = p.armR.children.slice(); held.forEach(h => h.removeFromParent()); // anything in the drawn right hand (a cigarette) moves to the real one
   p.drawn.forEach(o => { o.removeFromParent(); o.traverse(x => { if (x.isMesh && x.geometry !== G.plate && x.geometry !== G.food) x.geometry.dispose(); }); });
   p.drawn = []; p.g.add(m); p.g.scale.setScalar(1); p.scale = 1; p.skirt = null;
@@ -767,17 +774,18 @@ function dress(p) {
   }
   if (p.seated) seatPose(p); else stand(p);
 }
-const loadPeople = () => {
-  const L = new GLTFLoader(), ids = Object.values(CAST).flat();
-  return Promise.allSettled(ids.map(id => L.loadAsync("art/people/" + id + ".glb").then(g => {
+function needPeople(kind) {
+  if (askedKinds.has(kind)) return; askedKinds.add(kind);
+  const L = new GLTFLoader(), ids = CAST[kind];
+  Promise.allSettled(ids.map(id => L.loadAsync("art/people/" + id + ".glb").then(g => {
     g.scene.updateMatrixWorld(true);
     const at = name => g.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
     models[id] = { scene: g.scene, hipH: at("thigh_L").y, headTop: (g.parser.json.extras || {}).height - at("head").y };
   }))).then(() => {
-    if (!Object.keys(CAST).every(k => CAST[k].some(id => models[id]))) return; // a kind is missing: keep the drawn people
-    peopleReady = true; everyone.forEach(p => { if (!p.real) dress(p); });
+    if (!ids.some(id => models[id])) { askedKinds.delete(kind); return; } // none came: keep the drawn people, and try again at the next change
+    readyKinds.add(kind); everyone.forEach(p => { if (p.kind === kind && !p.real) toDress.push(p); });
   });
-};
+}
 function removePerson(p) {
   p.g.removeFromParent(); everyone.delete(p);
   if (p.real) p.model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
@@ -1039,6 +1047,7 @@ function pack(id, group, walls, extra) {
 pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenLight, fire: fireMat, bg: 0x140d08 });
 
 /* ---------- Il Margine: marble, velvet and glass on a cliff over the harbour ---------- */
+await breathe();
 const M_GROUP = new THREE.Group(); M_GROUP.visible = false; scene.add(M_GROUP);
 target = M_GROUP; tables = []; candleSpots = []; guests = []; waiters = []; orders = []; chefs = []; bar = [];
 const MW = {};
@@ -1485,6 +1494,7 @@ pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers,
 target = P_GROUP;
 
 /* ---------- cameras: CCTV boxes on the walls, a slow orbit for the title. A wall between a camera and the room is cut away ---------- */
+await breathe();
 const closer = (w, look, k, width) => { const d = w.pos.map((v, i) => v - w.look[i]); return { pos: look.map((v, i) => v + d[i] * k), look, width }; };
 const P_PASS = { pos: [5, 10.5, 8.5], look: [-0.6, 0.8, -5.4], width: 14 }, P_BAR = { pos: [4, 11, 9], look: [-7.2, 0.6, -0.8], width: 13 };
 VENUES.pizza.cams = {
@@ -1536,7 +1546,7 @@ function frame(t = clock.elapsedTime) {
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); }
+function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); renderer.shadowMap.needsUpdate = true; }
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
@@ -1599,18 +1609,32 @@ function setServiceAll(o) {
   if (typeof o.hour === "number") { paintView(moodOf(o.hour)); paintStreet(moodOf(o.hour)); }
   const ph = o.phase || (o.open ? "service" : "closed");
   setService(o);
+  if (ph !== "closed") { needPeople(V.id === "fine" ? "butler" : "waiter"); needPeople("chef"); }
+  if (ph === "service" && svcOpen) needPeople("guest");
   if (ph !== phase || (V.pianist && V.pianist.g.visible !== (ph === "service" && svcOpen))) applyPhase(ph);
 }
 
 /* ---------- loop ---------- */
-let running = false;
-function start() { if (running || document.hidden || !stage.isConnected) return; running = true; clock.getDelta(); loop(); }
+let running = false, onScreen = true, lastMs = 0, frames = 0, gaps = [];
+function start() { if (running || document.hidden || !onScreen || !stage.isConnected) return; running = true; lastMs = 0; gaps = []; clock.getDelta(); loop(performance.now()); }
+new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) start(); }).observe(stage); // scrolled away: stop drawing
+// every 45 frames: if the usual gap is well past 30 a second, draw fewer pixels, down to one per CSS pixel
+function easeOff(gap) {
+  if (gap > 250) return; // a pause while something loads says nothing about the phone
+  gaps.push(gap); if (gaps.length < 45) return;
+  const mid = gaps.sort((a, b) => a - b)[22]; gaps = [];
+  if (mid > 42 && PR > 1) { PR = Math.max(1, PR * 0.8); renderer.setPixelRatio(PR); lastW = lastH = 0; resize(); }
+}
 document.addEventListener("visibilitychange", () => { if (document.hidden) running = false; else start(); });
 const turnTo = (p, want, dt) => { let d = want - p.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.g.rotation.y += d * Math.min(1, dt * 4); };
-function loop() {
+function loop(ms) {
   if (!running) return;
-  if (!stage.isConnected) { running = false; return; }
+  if (!stage.isConnected || !onScreen) { running = false; return; }
   requestAnimationFrame(loop);
+  if (lastMs && ms - lastMs < 30) return; // about 30 frames a second: plenty for a security camera, and kinder to the battery
+  if (lastMs) easeOff(ms - lastMs); lastMs = ms;
+  if (frames++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
+  for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   if ((V.cams[camKey] || {}).orbit) frame(t);
   serviceTick(dt);
@@ -1718,10 +1742,9 @@ function chefTick(c, t, dt, svc) {
 }
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
-  mount(el) { if (stage.parentNode !== el) el.appendChild(stage); lastW = lastH = 0; resize(); start(); },
+  mount(el) { if (stage.parentNode !== el) el.appendChild(stage); resize(); start(); },
   setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   cams: () => Object.keys(V.cams),
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
 dispatchEvent(new Event("room3d-ready"));
-loadPeople().catch(() => {}); // the drawn people stay if the real ones can't load
