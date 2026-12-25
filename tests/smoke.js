@@ -92,6 +92,14 @@ const { chromium } = require('playwright');
   const tiles = await page.evaluate(async () => { const a = [...document.querySelectorAll('.ep-tile img')]; a.forEach(i => { i.loading = 'eager'; }); await Promise.all(a.map(i => i.decode().catch(() => {}))); return [a.length, a.filter(i => !i.naturalWidth).length]; });
   if (tiles[0] !== 10 || tiles[1]) overflow.push(`More has ${tiles[0]} picture tiles, ${tiles[1]} of them broken`);
 
+  // The two quick games show their one button without a scroll, even on a short phone screen.
+  await page.setViewportSize({ width: 390, height: 664 });
+  for (const [r, id] of [['sam-daily', 'dg'], ['sam-room', 'rg']]) {
+    await page.evaluate(h => { location.hash = h; }, r); await page.waitForTimeout(60);
+    if (!await page.evaluate(x => { const b = document.getElementById(x).getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }, id)) overflow.push(`${r}'s button is below the fold`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // Karen Battle: a painting behind the fight, one button to start, and a move that lands and gets an answer.
   await page.evaluate(() => { location.hash = 'sam-karen'; }); await page.waitForTimeout(120);
   await page.click('.kx-go'); await page.click('.kx-act .kx-move'); await page.waitForTimeout(1700); // the diner answers 1.5 s later

@@ -130,3 +130,12 @@ epic-still::after{content:"";position:absolute;inset:0;background:radial-gradien
 .ep-tile:active img{transform:scale(1.04)}
 @media (min-width:760px){.ep-band epic-still{-webkit-mask-image:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}}
 @media (prefers-reduced-motion:reduce){.ep-tile:active img{transform:none}}
+/* the two quick games: a shorter picture, and on a phone the one button to press is pinned to the bottom so it never needs a scroll */
+.w-head:has([name="daily"],[name="room"]){min-height:200px}
+.w-head:has([name="daily"],[name="room"]) h1{padding-top:44px}
+@media (max-width:519px){
+ .w-btn.full.ep-go{position:fixed;z-index:15;left:18px;bottom:max(14px,env(safe-area-inset-bottom,0px));width:calc(100% - 36px);margin:0;box-shadow:0 0 0 14px rgba(17,13,10,.82),0 -18px 30px 14px rgba(17,13,10,.82)}
+ /* fade in without the usual slide: a transform on the page would unpin the button while it runs */
+ #view>.w-page:has(.ep-go){padding-bottom:84px;animation-name:epFade}
+}
+@keyframes epFade{from{opacity:0}}
