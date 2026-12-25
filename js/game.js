@@ -55,19 +55,13 @@ function bindMusic(){const b=V().querySelector("#gMus");if(b)b.onclick=()=>{MUSI
 function refreshTop(){const r=rid(),R=st.r[r],a=V().querySelector("#gTon"),b=V().querySelector("#gNw");if(a)a.textContent=m0(R.cur?R.cur.rev:R.hist[0]?R.hist[0].rev:0);if(b)b.textContent=kf(M.netWorth(st))}
 const toast=t=>{let el=document.querySelector(".g-toast");if(!el){el=document.createElement("div");el.className="g-toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2600)};
 /* a buy button that needs a second tap, instead of a browser confirm */
-function twoTap(btn,label,go){btn.onclick=()=>{if(arm===btn){arm=null;go();return}if(arm&&arm.isConnected){arm.textContent=arm.dataset.l;arm.classList.remove("armed")}arm=btn;btn.dataset.l=btn.textContent;btn.textContent=label;btn.classList.add("armed")}}
+function twoTap(btn,label,go){btn.onclick=()=>{if(arm===btn){arm=null;go();return}if(arm&&arm.isConnected){arm.innerHTML=arm.dataset.l;arm.classList.remove("armed")}arm=btn;btn.dataset.l=btn.innerHTML;btn.textContent=label;btn.classList.add("armed")}}
 
 /* ---------- drawing helpers ---------- */
-const STC={empty:"#d9c9ae",seated:"#5f86b3",ent:"#5f8f4e",main:"#c9922f",des:"#b4537a",bill:"#a8321f",reset:"#9a8f80"};
 
 function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r],P=M.PLAN[r];
  return`<svg class="g-mm" viewBox="0 0 360 ${P.h}" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
   return`<g class="g-mmr${cams[cam]&&roomOf(cams[cam])==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle">${w<80?n.split(" ").pop():n}</text></g>`}).join("")}</svg>`}
-/* the fixed things on the floor plan: counters, shelves, the oven, glass, the piano, the door; the same plan the 3D cameras are built from */
-function planFx(r){const P=M.PLAN[r];return P.fx.map(([kind,...rest])=>{const b=rest.slice(0,4),lab=rest[4],[x,y,w,h]=P.box(b),cx=x+w/2,cy=y+h/2,tall=h>w*1.5;
-  const txt=lab?`<text x="${cx}" y="${cy}" class="g-kt" text-anchor="middle" dominant-baseline="middle"${tall?` transform="rotate(-90 ${cx} ${cy})"`:""}>${lab}</text>`:"";
-  return`<g class="g-fx ${kind}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${kind=="oven"?h/2:2}"/>${txt}</g>`}).join("")}
-
 /* ---------- the Cameras tab (home) ---------- */
 /* the cameras are the 3D room in js/room3d.js (a module that loads after this file); one canvas is moved into each new camera box.
    It's a heavy file (with three.js behind it), so it loads the first time a camera opens, over a dimmed photo of the room; warm3d()
@@ -185,44 +179,43 @@ function ideasCard(){if(!cached||cached.ver!==st.m.ver||Date.now()-cached.t>6e4)
  return`<section class="w-card g-ideas"><h4>Blake's ideas</h4>${L.length?`<p class="small mute">One tap each. Blake tried each change on a normal week's forecast.</p>${L.map((s,i)=>`<div class="g-idea"><div><b>${esc(s.t)}</b><span>About ${s.gain>0?"+":""}${m0(s.gain)} a week</span></div><button class="w-btn" data-i="${i}">Do it</button></div>`).join("")}`:`<p class="small">Blake thinks the settings are about right for now. Check back after a few nights.</p>`}<p class="small mute">Estimates use made-up game numbers. Reviews may shift after a price change.</p></section>`}
 function bindIdeas(v){v.querySelectorAll(".g-idea button").forEach(b=>b.onclick=()=>{const s=cached.list[+b.dataset.i];if(!s)return;M.apply(st,s);save();cached=null;toast("Done. Blake starts from the next quarter hour.");show(tab)})}
 
-/* ---------- the Floor tab: a working floor plan, tables coloured by stage ---------- */
-function floorTab(){const r=rid(),mo=moment(r);
- shell(`<div class="pad"><div class="g-legend" id="fLeg"></div></div><div class="g-floorbox"><svg id="fSvg" viewBox="0 0 360 ${M.PLAN[r].h}" role="group" aria-label="Floor plan of ${REST[r].name}"></svg></div>
- <div class="pad"><p class="small mute g-fnote" id="fNote"></p><div id="fCard"></div>${!mo.s.open&&st.r[r].hist[0]?`<p class="small mute">Closed now, so this is last night replayed at ${SPEED}× speed.</p>`:""}</div>`);
- const v=V(),svg=v.querySelector("#fSvg"),leg=v.querySelector("#fLeg"),card=v.querySelector("#fCard"),note=v.querySelector("#fNote");
- // The plan redraws every half second in replay. Only rebuild what changed, and hold the rebuild while a finger is down,
+/* ---------- the Floor tab: the restaurant from above (js/plan.js draws it). Tap a table to glide in on it and see the bill ---------- */
+const STAGE_SHORT={empty:"Free",seated:"Drinks",ent:"Entrées",main:"Mains",des:"Dessert",bill:"Bill"};
+const wineKind=id=>{const w=id[1]==":"&&M.WINE[rid()].find(x=>x.id===id.slice(2));return w?/Red/.test(w.style)?"wine":"white":id=="beer"?"beer":id=="spritz"||id=="negroni"?"spritz":"soft"};
+function floorTab(){const r=rid(),mo=moment(r),P=M.PLAN[r],VW=PLANVIEW.VIEW[r],vb=v=>`${v[0]} ${v[1]} ${v[2]-v[0]} ${v[3]-v[1]}`;
+ shell(`<div class="fp-cols"><div class="fp-side"><div class="fp ${r}" id="fBox" style="aspect-ratio:${VW[2]-VW[0]}/${VW[3]-VW[1]}"><canvas aria-hidden="true"></canvas><svg id="fSvg" viewBox="${vb(VW)}" role="group" aria-label="Floor plan of ${REST[r].name}"></svg><span class="fp-time" id="fNote"></span><button class="fp-out" id="fOut" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Whole room</button></div>
+ <div class="fp-leg" id="fLeg" role="group" aria-label="Show the tables at each stage">${M.STAGES.filter(s=>s[0]!="reset").map(([k,l])=>`<button data-st="${k}" style="--c:${PLANVIEW.TINT[k]}" aria-label="${l}"><b>0</b><span>${STAGE_SHORT[k]}</span></button>`).join("")}</div></div><div class="pad" id="fCard"></div></div>`);
+ const v=V(),box=v.querySelector("#fBox"),svg=v.querySelector("#fSvg"),leg=v.querySelector("#fLeg"),card=v.querySelector("#fCard"),note=v.querySelector("#fNote"),out=v.querySelector("#fOut");
+ const plan=PLANVIEW.mount(box,{r,staff:st.m.roster[r][SAM.busyNight(r,SAM.syd(mo.vt).dow)?"busy":"quiet"].waiter,wineKind,dish:id=>{const a=dishArt(id,r);return a?dishSrc(a):null},onView:w=>svg.setAttribute("viewBox",vb(w))});
+ // The figures refresh every half second in replay. Only rebuild what changed, and hold the rebuild while a finger is down,
  // so a tap on a table (or the Watch button) is never lost to a redraw.
  let lastG="",lastC="",down=null;
- const pick=id=>{sel=id;draw();const el=svg.querySelector(`.g-tab[data-id="${id}"]`);if(el&&document.activeElement!==el&&down===false)el.focus()};
+ const pick=id=>{sel=id;plan.focus(id);out.hidden=!id;draw(true);const el=id&&svg.querySelector(`.g-tab[data-id="${id}"]`);if(el&&document.activeElement!==el&&down===false)el.focus()};
  // tables are small on a phone, so a tap that just misses counts for the closest one
  const near=e=>{let b=null,m=16;svg.querySelectorAll(".g-tab").forEach(t=>{const r=t.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom));if(d<m){m=d;b=t}});return b};
- svg.addEventListener("pointerdown",e=>{const t=e.target.closest(".g-tab")||near(e);down=t?{id:t.dataset.id,x:e.clientX,y:e.clientY}:null});
- svg.addEventListener("pointerup",e=>{const d=down;down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)pick(d.id)});
- svg.addEventListener("pointercancel",()=>{down=null});
+ svg.addEventListener("pointerdown",e=>{const t=e.target.closest(".g-tab")||near(e);down={id:t?t.dataset.id:null,x:e.clientX,y:e.clientY}});
+ svg.addEventListener("pointerup",e=>{const d=down;down=null;if(d&&(d.id||sel)&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12)pick(d.id===sel?null:d.id)});
+ svg.addEventListener("pointercancel",()=>{down=null});out.onclick=()=>pick(null);
+ leg.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(sel)pick(null);plan.flash(b.dataset.st)});
  let cdown=false;card.addEventListener("pointerdown",()=>{cdown=true});const cup=()=>setTimeout(()=>{cdown=false},60);card.addEventListener("pointerup",cup);card.addEventListener("pointercancel",cup);
- svg.addEventListener("keydown",e=>{const t=e.target.closest(".g-tab");if(t&&(e.key=="Enter"||e.key==" ")){e.preventDefault();down=false;pick(t.dataset.id);down=null}});
- const draw=()=>{const mo=moment(r),fl=M.floor(st,r,mo.svc,mo.vt),cnt={};for(const x of fl.tabs)cnt[x.stage]=(cnt[x.stage]||0)+1;
-  leg.innerHTML=M.STAGES.filter(s=>s[0]!="reset").map(([k,l])=>`<span><i style="background:${STC[k]}"></i>${l} <b>${cnt[k]||0}</b></span>`).join("");
-  const sp=SAM.syd(mo.vt);note.textContent=`${mo.live?"Live":mo.replay?"Replay":"Now"} · ${SAM.clock(sp)} · ${fl.served} seated so far${fl.walk?` · ${fl.walk} walked out`:""}${fl.wait.length?` · ${fl.wait.length} waiting`:""}`;
-  const lab=(id,n,x,y,w,h)=>{if(r=="pizza"?id!="bar":id=="bar")return""; // Pronto: only the bar is named, the rest is plain from its counters and tables
-   const up=h>w*1.5&&id!="bar",room=(up?h:w)-12,t=n.length*7>room?(id=="private"?"Private":n.split(" ").pop()):n;
-   return id=="dining"?`<text x="${x+w/2}" y="${y+14}" text-anchor="middle">${t}</text>`:up?`<text x="${x+16}" y="${y+h-8}" transform="rotate(-90 ${x+16} ${y+h-8})">${t}</text>`:`<text x="${x+6}" y="${y+h-6}">${t}</text>`};
-  let g=M.ROOMS[r].map(([id,n,x,y,w,h])=>`<g class="g-room ${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>${lab(id,n,x,y,w,h)}</g>`).join("");
-  g+=planFx(r);
-  if(M.unlockOn(st,r,"orca")){const P=M.PLAN[r],[x,y,w,h]=r=="pizza"?P.box([7.2,-6.4,9.2,6.2]):P.box([-3.4,-2.4,0.4,1.4]);g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#2a8fbf" opacity=".8"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" fill="#fff" font-size="11">Orca</text>`}
-  for(const x of fl.tabs){const c=STC[x.stage],on=sel===x.id,cx=x.x+x.w/2,cy=x.y+x.h/2;
-   g+=`<g class="g-tab${on?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}">${x.shape=="c"?`<circle cx="${cx}" cy="${cy}" r="${x.w/2}" fill="${c}"/>`:`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="5" fill="${c}"/>`}
-    <text x="${cx}" y="${cy-(x.p?1:-4)}" text-anchor="middle" class="g-tno">${x.id}</text>${x.p&&x.stage!="reset"?`<text x="${cx}" y="${cy+9}" text-anchor="middle" class="g-tmin">${x.w>=50?`${x.p.n} guests · `:""}${x.mins}m</text>`:""}</g>`}
+ svg.addEventListener("keydown",e=>{const t=e.target.closest(".g-tab");if(t&&(e.key=="Enter"||e.key==" ")){e.preventDefault();down=false;pick(t.dataset.id);down=null}else if(e.key=="Escape"&&sel)pick(null)});
+ const draw=now=>{const mo=moment(r),fl=M.floor(st,r,mo.svc,mo.vt),cnt={},sp=SAM.syd(mo.vt),h=sp.h+sp.m/60;for(const x of fl.tabs)cnt[x.stage]=(cnt[x.stage]||0)+1;
+  plan.data(fl,{mood:h>=6&&h<17.5?"day":h>=17.5&&h<20.4?"dusk":"night",orca:M.unlockOn(st,r,"orca"),dim:!mo.svc});
+  leg.querySelectorAll("button").forEach(b=>{const n=String(cnt[b.dataset.st]||0),o=b.firstChild;if(o.textContent!==n){o.textContent=n;b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}b.classList.toggle("zero",n=="0")});
+  const nt=`${mo.live?"Live":mo.replay?"Last night":"Now"} · ${SAM.clock(sp)}${fl.wait.length?` · ${fl.wait.length} waiting`:""}`;if(note.textContent!==nt)note.textContent=nt;
+  const g=fl.tabs.map(x=>`<g class="g-tab${sel===x.id?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}"><rect x="${(x.X-x.W/2-.5).toFixed(2)}" y="${(x.Z-x.D/2-.5).toFixed(2)}" width="${(x.W+1).toFixed(2)}" height="${(x.D+1).toFixed(2)}" rx=".3"/></g>`).join("");
   if(g!==lastG&&!down){const f=svg.contains(document.activeElement)&&document.activeElement.dataset.id;svg.innerHTML=g;lastG=g;if(f){const el=svg.querySelector(`.g-tab[data-id="${f}"]`);if(el)el.focus()}}
-  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel));if(ch===lastC||cdown)return;card.innerHTML=ch;lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
- draw();every(draw,mo.live?3000:500)}
-function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Tap a table to see who's there, how long they've been seated and their running bill.</p></section>`;const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
- if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
- const T=M.TYPES[p.type],cs={drink:"Drinks",wine:"Wine",ent:"Entrées",main:"Mains",side:"Sides",des:"Dessert",bill:"Extras"};
- return`<section class="w-card g-tcard"><div class="w-sech"><h4>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"}</h4><span class="g-stg" style="background:${STC[x.stage]}">${STAGE_ART[x.stage]?artImg("status-"+STAGE_ART[x.stage]+".webp","g-sico",18,18):""}${stg}</span></div>
- <p class="small">${esc(T.n)} · seated ${SAM.clock(SAM.syd(p.s))} · ${x.mins} min</p>${((ch,rg)=>rg?`<p class="g-char">${FACE[rg.name]?artImg(ARTN+"diner-"+FACE[rg.name]+".webp","g-face",56,56):""}<b>${esc(rg.name)}, a regular.</b> ${esc(rg.bio)} <span class="mute">Usually orders: ${esc(rg.orders)}</span></p>`:ch?`<p class="g-char"><b>${esc(ch.name)}.</b> ${esc(ch.description)} <span class="mute">Orders: ${esc(ch.orders)}</span></p>`:"")(hasBank()?characterAt(r,x):null,regularAt(r,x))}
- <ul class="g-bill">${(x.lines||[]).map(l=>`<li><span>${l.q>1?l.q+" × ":""}${esc(l.name)}</span><b>${m2(l.price*l.q)}</b></li>`).join("")||"<li><span>Menus just handed over</span><b></b></li>"}</ul>
- <div class="g-billt"><span>Running bill</span><b>${m2(x.so||0)}</b></div>
+  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel),fl,mo);if(ch===lastC||(cdown&&!now))return;const same=card.dataset.sel===String(sel);card.innerHTML=ch;card.dataset.sel=sel;card.classList.toggle("fresh",!same);lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
+ draw();if(sel){if(M.layout(r,st).some(t=>t.id===sel))pick(sel);else sel=null}every(draw,mo.live?3000:500)}
+function tableCard(r,x,fl,mo){
+ if(!x){const top=fl.tabs.filter(t=>t.p&&t.so).sort((a,b)=>b.so-a.so)[0];return`<section class="w-card fp-tip"><p><b>Tap a table</b> to see who's there.</p><div class="w-mini three"><div><span>Seated</span><b>${n0(fl.served)}</b></div><div><span>Walked out</span><b>${n0(fl.walk)}</b></div><div><span>Top table</span><b>${top?m0(top.so):"–"}</b></div></div></section>`}
+ const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
+ if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Free right now."}</p></section>`;
+ const T=M.TYPES[p.type],rg=regularAt(r,x),ch=hasBank()?characterAt(r,x):null,L=x.lines||[],pl=L.filter(l=>["ent","main","side","des"].includes(l.course)).map(l=>[l,dishArt(l.id,r)]).filter(q=>q[1]);
+ return`<section class="fp-table" style="--c:${PLANVIEW.TINT[x.stage]}"><header>${rg&&FACE[rg.name]?artImg(ARTN+"diner-"+FACE[rg.name]+".webp","g-face",56,56):`<i class="fp-no">${x.id}</i>`}<div><h4>${rg?esc(rg.name):ch?esc(ch.name):esc(T.n)}</h4><p>Table ${x.id} · ${p.n} ${p.n>1?"guests":"guest"} · ${x.mins} min</p></div><span class="fp-stg">${stg}</span></header>
+ ${rg||ch?`<p class="fp-bio">${esc(rg?rg.bio:ch.description)}</p>`:""}
+ ${pl.length?`<div class="fp-plates">${pl.map(([l,a],i)=>`<figure style="--i:${i}">${artImg(dishSrc(a),"",72,72)}${l.q>1?`<b>${l.q}</b>`:""}</figure>`).join("")}</div>`:""}
+ <div class="fp-paper"><ul>${L.map(l=>`<li><span>${l.q>1?l.q+" × ":""}${esc(l.name)}</span><b>${m2(l.price*l.q)}</b></li>`).join("")||"<li><span>Menus just handed over</span><b></b></li>"}</ul><div class="fp-tot"><span>So far</span><b>${m2(x.so||0)}</b></div></div>
  <button class="w-btn full" id="fWatch">Watch on camera</button></section>`}
 
 /* ---------- the Menu tab: menu and wine pricing with game-calculated food cost ---------- */
@@ -232,10 +225,8 @@ const ART2="art/batch-2/web/",DISH_ART={garlic:"garlic-bread",marg:"margherita",
   burrata:{pizza:"#burrata",fine:"#burrata-heirloom-tomato"},calam:"#fried-calamari",salumi:"#salumi-board",funghi:"#funghi-truffle-pizza",vodka:"#spaghetti-alla-vodka",
   carb:"#carbonara",rocket:"#rocket-parmesan-salad",pots:"#rosemary-potatoes",gelato:"#gelato",lamb:"#lamb-rump",greens:"#charred-greens",affo:"#affogato",
   beer:"#drink-draught-beer",spritz:"#drink-spritz",negroni:"#drink-negroni",martini:"#drink-martini"},
- WINE_ART={pinot:"ora-di-vetro",monte:"piega-del-sasso",verm:"sarta-del-vento",sangio:"poggio-del-rigo",nebb:"filo-di-bruma",amber:"tvalmori"},
  // ChatGPT's bottle photos (art/wine/bottles/web), used only where the label matches the wine's name on the list
- BOTTLES="art/wine/bottles/web/",BOTTLE_ART={house:"house-sangiovese",pinot:"house-pinot-grigio",sangio:"chianti-classico",nebb:"nebbiolo-single-vineyard",amber:"georgian-amber"},
- STAGE_ART={seated:"seated",ent:"entrees-out",main:"mains-out",des:"dessert",bill:"bill-requested"};
+ BOTTLES="art/wine/bottles/web/";
 // "#name" is from the next batch (art/batch-next/web), Il Margine's plates; the portraits there are matched to Grok's regulars by look
 // batch 3 added the rest of both menus and the bar drinks; burrata is a different plate at each restaurant
 // AI drop-ins (AI-GUIDE.md): a photo converted into art/dropins/ after a merge fills a dish or wine that has no art of its own
@@ -244,74 +235,97 @@ const ARTN="art/batch-next/web/",dishSrc=k=>k[0]=="@"?k.slice(1):k[0]=="#"?ARTN+
  dishArt=(id,r)=>{const a=DISH_ART[id];if(!a){const d=dropArt("dish-art",id);return d?"@"+d:a}return typeof a=="object"?a[r]:a},
  FACE={"Marco Pell":"aldo","Julian Voss (no relation)":"ivo","Nia Sol":"mara","Sera Quinn":"nella","Tomas Reed":"remy","Elira Voss":"rina"};
 const artImg=(f,cls,w,h)=>`<img class="${cls}" src="${f.includes("/")?f:ART2+f}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
-function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.view(st,r,ev);
- const row=d=>{const it=v0.items.find(x=>x.id===d.id),sh=it.cost/it.p,tag=M.costTag(sh,d.cat);
-  return`<li class="g-dish" data-id="${d.id}">${dishArt(d.id,r)?artImg(dishSrc(dishArt(d.id,r)),"g-dimg",56,56):""}<div class="g-dl"><b>${esc(d.name)}${d.sig?` <span class="g-sig">Signature</span>`:""}</b><span>${M.CATN[d.cat]} · costs ${m2(it.cost)} to make · <i class="g-tag ${tag}">${Math.round(sh*100)}% food cost</i></span>
-  ${d.ing.cost==null?`<details><summary>Ingredients</summary><p class="small">${Object.entries(d.ing).map(([k,q])=>`${M.PANTRY[k][1]} ${q}×`).join(", ")}. Target for ${M.CATN[d.cat].toLowerCase()}: ${Math.round(M.TARGET[d.cat]*100)}% or less.</p></details>`:""}</div>
-  ${pstep("p:"+d.id,it.p,1)}</li>`};
- const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):dropArt("wine-art",w.id)?artImg(dropArt("wine-art",w.id),"g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
-  <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
- shell(`${EPIC.band("menu",`${REST[r].name} menu`)}<div class="pad"><div class="w-card g-fc" id="mFc"></div>
- ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
- ${M.COURSES.map(([k,l])=>k=="wine"?`<h3 class="w-h3">${l}</h3><p class="small mute">A bottle pours about ${M.GLASSES} glasses. Selling by the glass earns more per bottle, but an opened bottle has to sell soon.</p><ul class="g-menu">${M.WINE[r].map(wrow).join("")}</ul>`:`<h3 class="w-h3">${l}</h3><ul class="g-menu">${M.MENU[r].filter(d=>d.course==k).map(row).join("")}</ul>`).join("")}
- <p class="small mute">Colour tags: green is at or under the target food cost for that kind of dish, amber is up to 5 points over, red is beyond. All costs and prices are made-up game numbers.</p>
- <button class="w-btn ghost full" id="mReset">Back to Blake's prices</button></div>`);
- const v=V(),fc=()=>{const f=M.forecast(st,r,5),q=M.forecast(st,r,3);v.querySelector("#mFc").innerHTML=`<span class="w-kicker">Blake's forecast</span><div class="w-mini three"><div><span>Spend a head</span><b>${m0(f.m.spend)}</b></div><div><span>Food cost</span><b>${Math.round(f.m.food/f.m.spend*100)}%</b></div><div><span>Price level</span><b>${Math.round(M.priceLevel(st,r)*100)}</b></div><div><span>Friday guests</span><b>${n0(f.covers)}</b></div><div><span>Wednesday guests</span><b>${n0(q.covers)}</b></div><div><span>Week's contribution</span><b>${kf(M.week(st,r))}</b></div></div><p class="small mute">Guests compare your prices with what they think is fair. ${r=="pizza"?"Pronto's guests watch prices closely.":"Il Margine's guests barely notice a few dollars."}</p>`};
- fc();
- v.querySelectorAll(".g-ps").forEach(w=>{const key=w.dataset.k,step=+w.dataset.s,o=w.querySelector("output");w.querySelectorAll("button").forEach(b=>b.onclick=()=>{const[kind,id]=key.split(":"),nv=Math.max(step,+o.dataset.v+ +b.dataset.d*step);
-  M.setPrice(st,r,kind=="p"?id:id+":"+(kind=="b"?"bottle":"glass"),nv);save();menuTab();const el=V().querySelector(`.g-ps[data-k="${key}"] button[data-d="${b.dataset.d}"]`);if(el)el.focus()})});
+/* The tab is a table for one: the dish you picked sits big under the lamp with its price, and the rest of the course waits below it.
+   Wines stand on a shelf the same way. art/plates/web and art/wine/list are built by scripts/build-flat-art.py. */
+const PLATES="art/plates/web/",CELLAR="art/wine/list/",course={},onStage={};
+const plateBig=(id,r)=>{if(id=="soft")return PLATES+"drink-soft.webp";const a=dishArt(id,r);return!a?"":a[0]=="@"?a.slice(1):PLATES+a.replace("#","")+".webp"};
+const wineBig=id=>dropArt("wine-art",id)||CELLAR+"b-"+id+".webp",wineSmall=id=>dropArt("wine-art",id)||CELLAR+"s-"+id+".webp";
+const TAGN={green:"on target",amber:"a bit high",red:"too high"};
+function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),R=st.r[r],sold=(R.cur||R.hist[0]||{}).dish||{};
+ const cs=()=>course[r]||(course[r]="main"),list=()=>cs()=="wine"?M.WINE[r]:M.MENU[r].filter(d=>d.course==cs()),
+  cur=()=>{const L=list();return L.find(d=>d.id===onStage[r+cs()])||L.find(d=>d.sig)||L[0]},view=()=>M.view(st,r,ev);
+ shell(`${EPIC.band("menu",`${REST[r].name} menu`)}<div class="mn-tabs" role="tablist" aria-label="Courses">${M.COURSES.map(([k,l])=>`<button role="tab" data-c="${k}">${k=="wine"?"Wine":l}</button>`).join("")}</div>
+ <section id="mStage" aria-live="polite"></section><div id="mGrid"></div>
+ <div class="pad">${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
+ <div class="w-card g-fc" id="mFc"></div>
+ <button class="w-btn ghost full" id="mReset">Back to Blake's prices</button>
+ <p class="small mute">The ring shows food cost: green is on target, amber up to 5 points over, red beyond. All costs and prices are made-up game numbers.</p></div>`);
+ const v=V(),stage=v.querySelector("#mStage"),grid=v.querySelector("#mGrid"),fc=v.querySelector("#mFc");
+ const split=(cost,p,cat,what)=>{const sh=cost/p,t=M.costTag(sh,cat);return`<div class="mn-split ${t}"><div class="mn-bar"><i style="width:${Math.min(100,sh*100).toFixed(1)}%"></i></div><p><span>${what} costs <b>${m2(cost)}</b></span><span>You keep <b>${m2(p-cost)}</b></span></p><em class="g-tag ${t}">${Math.round(sh*100)}% food cost, ${TAGN[t]}</em></div>`};
+ const priced=()=>{const d=cur(),vw=view();if(cs()=="wine"){const x=vw.wines.find(y=>y.id===d.id);return`<div class="mn-pr"><span>Bottle</span>${pstep("b:"+d.id,x.b,5)}</div>${split(d.cost,x.b,"wine","A bottle")}${d.glass?`<div class="mn-pr"><span>Glass</span>${pstep("g:"+d.id,x.g,1)}</div>${split(x.gc,x.g,"wine","A glass")}`:""}`}
+  const it=vw.items.find(x=>x.id===d.id);return pstep("p:"+d.id,it.p,1)+split(it.cost,it.p,d.cat,"It")};
+ const drawStage=()=>{const d=cur(),wine=cs()=="wine",n=wine?(sold["w:"+d.id]||0)+(sold["g:"+d.id]||0):sold[d.id]||0,hot=!wine&&(d.course=="main"||d.id=="garlic"||d.id=="calam"||d.course=="side"&&d.id!="rocket");
+  const tag=d.sig?`<span class="g-sig">Signature</span>`:d.odd?`<span class="g-sig odd">Odd bottle</span>`:"",sub=[wine?d.style:M.CATN[d.cat],n?`${n0(n)} sold ${R.cur?"tonight":"last night"}`:""].filter(Boolean).join(" · ");
+  stage.className="mn-stage"+(wine?" wine":d.course=="drink"?" bar":"");
+  stage.innerHTML=`<div class="mn-pic">${wine?`<img src="${wineBig(d.id)}" alt="" width="480" height="600">`:`<img src="${plateBig(d.id,r)}" alt="" width="480" height="480">${hot?"<i></i><i></i><i></i>":""}`}</div><div class="mn-info"><h3>${esc(d.name)}</h3><p class="mn-sub">${tag}${sub}</p><div id="mPrice">${priced()}</div>
+  ${d.ing&&d.ing.cost==null?`<div class="mn-ing" aria-label="Ingredients">${Object.keys(d.ing).map((k,i)=>`<span style="--i:${i}">${M.PANTRY[k][1]}</span>`).join("")}</div>`:""}</div>`;bind()};
+ const drawGrid=()=>{const vw=view(),d0=cur(),wine=cs()=="wine";grid.className=wine?"mn-rack":"mn-grid";
+  grid.innerHTML=list().map((d,i)=>{const x=(wine?vw.wines:vw.items).find(y=>y.id===d.id),p=wine?x.b:x.p,sh=(wine?d.cost:x.cost)/p,t=M.costTag(sh,wine?"wine":d.cat);
+   return`<button class="mn-tile ${t}${d===d0?" on":""}" data-id="${d.id}" style="--i:${i};--p:${Math.min(100,sh*100).toFixed(0)}" aria-pressed="${d===d0}"><span class="mn-dish"><img src="${wine?wineSmall(d.id):d.id=="soft"?PLATES+"drink-soft.webp":dishSrc(dishArt(d.id,r)||"#gelato")}" alt="" loading="lazy" decoding="async"></span><b>${m0(p)}</b><em>${esc(wine?d.name.split(", ").pop():d.name)}</em></button>`}).join("");
+  grid.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.id===cur().id)return;onStage[r+cs()]=b.dataset.id;grid.querySelectorAll("button").forEach(q=>{const o=q===b;q.classList.toggle("on",o);q.setAttribute("aria-pressed",o)});drawStage();
+   const top=stage.getBoundingClientRect().top,bar=v.querySelector(".g-top").offsetHeight+54;if(top<bar-60)scrollBy({top:top-bar,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})})};
+ const forecast=()=>{const f=M.forecast(st,r,5),q=M.forecast(st,r,3);fc.innerHTML=`<h4>Blake's forecast</h4><div class="w-mini three"><div><span>A head</span><b>${m0(f.m.spend)}</b></div><div><span>Food cost</span><b>${Math.round(f.m.food/f.m.spend*100)}%</b></div><div><span>The week</span><b>${kf(M.week(st,r))}</b></div></div><p class="small mute">Friday about ${n0(f.covers)} guests, Wednesday ${n0(q.covers)}. The week is takings less food and casual wages. ${r=="pizza"?"Pronto's guests watch prices closely.":"Il Margine's guests barely notice a few dollars."}</p>`};
+ const bind=()=>stage.querySelectorAll(".g-ps button").forEach(b=>b.onclick=()=>{const w=b.closest(".g-ps"),key=w.dataset.k,step=+w.dataset.s,[kind,id]=key.split(":"),nv=Math.max(step,+w.querySelector("output").dataset.v+ +b.dataset.d*step);
+  M.setPrice(st,r,kind=="p"?id:id+":"+(kind=="b"?"bottle":"glass"),nv);save();const old=[...stage.querySelectorAll(".mn-bar i")].map(i=>i.style.width);
+  stage.querySelector("#mPrice").innerHTML=priced();stage.querySelectorAll(".mn-bar i").forEach((i,n)=>{const to=i.style.width;i.style.width=old[n];void i.offsetWidth;i.style.width=to});
+  const nw=stage.querySelector(`.g-ps[data-k="${key}"]`);nw.classList.add(b.dataset.d>0?"up":"dn");bind();nw.querySelector(`button[data-d="${b.dataset.d}"]`).focus({preventScroll:true});
+  const y=grid.scrollLeft;drawGrid();grid.classList.add("still");grid.scrollLeft=y;forecast()});
+ const pickCourse=k=>{course[r]=k;v.querySelectorAll(".mn-tabs button").forEach(b=>{const o=b.dataset.c==k;b.classList.toggle("on",o);b.setAttribute("aria-selected",o)});drawStage();drawGrid();grid.scrollLeft=0};
+ v.querySelectorAll(".mn-tabs button").forEach(b=>b.onclick=()=>pickCourse(b.dataset.c));pickCourse(cs());forecast();
  v.querySelector("#mReset").onclick=()=>{M.resetMenu(st,r);save();menuTab();toast("Prices are back to Blake's defaults.")}}
 const pstep=(k,val,step)=>`<div class="g-ps" data-k="${k}" data-s="${step}"><button data-d="-1" aria-label="Lower price">−</button><output data-v="${val}">${m0(val)}</output><button data-d="1" aria-label="Raise price">+</button></div>`;
 
 /* ---------- the Staff tab: roster by role, capacity, morale, training ---------- */
-/* ChatGPT's staff portraits (art/staff): each person keeps one face, picked by their place in their role */
-const STAFF_ART="art/staff/web/",STAFF_FACES={waiter:["waiter-1","waiter-2","waiter-3","waiter-4","supervisor","r-waiter-1","r-waiter-2","r-runner","r-supervisor"],bar:["bartender-1","bartender-2","r-bartender-1","r-bartender-2"],
+/* ChatGPT's staff portraits: each person keeps one face, picked by their place in their role. art/staff/card has them all in one warm light */
+const STAFF_ART="art/staff/web/",STAFF_CARD="art/staff/card/",STAFF_FACES={waiter:["waiter-1","waiter-2","waiter-3","waiter-4","supervisor","r-waiter-1","r-waiter-2","r-runner","r-supervisor"],bar:["bartender-1","bartender-2","r-bartender-1","r-bartender-2"],
  pizza:["pizza-chef-1","pizza-chef-2","r-pizza-chef-1","r-pizza-chef-2"],line:["sous-chef","head-chef","r-sous-chef","r-head-chef"],larder:["larder-chef","r-larder-chef"],dish:["dishwasher","kitchen-hand","r-kitchen-hand"]};
-function staffFace(team,p){const fs=STAFF_FACES[p.role];if(!fs)return"";const i=team.filter(q=>q.role===p.role).indexOf(p);
- return`<img class="g-sface" src="${STAFF_ART}${fs[(i<0?0:i)%fs.length]}.webp" alt="" loading="lazy">`}
-const moodIcon=m=>`<img class="g-mood" src="${STAFF_ART}mood-${m>=80?"proud":m>=60?"happy":m>=45?"tired":m>=30?"stressed":"fed-up"}.webp" alt="">`;
-function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),cs=f.m.caps,c=REST[r];
+function staffFace(team,p){const fs=STAFF_FACES[p.role];if(!fs)return"";const i=team.filter(q=>q.role===p.role).indexOf(p);return STAFF_CARD+fs[(i<0?0:i)%fs.length]+".webp"}
+const moodIcon=m=>`<img src="${STAFF_ART}mood-${m>=80?"proud":m>=60?"happy":m>=45?"tired":m>=30?"stressed":"fed-up"}.webp" alt="" width="96" height="96">`;
+/* one row a role: how many work, whether they can keep up, and their cards. The fastest are rostered first, so the lit cards are who's on.
+   moved: the card to animate after a change, {id, how} */
+function staffTab(moved){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),cs=f.m.caps,c=REST[r],mor=st.m.morale[r],old={};V().querySelectorAll(".sf-row").forEach(e=>{old[e.dataset.r]=e.scrollLeft});
  let peak=0;for(let x=c.from;x<c.to-1e-9;x+=.25){const{d}=SAM.demandQ(r,{x,P:c.price.def,dow,rep:st.r[r].rep,ev:"none"});peak=Math.max(peak,d*4*f.m.dm)}
- const team=st.m.team[r],dots=n=>`<span class="g-dots5" aria-label="${n} out of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
+ const team=st.m.team[r],pips=n=>`<span class="sf-pips">${[1,2,3,4,5].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
+ const skill=(p,k,l)=>p[k]<5?`<button class="sf-sk" data-p="${p.id}" data-s="${k}" aria-label="${l} ${p[k]} out of 5. Train ${esc(p.name)} for $450"><span>${l}</span>${pips(p[k])}<b aria-hidden="true">+</b></button>`:`<div class="sf-sk max"><span>${l}</span>${pips(5)}</div>`;
+ const gauge=(x,bn)=>{const q=x.cap/Math.max(1,peak);return`<div class="sf-cap${bn?" bn":""}"><div class="g-bar"><i style="width:${Math.min(100,q*100)}%"></i></div><span>${bn?`<b>${f.lost>=1?"Holding you back":"Tightest spot"}</b> · `:""}${n0(x.cap)} guests an hour</span></div>`};
  shell(`${EPIC.band("staff",`${REST[r].name} staff`)}<div class="pad">
  <div class="w-seg g-night2"><button data-n="busy" class="${night=="busy"?"on":""}">Fri and Sat</button><button data-n="quiet" class="${night=="quiet"?"on":""}">Other nights</button></div>
- <section class="w-card"><div class="w-sech"><h4>Roster by role</h4><span class="small mute">Peak about ${n0(peak)} guests an hour</span></div>
- ${M.ROLES[r].map(R=>{const x=cs.find(y=>y.id===R.id),max=team.filter(p=>p.role===R.id).length,pct=Math.min(100,x.cap/Math.max(1,peak)*100),bn=f.m.bott===R.id;
-  return`<div class="g-role${bn?" bn":""}"><div class="g-rl"><b>${R.n}${bn?' <span class="g-bn">Bottleneck</span>':""}</b><span>Handles about ${n0(x.cap)} guests an hour · ${m0(R.pay)}/hr game rate</span><div class="g-bar"><i style="width:${pct}%"></i></div></div>
-  <div class="w-stepc g-rs" data-role="${R.id}" data-max="${max}"><button data-d="-1" aria-label="Fewer ${R.n}">−</button><output>${x.count}</output><button data-d="1" aria-label="More ${R.n}">+</button></div></div>`}).join("")}
- ${(()=>{const s=cs.find(y=>y.id=="seats");return`<div class="g-role${f.m.bott=="seats"?" bn":""}"><div class="g-rl"><b>Seats${f.m.bott=="seats"?' <span class="g-bn">Bottleneck</span>':""}</b><span>${s.count} seats turn over about ${n0(s.cap)} guests an hour</span><div class="g-bar"><i style="width:${Math.min(100,s.cap/Math.max(1,peak)*100)}%"></i></div></div></div>`})()}
- <p class="small">${night=="busy"?"Friday":"Wednesday"} forecast: ${n0(f.covers)} guests, ${n0(f.lost)} turned away, casual wages ${m0(f.wages)} (${Math.round(f.wages/Math.max(1,f.rev)*100)}% of takings). Each casual is paid ${7.5} hours a shift, prep and close included.</p></section>
- <section class="w-card"><div class="w-sech"><h4>Morale</h4><b>${moodIcon(st.m.morale[r])}${st.m.morale[r]}/100</b></div><div class="g-bar big"><i style="width:${st.m.morale[r]}%"></i></div><p class="small">Low morale slows everyone down. A staff meal lifts it for a few days.</p><button class="w-btn full" id="sMeal">Shout a staff meal · $320</button></section>
- <section class="w-card"><h4>The team</h4><p class="small mute">The fastest people are rostered first. Upselling helps sell bottles and desserts.</p>
- ${M.ROLES[r].map(R=>`<h5 class="g-h5">${R.n}</h5><ul class="g-team">${team.filter(p=>p.role===R.id).map(p=>`<li>${staffFace(team,p)}<b>${esc(p.name)}</b><span>Speed ${dots(p.speed)}</span>${R.id=="waiter"||R.id=="bar"?`<span>Upsell ${dots(p.upsell)}</span>`:""}
-  <div class="g-tr">${p.speed<5?`<button class="g-mini" data-p="${p.id}" data-s="speed">Train speed $450</button>`:""}${(R.id=="waiter"||R.id=="bar")&&p.upsell<5?`<button class="g-mini" data-p="${p.id}" data-s="upsell">Train upselling $450</button>`:""}</div></li>`).join("")}</ul><button class="g-link" data-hire="${R.id}">Hire another ${R.one}</button>`).join("")}
- <p class="small mute">Pay rates here are made-up game numbers. For real rates, look up the current Restaurant Industry Award pay guide on the Fair Work Ombudsman's website.</p></section></div>`);
- const v=V();v.querySelectorAll(".g-night2 button").forEach(b=>b.onclick=()=>{night=b.dataset.n;staffTab()});
- v.querySelectorAll(".g-rs").forEach(w=>{const o=w.querySelector("output");w.querySelectorAll("button").forEach(b=>b.onclick=()=>{const n=+o.textContent+ +b.dataset.d,max=+w.dataset.max;if(n>max){toast(`Hire another first: the team has ${max}.`);return}M.setRoster(st,r,night,w.dataset.role,n);save();staffTab()})});
+ <div class="w-mini three sf-sum"><div><span>Guests</span><b>${n0(f.covers)}</b></div><div><span>Turned away</span><b>${n0(f.lost)}</b></div><div><span>Wages</span><b>${m0(f.wages)}</b></div></div></div>
+ ${M.ROLES[r].map(R=>{const x=cs.find(y=>y.id===R.id),L=team.filter(p=>p.role===R.id).map((p,i)=>[p,i]).sort((a,b)=>b[0].speed-a[0].speed||a[1]-b[1]).map(q=>q[0]),up=R.id=="waiter"||R.id=="bar";
+  return`<section class="sf-role"><header><div><h3>${R.n}</h3>${gauge(x,f.m.bott===R.id)}</div><div class="w-stepc g-rs" data-role="${R.id}" data-max="${L.length}"><button data-d="-1" aria-label="Fewer ${R.n}">−</button><output>${x.count}</output><button data-d="1" aria-label="More ${R.n}">+</button></div></header>
+  <div class="sf-row" data-r="${R.id}">${L.map((p,i)=>`<article class="sf-card${i<x.count?" on":""}${moved&&(moved.id===p.id||moved.role===R.id&&moved.i===i)?" "+moved.how:""}" data-id="${p.id}"><img src="${staffFace(team,p)}" alt="" width="320" height="320" loading="lazy" decoding="async"><h4>${esc(p.name)}</h4>${i<x.count?"":`<em>Off</em>`}${skill(p,"speed","Speed")}${up?skill(p,"upsell","Upsell"):""}</article>`).join("")}
+  <button class="sf-hire" data-hire="${R.id}"><b aria-hidden="true">+</b>Hire a ${R.one}</button></div></section>`}).join("")}
+ <div class="pad"><section class="sf-role seats"><header><div><h3>Seats</h3>${gauge(cs.find(y=>y.id=="seats"),f.m.bott=="seats")}</div><b class="sf-n">${cs.find(y=>y.id=="seats").count}</b></header></section>
+ <section class="sf-mor"><img src="${AWAY_ART}great.webp" alt="" loading="lazy" decoding="async"><div class="g-ring" style="--p:${mor}">${moodIcon(mor)}</div><div><h3>Morale ${mor}</h3><p>Happy people work faster.</p></div><button class="w-btn full" id="sMeal">Shout a staff meal · $320</button></section>
+ <p class="small mute">The busiest hour brings about ${n0(peak)} guests. Speed serves more of them; upselling sells bottles and desserts. Training costs $450 a course. Each casual is paid 7.5 hours a shift. Pay here is made-up game numbers: for real rates, see the Restaurant Industry Award pay guide on the Fair Work Ombudsman's website.</p></div>`);
+ const v=V();v.querySelectorAll(".sf-row").forEach(e=>{e.scrollLeft=old[e.dataset.r]||0});
+ v.querySelectorAll(".g-night2 button").forEach(b=>b.onclick=()=>{night=b.dataset.n;staffTab()});
+ v.querySelectorAll(".g-rs").forEach(w=>{const o=w.querySelector("output");w.querySelectorAll("button").forEach(b=>b.onclick=()=>{const was=+o.textContent,d=+b.dataset.d,n=was+d,max=+w.dataset.max,role=w.dataset.role;if(n>max){toast(`Hire another first: the team has ${max}.`);return}if(n<1)return;M.setRoster(st,r,night,role,n);save();staffTab({role,i:d>0?n-1:n,how:d>0?"in":"out"});
+  const row=V().querySelector(`.sf-row[data-r="${role}"]`),card=row.children[d>0?n-1:n];if(card)row.scrollTo({left:card.offsetLeft-row.clientWidth/2+card.offsetWidth/2,behavior:"smooth"});const nb=V().querySelector(`.g-rs[data-role="${role}"] button[data-d="${b.dataset.d}"]`);nb&&nb.focus({preventScroll:true})})});
  twoTap(v.querySelector("#sMeal"),"Tap again to pay $320",()=>{M.staffMeal(st,r);save();toast("Staff meal served. Morale is up.");staffTab()});
- v.querySelectorAll(".g-mini").forEach(b=>twoTap(b,"Tap again: $450",()=>{M.train(st,r,b.dataset.p,b.dataset.s);save();toast("Course booked. Posted to the books as training.");staffTab()}));
- v.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{const p=M.hire(st,r,b.dataset.hire);save();toast(`${p.name} joins the team. Paid only when rostered.`);staffTab()})}
+ v.querySelectorAll("button.sf-sk").forEach(b=>twoTap(b,"Train for $450?",()=>{M.train(st,r,b.dataset.p,b.dataset.s);save();toast("Course booked. Posted to the books as training.");staffTab({id:b.dataset.p,how:"up"})}));
+ v.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{const p=M.hire(st,r,b.dataset.hire);save();toast(`${p.name} joins the team. Paid only when rostered.`);staffTab({id:p.id,how:"in"});const e=V().querySelector(`.sf-card[data-id="${p.id}"]`),row=e&&e.parentNode;if(row)row.scrollTo({left:e.offsetLeft-row.clientWidth/2+e.offsetWidth/2,behavior:"smooth"})})}
 
 /* ---------- the Decor tab: ambience, upgrades, Il Margine's view and the silly unlocks ---------- */
 /* Gemini's photographs out of Il Margine's glass (art/views/web). Scenery only: free, and no effect on ambience or the books. */
 const VIEWS=[["harbour","Harbour","Golden hour, lights on the water at night","harbour-golden-hour"],["cliffs","Cliffs","Sea and cliffs at sunset","cliffs-sunset"],["vineyard","Vineyard","Hills of vines at dusk","vineyard-dusk"],["street","Old town","A lane after rain","old-town-rain"],["terrace","City terrace","A winter evening over the city","city-terrace-winter"]];
 function viewCard(){const cur=st.m.view||"harbour";
- return`<section class="w-card g-view"><h4>The view</h4><p class="small">What guests see through the glass. Free to change: it's scenery, so it doesn't move ambience or the books.</p>
+ return`<section class="dc-view"><h3>The view</h3><p class="small mute">Free to change. It's scenery, so the books don't move.</p>
  <div class="g-views" role="radiogroup" aria-label="The view through the glass">${VIEWS.map(([k,n,d,img])=>`<button class="g-vw${k==cur?" on":""}" data-view="${k}" role="radio" aria-checked="${k==cur}"><img src="art/views/web/thumb-${img}.jpg" alt="" loading="lazy"><b>${n}</b><span>${d}</span></button>`).join("")}</div></section>`}
-function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netWorth(st),cash=st.bal["Cash at bank"]||0,cls=st.m.classMode;
- shell(`<div class="pad"><h2 class="g-h">${REST[r].name} decor</h2></div>
- <div class="cctv small"><div class="cc3d"><img class="cc3d-photo" src="${ROOM_PHOTO[r]}" alt="Preview of the dining room"></div><div class="cc-ov" aria-hidden="true"><span class="cc-tl">PREVIEW · DINING ROOM</span></div></div>
- <div class="pad"><section class="w-card g-amb"><div class="g-ring" style="--p:${amb}"><b>${amb}</b><span>ambience</span></div><p class="small">A better room lifts what guests think is a fair price and how kindly they review you. Dates and big spenders care most; families and frugal tables less.</p></section>
- <section class="w-card"><h4>Upgrades</h4>${M.DECOR.map(([k,n,hint])=>{const lv=d[k]||0,cost=M.decorCost(r,lv);return`<div class="g-dec"><div><b>${n}</b><span>${hint}</span><span class="g-dots5">${[1,2,3,4].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span></div>${lv<4?`<button class="w-btn g-buy" data-k="${k}">${m0(cost)}</button>`:`<span class="g-max">Top level</span>`}</div>`}).join("")}
- <p class="small mute">Paid from cash at bank (${m0(cash)}) and recorded as fit-out, an asset, so it adds to net worth. Costs are game numbers.</p></section>
+const DECOR_ART="art/decor/web/";
+function decorTab(done){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netWorth(st),cash=st.bal["Cash at bank"]||0,cls=st.m.classMode;
+ shell(`<div class="dc-room" style="--lit:${(.8+.08*(d.light||0)).toFixed(2)}">${EPIC.band(r=="fine"?"margine-room":"pronto-room",`${REST[r].name} decor`)}<div class="g-ring" style="--p:${amb}"><b>${amb}</b><span>ambience</span></div></div>
+ <div class="pad"><p class="dc-lead">A better room earns kinder reviews and a higher fair price.</p>
+ <div class="dc-grid">${M.DECOR.map(([k,n,hint])=>{const lv=d[k]||0,cost=M.decorCost(r,lv);return`<section class="dc-up ${k}${done===k?" done":""}">${k=="music"?`<div class="dc-deck" aria-hidden="true"><i class="dc-disc"></i><i class="dc-arm"></i></div>`:`<img src="${DECOR_ART}${k}.webp" alt="" width="480" height="300" loading="lazy" decoding="async">`}<div class="dc-txt"><h3>${n}</h3><p>${hint}</p><span class="dc-lv" role="img" aria-label="Level ${lv} of 4">${[1,2,3,4].map(i=>`<i class="${i<=lv?"on":""}${done===k&&i==lv?" new":""}"></i>`).join("")}</span></div>${lv<4?`<button class="w-btn g-buy" data-k="${k}" aria-label="Upgrade ${n.toLowerCase()} for ${m0(cost)}">${m0(cost)}</button>`:`<span class="g-max">As good as it gets</span>`}</section>`}).join("")}</div>
+ <p class="small mute">You have ${m0(cash)} at the bank. Fit-out is an asset, so it adds to net worth. Costs are game numbers.</p>
  ${r=="fine"?viewCard():""}<section class="w-card g-silly"><h4>Big ideas</h4>${cls?`<p class="small">Fantasy unlocks are switched off in class mode, so the classroom version stays realistic. Turn class mode off under More to see them.</p>`:
   Object.entries(M.UNL).map(([k,u])=>{const own=st.m.unl[r][k],on=own===1,ok=nw>=u.need;return`<div class="g-unl ${k}${on?" on":""}"><button class="g-unlart" data-see="${k}" ${own?`aria-label="See ${esc(u.n)}"`:`disabled aria-label="${esc(u.n)}"`}><img src="${EPIC.src(k)}" alt="" loading="lazy"></button><div><b>${u.n}</b><p class="small">${esc(u.d[r])}</p><p class="small mute">Fantasy unlock. Costs ${kf(u.cost[r])}, then ${kf(u.upkeep)} a week to run.</p>
    ${own?`<div class="w-row"><b>${on?"On":"Switched off"}</b><button class="w-toggle ${on?"on":""}" data-tog="${k}" aria-pressed="${on}" aria-label="${u.n}"><i></i></button></div>`:ok?`<button class="w-btn full g-unlb" data-u="${k}">Buy for ${kf(u.cost[r])}</button>`:`<div class="g-bar"><i style="width:${Math.max(2,Math.min(100,nw/u.need*100))}%"></i></div><p class="small mute">Unlocks at ${kf(u.need)} net worth (you have ${kf(nw)}).</p>`}</div></div>`}).join("")}</section></div>`);
- const v=V();v.querySelectorAll(".g-buy").forEach(b=>twoTap(b,"Tap again to buy",()=>{M.buyDecor(st,r,b.dataset.k);save();toast("Done. The room looks better already.");decorTab()}));
+ const v=V();v.querySelectorAll(".g-buy").forEach(b=>twoTap(b,"Tap again to buy",()=>{M.buyDecor(st,r,b.dataset.k);save();toast("Done. The room looks better already.");decorTab(b.dataset.k)}));
  v.querySelectorAll(".g-unlb").forEach(b=>twoTap(b,"Tap again. Really?",()=>{M.buyUnlock(st,r,b.dataset.u);save();decorTab();reveal(b.dataset.u)}));
  v.querySelectorAll("[data-see]").forEach(b=>b.onclick=()=>reveal(b.dataset.see));
  v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{M.toggleUnlock(st,r,b.dataset.tog);save();decorTab()});
- v.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{st.m.view=b.dataset.view;save();window.ROOM3D&&ROOM3D.setView&&ROOM3D.setView(st.m.view);toast("The view is changed. Have a look on the cameras.");decorTab()})}
+ v.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{st.m.view=b.dataset.view;save();window.ROOM3D&&ROOM3D.setView&&ROOM3D.setView(st.m.view);toast("The view is changed. Have a look on the cameras.");const x=V().querySelector(".g-views").scrollLeft;decorTab();V().querySelector(".g-views").scrollLeft=x})}
 
 /* the big moment when an unlock is bought (and again from its picture): the film still, full screen, coming up out of the dark */
 function reveal(k){const u=M.UNL[k],r=rid(),el=document.createElement("div"),from=document.activeElement;el.className="ep-rev";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label",u.n);
@@ -364,7 +378,7 @@ function title(){stop();tab="title";document.body.classList.add("tp-on");const a
    </div></div></div>`;
  const v=V();bindMusic();MUSIC.start();setMood();
  const pic=EPIC.paint(v.querySelector(".tp-scene"),"title"),rest=()=>setTimeout(()=>{if(pic.isConnected)warm3d()},1500);pic.complete?rest():pic.onload=pic.onerror=rest;every(()=>U.sync(),15000)}
-function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab,pass:passTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
+function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:()=>staffTab(),decor:()=>decorTab(),more:moreTab,pass:passTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
 function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|pass|fine|pizza|title))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");
  let t=m[1]||"title";if(t=="title"){title();return true}if(t=="fine"||t=="pizza"){st.m.venue=t;save();t="cams"}show(t);return true}

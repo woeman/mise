@@ -112,7 +112,6 @@ body.warm .app{background:radial-gradient(120% 60% at 50% -10%,rgba(201,163,95,.
 .g-cmpo .w-btn span,.g-cmpo .w-btn small{font:500 13.5px/1.3 var(--body);letter-spacing:.02em;text-transform:none;color:var(--w-mute)}
 .g-cmpo .w-btn:hover{box-shadow:inset 0 0 0 1px var(--w-brass)}
 
-
 /* ---------- The Pass: the weekly trade paper (js/pass.js, #sam-pass) ---------- */
 .ps{max-width:640px;margin:0 auto}
 .ps-mast{text-align:center;padding:10px 0 14px;border-bottom:3px double rgba(201,163,95,.55);margin-bottom:16px}
