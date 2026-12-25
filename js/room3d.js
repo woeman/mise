@@ -1490,10 +1490,10 @@ VENUES.pizza.cams = {
   top: { pos: [0, 60, 0.6], look: [0, 0, 0.5], width: 26, fov: 30 },
   dining: { pos: [15, 18, 21], look: [0.5, 0, 0.2], width: 22 },
   dining2: { pos: [-13, 17, -19], look: [1, 0, 1.2], width: 22 },
-  bar: P_BAR, kitchen: { pos: [4.5, 7.6, 6], look: [1.85, 0.95, -6.3], width: 9.4 },
+  bar: P_BAR, kitchen: { pos: [4.5, 7.6, 6], look: [1.85, 0.95, -6.3], width: 9.4, cut: ["strings"] },
   long: { pos: [LX + 9, 8.5, 9], look: [LX - 0.6, 0.6, -0.8], width: 10.5 },
-  oven: { pos: [-1.2, 5.6, 4], look: [OX, 1.0, OZ + 0.6], width: 5.6 },
-  cellar: { pos: [-5.2, 5.4, -0.6], look: [-8.25, 0.85, -6.4], width: 3.6 },
+  oven: { pos: [-1.2, 5.6, 4], look: [OX, 1.0, OZ + 0.6], width: 5.6, cut: ["strings"] },
+  cellar: { pos: [-5.2, 5.4, -0.6], look: [-8.25, 0.85, -6.4], width: 3.6, cut: ["strings"] },
   street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, keep: ["front", "upper", "out", "street"] }, // stands outside the door, so the front wall stays
   hero: { orbit: { c: [0, 0.4, 0], r: 30, h: 17, a0: 0.6, speed: 0.035 }, width: 24 },
   title: { orbit: { c: [OX + 1.5, 1.0, OZ + 1.2], r: 7, h: 3.0, a0: 0.5, swing: 0.55, speed: 0.07 }, width: 7, fov: 48 }
@@ -1532,6 +1532,7 @@ function frame(t = clock.elapsedTime) {
   if (W.out) W.out.visible = W.front.visible;
   if (W.street) W.street.visible = !!(W.out && W.out.visible) && p.z < 18.4;
   if (W.upper) W.upper.visible = false;
+  if (W.strings) W.strings.visible = !(c.cut || []).includes("strings"); // bulbs strung across the room, in the way up close
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
