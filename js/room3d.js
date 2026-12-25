@@ -1569,7 +1569,7 @@ function loop(ms) {
     if (w.path.length) { step(w, dt); continue; }
     if (svc) {
       if (w.stage === "out" && w.job) {
-        const tb = w.job; w.tray.visible = false; setPlates(tb, true); tb.party.forEach(p => p.eating = true);
+        const tb = w.job; w.tray.visible = false; setPlates(tb, true); tb.broughtAt = performance.now() / 1000; tb.party.forEach(p => p.eating = true);
         tb.state = "eating"; tb.timer = rand(25, 50); w.job = null; w.stage = "back"; w.path = route(w.g.position, w.home);
       } else { idle(w, t); turnTo(w, w.home.ry, dt); }
     } else if (work) { // setting tables before service, wiping them after: walk to a table, lean in for a few seconds, move on

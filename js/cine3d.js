@@ -139,8 +139,8 @@ export function makeCine({ room, lens, film, warm }) {
       add({ id: "t" + t.id, table: t.id, label: name(t), score: 1.9 + (say ? 5 : 0) + (sat.length > 1 ? 0.4 : 0), w: near.length > 2 ? 2.5 : 2.0, at: o => o.set(cx, 1.0 + top, cz), party: near, dur: 8, away: 0.9 });
       const plates = t.plates.children.filter(m => m.userData.food); // the plates themselves, best when they have just landed
       if (plates.length && t.course !== 4) {
-        const n = Math.floor(Math.random() * plates.length), p = plates[n].position, fresh = t.servedAt && now - t.servedAt < 25;
-        add({ id: "p" + t.id, table: t.id, label: name(t) + (fresh ? ", just served" : ", the plates"), score: 1.5 + (fresh ? 1.0 : 0), w: 1.25, at: o => o.set(p.x, p.y + 0.02, p.z), over: true, across: [t.x - p.x, t.z - p.z], party: sat, dur: 6.5, away: 0.42, open: 0.8 });
+        const n = Math.floor(Math.random() * plates.length), p = plates[n].position, fresh = t.broughtAt && now - t.broughtAt < 25;
+        add({ id: "p" + t.id, table: t.id, label: name(t) + (fresh ? ", just served" : ", the plates"), score: 1.4 + (fresh ? 1.6 : 0) - (/^p\d|^p[BLPT]/.test(seen[seen.length - 1] || "") ? 1.5 : 0), w: 1.25, at: o => o.set(p.x, p.y + 0.02, p.z), over: true, across: [t.x - p.x, t.z - p.z], party: sat, dur: 6.5, away: 0.42, open: 0.8 });
       }
     }
     const inside = p => area === "dining" ? Math.abs(p.x) < 7 && p.z > -5 && p.z < 7 : area === "long" ? p.x > 6.4 : area === "bar" ? p.x < -6 : area === "private" ? p.x > 5.2 && p.z > 2.6 : area === "terrace" ? p.z < -7.2 : false;
@@ -205,6 +205,8 @@ export function makeCine({ room, lens, film, warm }) {
     return { from, to };
   }
 
+  // whoever is being filmed has walked behind something
+  const hidden = map => { const d = pos.distanceTo(look), n = Math.floor((d - 0.6) / 0.15); let hit = 0; for (let i = 2; i < n; i++) { a.lerpVectors(pos, look, i * 0.15 / d); if (map.solid(a.x, a.y, a.z)) hit++; } return hit > 1; };
   // someone has walked right up to the lens
   const inFront = p => { const x = p.g.position.x - pos.x, z = p.g.position.z - pos.z, d = Math.hypot(x, z); return d < 0.5 || (d < 1.2 && (x * (look.x - pos.x) + z * (look.z - pos.z)) / d / Math.hypot(look.x - pos.x, look.z - pos.z) > 0.96); };
   function choose(only) { // the best moment that can also be filmed
@@ -239,7 +241,9 @@ export function makeCine({ room, lens, film, warm }) {
       else {
         const old = since > shot.dur || (shot.done && shot.done() && since > 3 && (shot.dur = Math.min(shot.dur, since + 1.6))), gone = shot.party && !shot.fixed && !shot.party.some(p => p.g.visible && p.g.parent);
         const crowded = since > 0.6 && !shot.over && people().some(p => !(shot.party || []).includes(p) && inFront(p));
-        if (!old && !gone && !crowded && !want) return;
+        if (!shot.fixed && !shot.over && since > 0.8 && hidden(map)) shot.lost = (shot.lost || 0) + dt; else shot.lost = 0;
+        const lost = shot.lost > 0.6;
+        if (!old && !gone && !crowded && !lost && !want) return;
         const more = want || (run < 2 && !gone && this.following) ? choose(want ? 0 : 1.2) : null; want = null;
         if (more && more.id !== shot.id) cut(more); else wide();
       }
