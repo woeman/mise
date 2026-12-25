@@ -274,8 +274,8 @@ export async function margine(group, walls, { MBX, PIX, PIZ, C, MC, part, wallGr
         many(D.g, geos.dining_chair_02, mat, chairs.d, true); many(V.g, geos.dining_chair_02, mat, chairs.p, true); group.remove(spare); then();
       }).catch(() => {}); // the plain chairs stay
     },
-    // the lamps follow the room's own level; napkins stand folded on the plates until the doors open
-    dim(k, phase) { const q = 0.12 + 0.88 * k; lamp.color.setScalar(q); pool.color.setScalar(k * k); onyx.color.setScalar(0.15 + 0.8 * k); crystal.emissiveIntensity = k; dots.material.opacity = k; before.visible = phase === "prep" || phase === "closed"; if (flames) flames.visible = phase !== "closed"; settings.visible = phase !== "close"; },
+    // the lamps follow the room's own level and the hour (up: 1 in the evening, less by day); napkins stand folded on the plates until the doors open
+    dim(k, phase, up) { const q = Math.min(1, up); lamp.color.setScalar(0.35 + 1.0 * up); pool.color.setScalar(k * k * q); onyx.color.setScalar(0.15 + 0.8 * k * q); crystal.emissiveIntensity = k * q; dots.material.opacity = k * q; before.visible = phase === "prep" || phase === "closed"; if (flames) flames.visible = phase !== "closed"; settings.visible = phase !== "close"; },
     tick(t) { if (flames && flames.visible) fire.color.setScalar(0.85 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23.3) * 0.07); }
   };
 }
