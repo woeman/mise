@@ -24,6 +24,8 @@ function lightOf(mo,r=rid()){if(mo.live||mo.replay)return"service";const now=Dat
  if(n&&n.t-now<30*6e4)return"meal";if(n&&n.t-now<3*36e5)return"prep";if(h&&now-h.end<36e5&&now>=h.end)return"close";return"closed"}
 const PHASE_LABEL={service:"",prep:"PREP",meal:"STAFF MEAL",close:"CLOSING UP",closed:"CLOSED"};
 const roomOf=c=>c[2]||c[0];
+// a restaurant with the orca gets a camera on the tank: at Pronto it takes the long table's place, at Il Margine it's one more
+const camsOf=r=>{const L=M.CAMS[r];if(!M.unlockOn(st,r,"orca"))return L;return r=="pizza"?L.map(c=>c[0]=="long"?["long","Orca tank"]:c):[L[0],["orca","Orca tank","dining"],...L.slice(1)]};
 
 /* ---------- shell: top bar and bottom tabs ---------- */
 const TABS=[["cams","Cameras",'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/>'],["floor","Floor",'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="9" cy="9" r="2"/><circle cx="15.5" cy="15.5" r="2"/><rect x="13" y="6.5" width="5" height="4" rx="1"/><rect x="6" y="14" width="5" height="4" rx="1"/>'],
@@ -45,7 +47,7 @@ function roomMood(){const r=rid(),mo=moment(r),h=SAM.syd(Date.now()).h;
  busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
  if(busyMood)return busyMood;
  if((now>=c.to*60-30||sp.h>=21)&&full<.5)return r=="fine"?"close":"late";             // late, with the room emptying
- if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&roomOf(M.CAMS[r][cam])=="cellar")return"close"; // the wine cellar on a quiet night
+ if(r=="fine"&&tab=="cams"&&camsOf(r)[cam]&&roomOf(camsOf(r)[cam])=="cellar")return"close"; // the wine cellar on a quiet night
  return sp.h<16?"lunch":r=="fine"?"fine":"calm"}
 function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
 const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
@@ -60,8 +62,8 @@ function twoTap(btn,label,go){btn.onclick=()=>{if(arm===btn){arm=null;go();retur
 /* ---------- drawing helpers ---------- */
 const STC={empty:"#d9c9ae",seated:"#5f86b3",ent:"#5f8f4e",main:"#c9922f",des:"#b4537a",bill:"#a8321f",reset:"#9a8f80"};
 
-function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r],P=M.PLAN[r];
- return`<svg class="g-mm" viewBox="0 0 360 ${P.h}" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
+function miniMap(r,camId){const rooms=M.ROOMS[r],cams=camsOf(r),P=M.PLAN[r];
+ return`<svg class="g-mm" viewBox="0 0 360 ${P.h}" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);if(id=="long"&&ci>=0)n=cams[ci][1];
   return`<g class="g-mmr${cams[cam]&&roomOf(cams[cam])==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle">${w<80?n.split(" ").pop():n}</text></g>`}).join("")}</svg>`}
 /* the fixed things on the floor plan: counters, shelves, the oven, glass, the piano, the door; the same plan the 3D cameras are built from */
 function planFx(r){const P=M.PLAN[r];return P.fx.map(([kind,...rest])=>{const b=rest.slice(0,4),lab=rest[4],[x,y,w,h]=P.box(b),cx=x+w/2,cy=y+h/2,tall=h>w*1.5;
@@ -86,7 +88,7 @@ const T3="https://cdn.jsdelivr.net/npm/three@0.170.0/",T3X=["utils/BufferGeometr
 let warmed=false;
 function warm3d(){if(warmed||window.ROOM3D||(navigator.connection&&navigator.connection.saveData))return;warmed=true;
  for(const u of["js/room3d.js",T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
-function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
+function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}
  <div class="g-cols"><div class="g-camwrap">
@@ -213,7 +215,7 @@ function floorTab(){const r=rid(),mo=moment(r);
    g+=`<g class="g-tab${on?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}">${x.shape=="c"?`<circle cx="${cx}" cy="${cy}" r="${x.w/2}" fill="${c}"/>`:`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="5" fill="${c}"/>`}
     <text x="${cx}" y="${cy-(x.p?1:-4)}" text-anchor="middle" class="g-tno">${x.id}</text>${x.p&&x.stage!="reset"?`<text x="${cx}" y="${cy+9}" text-anchor="middle" class="g-tmin">${x.w>=50?`${x.p.n} guests · `:""}${x.mins}m</text>`:""}</g>`}
   if(g!==lastG&&!down){const f=svg.contains(document.activeElement)&&document.activeElement.dataset.id;svg.innerHTML=g;lastG=g;if(f){const el=svg.querySelector(`.g-tab[data-id="${f}"]`);if(el)el.focus()}}
-  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel));if(ch===lastC||cdown)return;card.innerHTML=ch;lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
+  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel));if(ch===lastC||cdown)return;card.innerHTML=ch;lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,camsOf(r).findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
  draw();every(draw,mo.live?3000:500)}
 function tableCard(r,x){if(!x)return`<section class="w-card"><p class="small">Tap a table to see who's there, how long they've been seated and their running bill.</p></section>`;const p=x.p,stg=M.STAGES.find(s=>s[0]==x.stage)[1];
  if(!p||x.stage=="empty")return`<section class="w-card g-tcard"><h4>Table ${x.id} · ${x.seats} seats</h4><p class="small">${x.stage=="reset"?"Being reset for the next party.":"Empty right now."}</p></section>`;
