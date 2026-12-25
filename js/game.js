@@ -84,7 +84,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
   <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
  <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"${i==cam?' aria-current="true"':""}><span>${c[1]}</span></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="room" class="${camMode!=="replay"?"on":""}">The room now</button><button data-m="replay" class="${camMode==="replay"?"on":""}">Replay last night</button></div>`:""}</div>
- <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${complaintCard(r,{...mo,svc:mo.svc||h})}${passCard()}${ideasCard()}</div></div></div>`);
+ <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${RIVALS.card(st)}${complaintCard(r,{...mo,svc:mo.svc||h})}${passCard()}${ideasCard()}</div></div></div>`);
  const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
  const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="",fed3d=null;
  const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
@@ -129,7 +129,7 @@ function complaintCard(r,mo){const x=complaintOf(r,mo);if(!x||kbOf().cp[x.key]!=
 function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;const r=rid(),x=complaintOf(r,moment(r));if(!x)return;
  box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();if(k.cp[x.key]!=null)return;k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];
   const o=(x.s||x.c).options[i];if(x.s)M.complaint(st,r,o,`complaint at table ${x.t}, ${x.s.title}`);M.touch(st);save();
-  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(o.do)}</b><br>${esc(o.then)}${x.s?`<br><span class="small">${fx(o)}</span>`:""}</p>`})}
+  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(o.do)}</b><br>${esc(o.then)}${x.s?`<br><span class="small">${fx(o)}</span>`:""}</p><a class="w-link g-cmpmore" href="#sam-desk">Take five more at the complaints desk</a>`})}
 // reviews for this venue: three a day, skipping any that name the other restaurant
 // one table in four holds a character from diners-2.md, matched to how the table spends; never at a function, never pizza at Il Margine
 const BAND={frugal:"low",family:"low",big:"high",date:"medium",follow:"medium",regular:"medium"};
@@ -310,7 +310,7 @@ function reveal(k){const u=M.UNL[k],r=rid(),el=document.createElement("div"),fro
 
 /* ---------- the More tab: books, lessons, settings ---------- */
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
- shell(`<div class="pad"><h2 class="g-h">More</h2>
+ shell(`<div class="pad"><h2 class="g-h">More</h2>${RIVALS.tiles(st)}
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
  <div class="w-modes">${[["pass","The Pass",PASS.isNew(st)?"New issue out":"This week's trade paper","#sam-pass"],["books","The books","Journal, Excel, Xero","#sam-books"],["learn","Learn","Lessons with Blake","#sam-learn"],["daily","Daily Special","Today's puzzle","#sam-daily"],
   ["room","Read the Room","45-second game","#sam-room"],["karen","Karen Battle","Calm an angry diner","#sam-karen"],["web","Website challenge","A new HTML task each week","#sam-web"],["tour","Quick tour","Blake shows you round","#sam-tour"],

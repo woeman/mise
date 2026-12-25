@@ -66,7 +66,7 @@ const { chromium } = require('playwright');
   // 2. Every screen renders without sideways scroll.
   const lessons = await page.evaluate(() => SAMM.LESSONS.length);
   const routes = ['play', 'sam', 'sam-title', 'sam-cams', 'sam-floor', 'sam-menu', 'sam-staff', 'sam-decor', 'sam-more', 'sam-pass', 'sam-fine', 'sam-pizza', 'sam-blake', 'sam-books', 'sam-books-week', 'sam-books-nights', 'sam-books-tb', 'sam-books-xl', 'sam-books-xero',
-    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-learn-credit', 'sam-daily', 'sam-room', 'sam-karen', 'sam-web'];
+    'sam-learn', ...Array.from({ length: lessons }, (_, i) => `sam-learn-${i + 1}`), 'sam-learn-credit', 'sam-daily', 'sam-room', 'sam-karen', 'sam-rivals', 'sam-desk', 'sam-web'];
   const overflow = [];
   for (const r of routes) {
     await page.evaluate(h => { location.hash = h; }, r);
@@ -105,6 +105,34 @@ const { chromium } = require('playwright');
   await page.click('.kx-go'); await page.click('.kx-act .kx-move'); await page.waitForTimeout(1700); // the diner answers 1.5 s later
   const karenOk = await page.evaluate(() => !!document.querySelector('.kx-art img[src^="art/epic/web/"]') && [...document.querySelectorAll('.kx-meter b')].every(b => +b.textContent < 100) && !document.querySelector('.kx-act.wait'));
   if (!karenOk) overflow.push('Karen Battle did not play a turn');
+
+  // Turf war and the complaints desk (js/rivals.js), from an old save with no rivals state: the winning reply is paid for, posted and lifts demand;
+  // the desk deals five complaints and every one of the thirty comes round before a repeat.
+  await page.evaluate(() => { const s = SAMUI.st; delete s.m.rv; if (s.m.kb) delete s.m.kb.desk; SAMUI.save(); location.hash = 'sam-rivals'; }); await page.waitForTimeout(120);
+  const war = await page.evaluate(() => {
+    const out = [], s = SAMUI.st, { n, g, mv } = RIVALS.round(), dow = g.after == 'fine' ? 5 : 3, d0 = MISE.mods(s, g.after, dow).dm, c0 = s.bal['Cash at bank'] || 0;
+    if (document.querySelectorAll('.rv-opts .kx-move').length !== 3) out.push('the turf war is missing its three replies');
+    document.querySelector('.rv-opts [data-k="win"]').click();
+    if (s.m.rv.done[n] !== 'win' || !/You win/.test(document.querySelector('.kx-name').textContent)) out.push('the turf war did not take a winning reply');
+    if (Math.abs(c0 - (s.bal['Cash at bank'] || 0) - mv.win.cost) > 0.01) out.push('the turf war reply was not paid from the bank');
+    if (Math.abs(MISE.mods(s, g.after, dow).dm / d0 - 1.03) > 0.001) out.push('seeing off a rival did not lift demand by 3%');
+    const tb = SAM.tb(s); if (Math.abs(tb.dr - tb.cr) > 0.01) out.push('the books do not balance after a turf war reply');
+    if (RIVALS.card(s)) out.push('the rival card stays after an answer');
+    return out;
+  });
+  overflow.push(...war);
+  await page.evaluate(() => { location.hash = 'sam-desk'; }); await page.waitForTimeout(120);
+  const seen = new Set();
+  for (let r = 0; r < 6; r++) {
+    for (let i = 0; i < 5; i++) {
+      seen.add(await page.evaluate(() => document.querySelector('.dk-says').textContent));
+      await page.evaluate(() => { const says = document.querySelector('.dk-says').textContent.slice(1, -1).replace(/’/g, "'").replace(/[“”]/g, '"'), c = BANK.desk.find(x => x.says === says); document.querySelector(`.rv-opts [data-k="${c.best}"]`).click(); });
+      await page.click('#dkNext');
+    }
+    if (await page.evaluate(() => document.querySelector('.dk-stars').getAttribute('aria-label')) !== '5 out of 5 stars') { overflow.push('five right replies at the complaints desk did not earn five stars'); break; }
+    await page.click('#dkAgain');
+  }
+  if (seen.size !== 30) overflow.push(`the complaints desk showed ${seen.size} of 30 complaints in six rounds`);
 
   // 4. Blake's quick tour: #sam-tour opens it on the title page, each step shows its card without sideways scroll, the two decisions
   //    wait for a pick and then explain it, and Done closes it.

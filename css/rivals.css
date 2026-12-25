@@ -1,0 +1,44 @@
+/* Mise — the turf war and the complaints desk (js/rivals.js). Both use Karen Battle's full-screen look (.kx-*, css/epic.css). */
+.rv-weak{margin:12px 0 0;font-size:15px;line-height:1.4;color:#eadbc0;text-shadow:0 1px 6px #000}
+.rv-weak b{margin-right:6px;color:#ecc98c;font-weight:600}
+.rv-q{margin-top:12px}
+.rv-opts{display:grid;gap:8px;margin-top:14px}
+.rv-opts .kx-move{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.rv-opts .kx-move>span:last-child{flex:none;font-size:14px}
+.dk .rv-opts .kx-move{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:62px}
+.rv-next{margin:12px 0 0;font-size:14px;line-height:1.4;color:#d9c8a8;text-align:center}
+.rv-street div{grid-template-columns:1fr 1fr}
+.rv-street figure{margin:0}
+.rv-street img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:8px}
+.rv-street .beat img{filter:grayscale(1) brightness(.6)}
+.rv-street figcaption{padding:6px 2px;font-size:14px;line-height:1.25}
+.rv-street figcaption b{display:block;font-weight:600}
+.rv-street figcaption span{font-size:13px;color:#d9c8a8}
+/* the shopfronts are wide, so on a phone they fill the top of the screen and fade out, instead of being cropped to a doorway */
+@media (max-width:899px){.rv:not(.dk) .kx-pic{bottom:auto;height:52%;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}}
+.rv-street[open] summary{color:#f3dfb6}
+/* the desk */
+.dk-who{display:flex;align-items:center;gap:12px}
+.dk-who .kx-kick{margin:0}
+.dk-who>img{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover}
+.dk-who .sam{flex:none}
+.dk-says{margin-top:10px;font-size:clamp(24px,6.8vw,32px);line-height:1.15}
+.dk-pips{display:flex;gap:6px}
+.dk-pips i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1px #ecc98c}
+.dk-pips .on{background:#ecc98c}.dk-pips .now{background:rgba(236,201,140,.45)}
+.dk-stars{margin:0 0 12px;font-size:38px;line-height:1;letter-spacing:4px;color:#ecc98c;text-shadow:0 2px 12px #000}
+.dk-stars i{font-style:normal;opacity:.28}
+/* the card on the cameras screen, and the tiles on More */
+.rv-card{display:grid;gap:6px;color:inherit;text-decoration:none;overflow:hidden}
+.rv-card img{width:calc(100% + 32px);max-width:none;height:150px;margin:-16px -16px 6px;object-fit:cover}
+.rv-card b{font:600 24px/1.1 var(--lx-head)}
+.rv-says{font-size:15px;line-height:1.4}
+.rv-card .w-btn{margin-top:6px}
+.rv-tiles{margin-bottom:14px}
+.rv-tile{position:relative;justify-content:flex-end;gap:2px;min-height:140px;padding:12px;overflow:hidden;isolation:isolate}
+.rv-tile img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover}
+.rv-tile::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(12,9,7,.6) 60%,rgba(12,9,7,.9) 90%)}
+.rv-tile b{color:#fdf3df;text-shadow:0 1px 8px #000}.rv-tile span{color:#e6d6ba;text-shadow:0 1px 5px #000}
+.g-cmpmore{display:inline-block;margin-top:12px}
+@media (max-height:700px) and (max-width:899px){.rv:not(.dk) .kx-pic{height:42%}}
+.dk-who .kx-kick{text-shadow:0 0 3px #000,0 1px 10px #000,0 0 18px #000}
