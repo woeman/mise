@@ -1586,7 +1586,7 @@ function loop(ms) {
   requestAnimationFrame(loop);
   if (lastMs && ms - lastMs < 30) return; // about 30 frames a second: plenty for a security camera, and kinder to the battery
   if (lastMs) easeOff(ms - lastMs); lastMs = ms;
-  if (lite.tick(V.group, everyone, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
+  if (lite.tick(V.group, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   { const c = V.cams[camKey] || {}; if (c.orbit || c.close) frame(t); if (c.close && close.cut) { close.cut = false; lite.trim(V.group); } } // a new place to stand: see again what is worth drawing

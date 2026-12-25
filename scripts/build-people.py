@@ -6,7 +6,7 @@ targets, skeleton, skins, clothes, hair and proxy meshes). This script only
 reads it; it runs none of that package's code. Get it with:
 
     mkdir -p /tmp/ara && cd /tmp/ara && npm pack ara3d-data && tar xzf ara3d-data-*.tgz
-    python3 scripts/build-people.py /tmp/ara/package/assets
+    python3 scripts/build-people.py /tmp/ara/package/assets   (art/people/README.md has the rest: thinning and packing)
 
 Each person is one small GLB: one skinned mesh (body, clothes, shoes, hair,
 eyes, brows and accessories merged), one 512 px WebP texture atlas and 15 bones
@@ -503,7 +503,7 @@ def build(spec):
         i0 = thin(pp, uv_, idx, near, np.array(lock, np.uint8), 0.03 if cell == "hair" else 0.012) if near else idx
         i1 = thin(pp, uv_, i0, far, np.zeros(len(pp), np.uint8), 0.15 if cell == "hair" else 0.06) if far else i0
         if cell == "brows": i1 = i0[:0]  # too fine to see from across the room
-        i2 = i1[:0] if cell in ("brows", "eyes") else thin(pp, uv_, i1, TINIEST[cell], np.zeros(len(pp), np.uint8), 0.3 if cell == "hair" else 0.12) if cell in TINIEST and len(i1) else i1
+        i2 = i1[:0] if cell in ("brows", "eyes") else thin(pp, uv_, i1, TINIEST[cell], np.zeros(len(pp), np.uint8), 0.4 if cell == "hair" else 0.03 if cell == "skin" else 0.2, cell != "skin") if cell in TINIEST and len(i1) else i1
         used = np.unique(i0); remap = np.full(len(pp), -1, np.int64); remap[used] = np.arange(len(used)) + base
         P.extend(pp[used]); N.extend(nn[used]); UV.extend(uv_[used]); JI.extend(np.array(ji)[used]); JW.extend(np.array(jw)[used])
         IDX.extend(remap[i0]); FAR.extend(remap[i1]); TINY.extend(remap[i2])
@@ -512,7 +512,7 @@ def build(spec):
     return write_glb(spec["id"], P, N, UV, JI, JW, np.array(IDX, np.uint16), np.array(FAR, np.uint16), np.array(TINY, np.uint16), J, img, spec)
 
 # and the thinnest, for someone a few dozen pixels tall
-TINIEST = {"skin": 170, "outfit": 340, "hair": 130, "shoes": 40, "flat": 90}
+TINIEST = {"skin": 300, "outfit": 440, "hair": 130, "shoes": 40, "flat": 90}
 # triangles to keep in each part: near, and far for the wide cameras. The rest (eyes, brows, accessories) is small already.
 BUDGET = {"skin": (1500, 380), "outfit": (1900, 720), "hair": (1100, 300), "shoes": (260, 70), "flat": (0, 260)}
 
@@ -532,7 +532,7 @@ def normals(p):
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     return n
 
-def thin(P, UV, IDX, tris, lock, err):
+def thin(P, UV, IDX, tris, lock, err, loose=False):
     """Simplify with meshoptimizer (scripts/simplify.mjs), keeping UV seams and the face as they are."""
     keep = tris * 3 / len(IDX)
     if keep >= 1: return IDX
@@ -540,7 +540,7 @@ def thin(P, UV, IDX, tris, lock, err):
     with open(tmp + ".in", "wb") as f:
         f.write(struct.pack("<II", len(P), len(IDX))); f.write(P.tobytes()); f.write(UV.tobytes()); f.write(lock.tobytes())
         f.write(b"\0" * (-f.tell() % 4)); f.write(struct.pack("<f", keep)); f.write(IDX.tobytes())
-    subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "simplify.mjs"), tmp + ".in", tmp + ".out"], check=True, env={**os.environ, "SIMPLIFY_ERROR": str(err)})
+    subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "simplify.mjs"), tmp + ".in", tmp + ".out"], check=True, env={**os.environ, "SIMPLIFY_ERROR": str(err), "SIMPLIFY_LOOSE": "1" if loose else "0"})
     idx = np.fromfile(tmp + ".out", np.uint32); os.remove(tmp + ".in"); os.remove(tmp + ".out")
     return idx
 

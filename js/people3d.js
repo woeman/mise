@@ -292,8 +292,8 @@ const trayL = new V3(0.19, 1.06, 0.36), trayR = new V3(-0.19, 1.06, 0.36);
 export function walk(p, dt, t) {
   const G = p.G, s = Math.sin(p.phase), c = Math.cos(p.phase), f = clamp(p.speed / 1.6, 0.6, 1.1); clear(p);
   G[HIP].copy(turn(q3, 0, -s * 0.09 * f, c * 0.02)); G[SP].copy(turn(q3, 0.045, s * 0.12 * f, -c * 0.02)); G[CH].copy(turn(q3, 0.01, s * 0.07 * f, 0)); G[HD].copy(turn(q3, 0, -s * 0.1 * f, 0));
-  G[TL].copy(turn(q3, -s * 0.46 * f - 0.05)); G[TR].copy(turn(q3, s * 0.46 * f - 0.05)); // the knee bends as the leg comes through
-  G[SL].copy(turn(q3, 0.08 + Math.max(0, c) * 0.85 * f + Math.max(0, -s) * 0.12)); G[SR].copy(turn(q3, 0.08 + Math.max(0, -c) * 0.85 * f + Math.max(0, s) * 0.12));
+  G[TL].copy(turn(q3, -s * 0.37 - 0.04)); G[TR].copy(turn(q3, s * 0.37 - 0.04)); // 0.37 is the swing that covers the ground at the pace step() sets, so feet don't slide; the knee bends as the leg comes through
+  G[SL].copy(turn(q3, 0.08 + Math.max(0, c) * 0.62 + Math.max(0, -s) * 0.12)); G[SR].copy(turn(q3, 0.08 + Math.max(0, -c) * 0.62 + Math.max(0, s) * 0.12));
   G[5].copy(turn(q3, s * 0.42 * f, 0, 0.05)); G[8].copy(turn(q3, -s * 0.42 * f, 0, -0.05)); G[6].copy(turn(q3, -0.28 - Math.max(0, -s) * 0.3)); G[9].copy(turn(q3, -0.28 - Math.max(0, s) * 0.3));
   if (p.tray && p.tray.visible) { reach(p, 0, trayL.x, trayL.y, trayL.z, 1, 0.8); reach(p, 1, trayR.x, trayR.y, trayR.z, 1, 0.8); } else carry(p, t);
   settle(p, dt, 12, 26); p.g.position.y = Math.abs(s) * -0.012 * f; show(p, t);
