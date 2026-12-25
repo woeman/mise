@@ -17,6 +17,9 @@ import { pronto, prontoPhase } from "./detail-pronto.js";
 import { margine } from "./detail-margine.js";
 import { floorTex } from "./margine-art.js";
 import { prontoKitchen, margineKitchen } from "./detail-kitchens.js";
+import { buildStreet, TIME } from "./street3d.js"; // the street beyond the shopfront, and its sky
+import { makeHarbour } from "./harbour3d.js"; // the photographs past the terrace, by hour and weather
+import { makeWeather, wetGlass, gulls } from "./weather3d.js";
 import { street, terrace } from "./detail-outside.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -269,15 +272,9 @@ wallGroup(P_WALLS, "front", () => {
 // out the front: the pavement with two café tables under a striped awning, the street, parked cars, lamps, and a painted row of
 // shopfronts across the road (repainted for day, dusk and night). The far side hides when a camera sits beyond it.
 const SC = { pave: mat(0xb9ad98, { roughness: 0.95 }), road: mat(0x2b2a2c, { roughness: 0.9 }), kerb: mat(0xd6ccba, { roughness: 0.9 }), line: mat(0xe8e2cf, { roughness: 0.8 }),
-  awnR: mat(0xb2432b, { roughness: 0.85 }), awnC: mat(0xf1e4cc, { roughness: 0.85 }), iron: mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 }), glass: mat(0x1d2730, { roughness: 0.1 }),
-  car: [mat(0x8a2a22, { roughness: 0.35, metalness: 0.4 }), mat(0x2e4a5a, { roughness: 0.35, metalness: 0.4 }), mat(0xd8cfb8, { roughness: 0.35, metalness: 0.4 })], tyre: mat(0x111111, { roughness: 0.8 }), head: glow(0xfff0cc), tail: glow(0xa81c14) };
-photo(SC.pave, "terracotta-tile.jpg", 0.6, 0.6, 0xcfc4b2);
+  awnR: mat(0xb2432b, { roughness: 0.85 }), awnC: mat(0xf1e4cc, { roughness: 0.85 }), iron: mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 }), glass: mat(0x1d2730, { roughness: 0.1 }) };
 // everything outside is one group, shown only while the front wall is: a camera that looks in over a cut-away front wall never sees the street floating there
 flush(); const outKeep = target; P_WALLS.out = new THREE.Group(); target.add(P_WALLS.out); target = P_WALLS.out;
-part(SC.pave, BOX, 0, 0.03, 8.7, 0, 30, 0.06, 3.0); part(SC.kerb, BOX, 0, 0.07, 10.25, 0, 30, 0.14, 0.18);
-part(SC.road, BOX, 0, 0.0, 13.3, 0, 60, 0.02, 6.0);
-for (let x = -28; x <= 28; x += 4) part(SC.line, BOX, x, 0.012, 13.3, 0, 2, 0.01, 0.12);
-part(SC.kerb, BOX, 0, 0.07, 16.35, 0, 60, 0.14, 0.18); part(SC.pave, BOX, 0, 0.03, 17.5, 0, 60, 0.06, 2.2);
 // the awning over the two windows, in stripes, on iron arms
 for (const xc of [-5.7, 0.3]) {
   for (let i = 0; i < 8; i++) part(i % 2 ? SC.awnC : SC.awnR, BOX, xc - 1.5 + 0.1875 + i * 0.375, 2.7, 7.75, 0, 0.375, 0.04, 1.4, 0.42);
@@ -291,106 +288,11 @@ for (const xc of [-5.7, 0.3]) {
 part(C.woodDark, BOX, 3.2, 0.55, 7.6, 0, 0.06, 1.0, 0.6); part(C.woodDark, BOX, 3.2, 0.55, 7.6, 0.3, 0.6, 1.0, 0.04); // the menu board by the door
 plant(-9.2, 7.7, 0.7); plant(7.2, 7.7, 0.7);
 // street lamps along the kerb, lit after dark
-const lampHeads = [];
-for (const x of [-13, -4, 10.5]) { part(SC.iron, CYL, x, 2.0, 9.95, 0, 0.08, 4.0, 0.08); part(SC.iron, BOX, x, 4.05, 9.95, 0, 0.3, 0.1, 0.3); lampHeads.push([x, 3.9, 9.95]); }
-// parked cars and a scooter
-function car(x, z, m) {
-  part(m, DETAIL.CAR, x, 0, z); part(SC.glass, DETAIL.CAR_GLASS, x, 0, z);
-  for (const dx of [-1.68, 1.68]) { part(C.steel, BOX, x + dx, 0.42, z, 0, 0.1, 0.09, 1.4); for (const dz of [-0.52, 0.52]) part(dx > 0 ? SC.head : SC.tail, SPH, x + dx * 0.965, 0.66, z + dz, 0, 0.1, 0.2, 0.2); } // bumpers, lamps
-  for (const [dx, dz] of [[-1.02, -0.7], [1.02, -0.7], [-1.02, 0.7], [1.02, 0.7]]) { part(SC.tyre, CYL, x + dx, 0.3, z + dz, 0, 0.6, 0.2, 0.6, Math.PI / 2); part(C.steel, CYL, x + dx, 0.3, z + dz * 1.15, 0, 0.32, 0.02, 0.32, Math.PI / 2); }
-}
-car(-8.5, 11.2, SC.car[0]); car(10.5, 11.2, SC.car[2]); car(1.5, 15.4, SC.car[1]);
-part(SC.car[1], BOX, -1.4, 0.45, 10.9, 0.2, 1.2, 0.35, 0.35); part(SC.tyre, CYL, -1.95, 0.22, 10.8, 0.2, 0.4, 0.1, 0.4, Math.PI / 2); part(SC.tyre, CYL, -0.85, 0.22, 11.0, 0.2, 0.4, 0.1, 0.4, Math.PI / 2);
-part(SC.iron, CYL, -1.05, 0.85, 10.95, 0, 0.03, 0.6, 0.03);
+for (const x of [-13, -4, 10.5]) { part(SC.iron, CYL, x, 2.0, 9.95, 0, 0.08, 4.0, 0.08); part(SC.iron, BOX, x, 4.05, 9.95, 0, 0.3, 0.1, 0.3); }
 flush();
-const lampGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(lampHeads.flat()), 3)),
-  new THREE.PointsMaterial({ size: 1.6, map: null, color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-lampGlow.frustumCulled = false; target.add(lampGlow);
 target = outKeep;
-// the row of shopfronts across the road, painted on a canvas
-const ST_W = 2048, ST_H = 640, ST_X0 = -40, ST_X1 = 40, ST_Y1 = 25;
-const streetEnds = [];
-const streetCanvas = document.createElement("canvas"); streetCanvas.width = ST_W; streetCanvas.height = ST_H;
-const streetTex = new THREE.CanvasTexture(streetCanvas); streetTex.colorSpace = THREE.SRGBColorSpace; streetTex.anisotropy = 4;
-// the storeys above Pronto, seen only from the street camera (they'd block the CCTV boxes, which look down from above)
-wallGroup(P_WALLS, "upper", () => {
-  part(C.plaster, BOX, 0, 6.6, 7.1, 0, 20.4, 6.8, 0.2); part(C.woodDark, BOX, 0, 3.25, 7.25, 0, 20.4, 0.14, 0.3);
-  for (let f = 0; f < 2; f++) for (let x = -8.6; x <= 8.7; x += 2.15) {
-    part(C.window, BOX, x, 4.9 + f * 3, 7.22, 0, 0.9, 1.6, 0.05); part(mat(0x3f6a48, { roughness: 0.8 }), BOX, x - 0.68, 4.9 + f * 3, 7.24, 0, 0.42, 1.6, 0.04);
-    part(mat(0x3f6a48, { roughness: 0.8 }), BOX, x + 0.68, 4.9 + f * 3, 7.24, 0, 0.42, 1.6, 0.04); part(SC.iron, BOX, x, 4.1 + f * 3, 7.35, 0, 1.2, 0.05, 0.3);
-  }
-  part(C.plasterDark, BOX, 0, 10.1, 7.15, 0, 20.6, 0.3, 0.35);
-});
-// our side of the street beyond Pronto, and the far end of the street (a piazza and a bell tower against the sky)
-const endCanvas = document.createElement("canvas"); endCanvas.width = 512; endCanvas.height = 640;
-const endTex = new THREE.CanvasTexture(endCanvas); endTex.colorSpace = THREE.SRGBColorSpace;
-{
-  const near = new THREE.PlaneGeometry(30, 25), uv = near.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.375);
-  const nm = new THREE.Mesh(near, new THREE.MeshBasicMaterial({ map: streetTex, toneMapped: false })); nm.position.set(-25.2, 12.5, 7.15); P_WALLS.upper.add(nm);
-  const em = new THREE.Mesh(new THREE.PlaneGeometry(16, 20), new THREE.MeshBasicMaterial({ map: endTex, toneMapped: false })); em.position.set(-40, 10, 12.9); em.rotation.y = Math.PI / 2; P_WALLS.upper.add(em);
-  streetEnds.push(nm, em);
-}
-P_WALLS.upper.visible = false;
-let streetMesh = null;
-const streetShade = mood => { const k = mood === "night" ? 0.62 : mood === "dusk" ? 0.85 : 1; [streetMesh, ...streetEnds].forEach(m => m && m.material.color.setScalar(k)); };
-wallGroup(P_WALLS, "street", () => {
-  const m = streetMesh = new THREE.Mesh(new THREE.PlaneGeometry(ST_X1 - ST_X0, ST_Y1), new THREE.MeshBasicMaterial({ map: streetTex, side: THREE.DoubleSide, toneMapped: false }));
-  m.position.set((ST_X0 + ST_X1) / 2, ST_Y1 / 2, 18.65); m.rotation.y = Math.PI; target.add(m);
-});
-const STREET = {
-  day: { sky: ["#7fb0d8", "#cfe2ec"], walls: ["#d9a066", "#e6c48f", "#c9795a", "#efe0c4", "#b8654a", "#e2b07a"], lit: 0, glow: 0 },
-  dusk: { sky: ["#2b3266", "#e39a7a"], walls: ["#a86a4a", "#b8936a", "#93503e", "#c4ad8e", "#8a4a38", "#b07c56"], lit: 0.55, glow: 0.7 },
-  night: { sky: ["#05081a", "#1a2346"], walls: ["#4a3328", "#584634", "#40281f", "#5e5244", "#3a2219", "#54402c"], lit: 1, glow: 1 }
-};
-let streetMood = "";
-function paintStreet(mood) {
-  if (mood === streetMood) return; streetMood = mood;
-  const S = STREET[mood], x = streetCanvas.getContext("2d"), sx = ST_W / (ST_X1 - ST_X0), sy = ST_H / ST_Y1;
-  const X = v => (v - ST_X0) * sx, Y = v => ST_H - v * sy;
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const g = x.createLinearGradient(0, 0, 0, ST_H); g.addColorStop(0, S.sky[0]); g.addColorStop(1, S.sky[1]); x.fillStyle = g; x.fillRect(0, 0, ST_W, ST_H);
-  if (mood === "night") for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; x.fillRect(rnd() * ST_W, rnd() * ST_H * 0.4, 1.5, 1.5); }
-  if (mood !== "day") { x.fillStyle = mood === "night" ? "#f4efe0" : "#ffe2b0"; x.beginPath(); x.arc(X(14), Y(21.5), 14, 0, 7); x.fill(); }
-  const shops = ["FORNO", "FIORI", "LIBRERIA", "GELATI", "CAFFÈ", "SARTORIA", "MERCATO", "VINI"];
-  let k = 0;
-  for (let bx = ST_X0; bx < ST_X1;) {
-    const w = 5 + rnd() * 4, h = 8 + rnd() * 8, col = pick(S.walls), floors = Math.floor((h - 3.6) / 2.8);
-    x.fillStyle = col; x.fillRect(X(bx), Y(h), w * sx + 1, h * sy);
-    x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(X(bx), Y(h), w * sx, 0.35 * sy); x.fillRect(X(bx + w) - 2, Y(h), 2, h * sy);
-    // upper windows with green shutters, some lit after dark
-    const nw = Math.max(2, Math.floor(w / 1.8));
-    for (let f = 0; f < floors; f++) for (let i = 0; i < nw; i++) {
-      const wx = bx + (i + 0.5) * w / nw - 0.4, wy = 4.3 + f * 2.8;
-      const lit = rnd() < 0.5 * S.lit;
-      x.fillStyle = lit ? (rnd() < 0.7 ? "#ffcf7a" : "#ffe9b8") : mood === "day" ? "#2a3440" : "#141a22"; x.fillRect(X(wx), Y(wy + 1.5), 0.8 * sx, 1.5 * sy);
-      x.fillStyle = mood === "day" ? "#3f6a48" : "#243a2a"; if (rnd() < 0.7) { x.fillRect(X(wx - 0.4), Y(wy + 1.5), 0.36 * sx, 1.5 * sy); x.fillRect(X(wx + 0.84), Y(wy + 1.5), 0.36 * sx, 1.5 * sy); }
-      if (rnd() < 0.25) { x.fillStyle = "#1c1b1a"; x.fillRect(X(wx - 0.3), Y(wy + 0.1), 1.4 * sx, 2); }
-    }
-    // the shopfront: a lit window, a striped awning and a painted sign
-    const lit = mood === "day" ? 0.25 : 0.5;
-    x.fillStyle = `rgba(255,${190 + Math.round(rnd() * 40)},120,${lit})`; x.fillRect(X(bx + 0.6), Y(2.9), (w - 1.2) * sx, 2.5 * sy);
-    x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(X(bx + w / 2 - 0.5), Y(2.7), 1.0 * sx, 2.7 * sy);
-    const awn = pick([["#b2432b", "#f1e4cc"], ["#2f6a4a", "#f1e4cc"], ["#2e4a7a", "#efe6d2"], ["#8a2a3a", "#f3e3c8"]]);
-    for (let i = 0; i < (w - 0.6) / 0.4; i++) { x.fillStyle = awn[i % 2]; x.fillRect(X(bx + 0.3 + i * 0.4), Y(3.6), 0.4 * sx + 1, 0.6 * sy); }
-    x.fillStyle = mood === "day" ? "#f6efe0" : "#ffe6b0"; x.font = `600 ${Math.round(0.5 * sy)}px Georgia, serif`; x.textAlign = "center";
-    x.fillText(shops[k++ % shops.length], X(bx + w / 2), Y(3.75));
-    bx += w;
-  }
-  streetTex.needsUpdate = true;
-  { // the end of the street: sky, low hills, a bell tower, the piazza's lamps
-    const e = endCanvas.getContext("2d"), W2 = 512, H2 = 640, g2 = e.createLinearGradient(0, 0, 0, H2); g2.addColorStop(0, S.sky[0]); g2.addColorStop(1, S.sky[1]);
-    e.fillStyle = g2; e.fillRect(0, 0, W2, H2);
-    e.fillStyle = mood === "day" ? "#8fa48a" : mood === "dusk" ? "#4a3c58" : "#10162a"; e.beginPath(); e.moveTo(0, H2); for (let i = 0; i <= 16; i++) e.lineTo(i * 32, H2 - 150 - Math.sin(i * 0.9) * 30 - (i % 3) * 12); e.lineTo(W2, H2); e.fill();
-    e.fillStyle = mood === "day" ? "#c98e5e" : mood === "dusk" ? "#6e4a3c" : "#2a1d18"; e.fillRect(220, H2 - 420, 70, 420); e.beginPath(); e.moveTo(212, H2 - 420); e.lineTo(255, H2 - 490); e.lineTo(298, H2 - 420); e.fill();
-    e.fillStyle = S.lit ? "#ffd98a" : "#2a2420"; e.fillRect(240, H2 - 395, 30, 40);
-    e.fillStyle = mood === "day" ? "#d9b48a" : mood === "dusk" ? "#7a5a48" : "#30241c"; e.fillRect(0, H2 - 120, W2, 120);
-    if (S.lit) for (let i = 0; i < 18; i++) { e.fillStyle = "#ffd58a"; e.fillRect(10 + i * 28, H2 - 100 + (i % 2) * 30, 6, 10); }
-    endTex.needsUpdate = true;
-  }
-  streetShade(mood);
-  lampGlow.material.opacity = S.glow; lampGlow.visible = S.glow > 0;
-}
-paintStreet("dusk");
+// the houses, the shops across the road, the sky and the ground itself are in js/street3d.js; these groups hold them
+for (const n of ["upper", "street"]) { P_WALLS[n] = new THREE.Group(); P_WALLS[n].visible = false; target.add(P_WALLS[n]); }
 
 // pizza oven: brick dome on a base, an arched entrance with the fire showing through its mouth, a flue
 const OX = -5.2, OZ = -6.2, MOUTH_Z = OZ + 1.19;
@@ -539,7 +441,9 @@ const breads = [];
   target.add(PROPS.bottles(spots));
 }
 flush();
-pronto(P_GROUP, P_WALLS, tables, { BX }); prontoKitchen(P_GROUP, { OX, OZ }); street(P_WALLS); DETAIL.finishKits();
+pronto(P_GROUP, P_WALLS, tables, { BX }); prontoKitchen(P_GROUP, { OX, OZ }); street(P_WALLS);
+const town = buildStreet(P_WALLS, LIGHT.POOL); DETAIL.finishKits(); town.reflect();
+const rainP = makeWeather(P_WALLS.out, { box: [-34, 13, 0, 9, 9.2, 18.4], floors: [[-22, 9, 9.2, 18.4, 0.08]], mist: [[-3, 1.4, 13, 11, 5, Math.PI / 2], [-9, 1.6, 13, 11, 6, Math.PI / 2], [-16, 2, 13, 11, 7, Math.PI / 2], [-24, 2.4, 13, 11, 8, Math.PI / 2]], time: TIME, drops: 1300 });
 // plates waiting under the heat lamps, and a pizza on the oven's stone
 const prontoPass = new THREE.Group(); target.add(prontoPass);
 [["margherita", -2.05], ["carbonara", -0.2], ["diavola", 1.85], ["garlic-bread", 3.8], ["funghi", 4.2], ["fried-olives", 5.95]].forEach(([d, x], i) => { const m = PROPS.dish(d); m.position.set(x, 1.082, -5.5 - (i % 2) * 0.12); prontoPass.add(m); });
@@ -945,7 +849,6 @@ const flameGeo = new THREE.ConeGeometry(0.022, 0.07, 6).translate(0, 0.035, 0);
 const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
 const softDot = canvasTex(64, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.4, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); });
 softDot.wrapS = softDot.wrapT = THREE.ClampToEdgeWrapping;
-lampGlow.material.map = softDot; lampGlow.material.needsUpdate = true;
 function makeCandles(spots, group, y = 0.9) {
   const flames = new THREE.InstancedMesh(flameGeo, flameMat, Math.max(1, spots.length));
   flames.frustumCulled = false; group.add(flames);
@@ -1056,7 +959,7 @@ const MOODS = {
   dusk: { sky: ["#232a5e", "#b0607a", "#f6ad6c"], far: "#6c5679", near: "#392f4c", sea: ["#c98c80", "#2a2c50"], town: ["#3a3048", "#2e2840"], lights: 0.5, bg: 0x232a5e, seaHex: 0x2a2c50 },
   night: { sky: ["#03060f", "#0b1531", "#1d2a50"], far: "#141c33", near: "#0a0f1e", sea: ["#122142", "#04091a"], town: ["#121828", "#0e1322"], lights: 1, bg: 0x03060f, seaHex: 0x04091a }
 };
-let viewMood = "";
+let viewMood = "", hourNow = 20, weather = "clear", extras = {};
 function paintView(mood) {
   if (mood === viewMood) return; viewMood = mood;
   const m = MOODS[mood], x = viewCanvas.getContext("2d"), W = VIEW_W, H = VIEW_H, L = VIEW_R * VIEW_TH;
@@ -1097,60 +1000,16 @@ function paintView(mood) {
   sea.material.color.setHex(m.seaHex);
   VENUES.fine && (VENUES.fine.bg = m.bg);
   if (V && V.id === "fine") frame();
-  showView();
+  harbour.set(hourNow, weather);
 }
 
-// Gemini's photographs of the view (art/views/web), laid over the painted harbour once they load.
-// "harbour" follows the hour (golden hour by day and dusk, lights on the water at night); the others are one photo each.
-// hz is where the horizon sits in the photo (0 top, 1 bottom). It is set a little below the painted shore (PH_SHORE),
-// so the high CCTV cameras see the town and the waterline through the glass, not only the water under the cliff.
-const VIEWS_ART = new URL("../art/views/web/", import.meta.url).href;
-const VIEW_SETS = {
-  harbour: { day: "harbour-golden-hour", dusk: "harbour-golden-hour", night: "harbour-night", hz: 0.45 },
-  cliffs: { all: "cliffs-sunset", hz: 0.4 },
-  vineyard: { all: "vineyard-dusk", hz: 0.36 },
-  street: { all: "old-town-rain", hz: 0.55 },
-  terrace: { all: "city-terrace-winter", hz: 0.4 }
-};
-// the photo spans 90 degrees of a curved backdrop at its own 16:9 shape; past its edges it is mirrored and softened,
-// so a camera swinging wide sees no hard edge
-const PH_SHORE = SHORE - 8.5, PH_TH = 0.5 * Math.PI, PH_L = VIEW_R * PH_TH, PH_H = PH_L * 9 / 16, PH_PX = 1600, PH_PY = 900;
-const PH_CW = Math.round(PH_PX * VIEW_TH / PH_TH), PH_SIDE = (PH_CW - PH_PX) / 2;
-const photoCanvas = document.createElement("canvas"); photoCanvas.width = PH_CW; photoCanvas.height = PH_PY;
-const photoTex = new THREE.CanvasTexture(photoCanvas); photoTex.colorSpace = THREE.SRGBColorSpace; photoTex.anisotropy = 4;
-photoTex.wrapS = THREE.RepeatWrapping; photoTex.repeat.x = -1; photoTex.offset.x = 1;
-const photoMesh = new THREE.Mesh(new THREE.CylinderGeometry(VIEW_R - 1, VIEW_R - 1, PH_H, 64, 1, true, Math.PI - VIEW_TH / 2, VIEW_TH), new THREE.MeshBasicMaterial({ map: photoTex, side: THREE.BackSide, toneMapped: false }));
-photoMesh.visible = false; M_GROUP.add(photoMesh);
-const viewImgs = {};
-let viewChoice = "harbour", viewShown = "", viewCols = null;
-function photoCols() { const [seaHex, bg] = viewCols; sea.material.color.setHex(seaHex); VENUES.fine && (VENUES.fine.bg = bg); if (V && V.id === "fine") frame(); }
-function viewImg(name, then) {
-  let im = viewImgs[name];
-  if (!im) { im = viewImgs[name] = new Image(); im.decoding = "async"; im.src = VIEWS_ART + name + ".jpg"; im.onerror = () => { im.bad = true; }; }
-  if (im.complete && im.naturalWidth) return then(im);
-  if (!im.bad) im.addEventListener("load", () => then(im), { once: true });
-}
-const avg = (x, y0, h) => { const d = x.getImageData(PH_SIDE, y0, PH_PX, h).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n); };
-function showView() {
-  const set = VIEW_SETS[viewChoice] || VIEW_SETS.harbour, name = set[viewMood] || set.all;
-  if (name === viewShown) { if (viewCols) photoCols(); return; } // paintView reset the colours for its own sky
-  viewImg(name, im => {
-    const now = VIEW_SETS[viewChoice] || VIEW_SETS.harbour; if ((now[viewMood] || now.all) !== name) return; // a newer choice won
-    viewShown = name;
-    const x = photoCanvas.getContext("2d");
-    x.filter = "none"; x.drawImage(im, PH_SIDE, 0, PH_PX, PH_PY);
-    // mirrored, softened and dimmed copies of the outer strips fill the backdrop on each side
-    x.save(); x.filter = "blur(5px) brightness(0.82)";
-    x.translate(PH_SIDE, 0); x.scale(-1, 1); x.drawImage(im, 0, 0, im.naturalWidth * PH_SIDE / PH_PX, im.naturalHeight, 0, 0, PH_SIDE, PH_PY); x.restore();
-    x.save(); x.filter = "blur(5px) brightness(0.82)";
-    x.translate(PH_CW, 0); x.scale(-1, 1); x.drawImage(im, im.naturalWidth * (1 - PH_SIDE / PH_PX), 0, im.naturalWidth * PH_SIDE / PH_PX, im.naturalHeight, 0, 0, PH_SIDE, PH_PY); x.restore();
-    photoTex.needsUpdate = true;
-    const top = PH_SHORE + set.hz * PH_H; photoMesh.position.y = top - PH_H / 2;
-    sea.position.y = top - PH_H; viewCols = [avg(x, PH_PY - 6, 6), avg(x, 0, 6)]; photoCols();
-    photoMesh.visible = true; viewMesh.visible = false;
-  });
-}
-function setView(id) { if (!VIEW_SETS[id]) id = "harbour"; if (id === viewChoice) return; viewChoice = id; showView(); }
+// Gemini's photographs (js/harbour3d.js) take the painted harbour's place once they load. Their horizon is set a little below
+// the painted shore, so the high CCTV cameras see the town and the waterline through the glass, not only the water under the cliff
+const harbour = makeHarbour({ R: VIEW_R - 1, spread: VIEW_TH, photo: 0.5 * Math.PI, shore: SHORE - 8.5, time: TIME, onColours(seaC, sky, bottom) {
+  sea.material.color.copy(seaC); sea.position.y = bottom; viewMesh.visible = false; VENUES.fine && (VENUES.fine.bg = sky.getHex()); if (V && V.id === "fine") frame();
+} });
+M_GROUP.add(harbour.mesh);
+const setView = id => harbour.choose(id);
 paintView("dusk");
 
 // a ceiling seen only from below (the title's low camera); the CCTV cameras look down through it
@@ -1160,7 +1019,7 @@ part(MC.stone, BOX, 0, -0.1, -9.6, 0, 26, 0.2, 5);
 part(MC.rock, BOX, 0, -20.2, -9.8, 0, 26, 40, 5);
 part(MC.stone, BOX, 0, 1.0, -12, 0, 26, 0.12, 0.34); part(MC.stone, BOX, 0, 0.06, -12, 0, 26, 0.12, 0.34);
 for (let x = -12.8; x <= 12.8; x += 0.4) part(MC.stone, DETAIL.BALUSTER, x, 0.12, -12);
-for (const x of [-8.5, -3, 3, 8.5]) {
+for (const x of [-8.5, -3, 6.3, 9.8]) {
   part(MC.stone, BOX, x, 0.35, -10.3, 0, 0.9, 0.7, 0.9);
   oliveTree(x, -10.3, 1.05, 0.7);
 }
@@ -1378,7 +1237,7 @@ flush();
 
 const LAMPS = [[-4.8, -3.4, 1], [1.6, -3.4, 1], [-4.8, 2.2, 1], [1.6, 2.2, 1], [7.6, 4.8, 0.85]];
 const dressing = await margine(M_GROUP, MW, { MBX, PIX, PIZ, C, MC, part, wallGroup, tables, chandeliers: LAMPS, breathe });
- margineKitchen(M_GROUP, { KX }); terrace(M_GROUP); DETAIL.finishKits(); dressing.settle();
+ margineKitchen(M_GROUP, { KX }); const parasols = terrace(M_GROUP); DETAIL.finishKits(); dressing.settle();
 
 // a light in each chandelier
 {
@@ -1398,6 +1257,14 @@ for (const [x, z, ry, style] of [[7.8, -5.2, -Math.PI / 2], [7.8, -3.0, -Math.PI
 }
 bartender = person("butler"); bartender.home = { x: -9.25, z: 3.7, ry: Math.PI / 2 }; bartender.g.position.set(-9.25, 0, 3.7); bartender.g.rotation.y = Math.PI / 2; bartender.axis = "z"; bartender.sway = 1.8;
 // smokers: now and then a guest steps out through the terrace doors to the rail for a cigarette, then goes back in
+// people out for a walk on both pavements: more of them early in the evening, under umbrellas when it rains
+const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true).translate(0, 0.13, 0)).geometry, strollers = [17.5, 17.9, 9.35, 17.2, 9.5, 17.7].map((z, i) => {
+  const keep = target; target = P_WALLS.out; const p = person("guest"); target = keep; const u = new THREE.Group(), m = mat([0x7a1f24, 0x1f2f45, 0x2f4a38, 0x3a3a3e, 0xc8902a, 0x5a2a4a][i], { roughness: 0.7, side: THREE.DoubleSide });
+  const top = new THREE.Mesh(canopy, m), pole = new THREE.Mesh(CYL, mat(0x1c1b1a, { roughness: 0.5 })); top.position.y = 1.92; pole.position.y = 1.62; pole.scale.set(0.02, 0.8, 0.02); u.add(top, pole); u.position.set(0.16, 0, 0.14); p.g.add(u);
+  const way = i % 2 ? 1 : -1; p.g.position.set(-28 + i * 7.3, 0.06, z); Object.assign(p, { z, way, umbrella: u, path: [{ x: way > 0 ? 12.5 : -38, z }] }); p.speed = rand(0.95, 1.25); return p;
+});
+const rainM = makeWeather(M_GROUP, { box: [-13, 13, -4, 7.5, -20, -7.6], floors: [[-12.8, 12.8, -11.8, -7.3, 0.03]], mist: [[-5, 1.2, -13.4, 26, 5, 0], [6, 0.8, -15, 28, 6, 0], [0, 0, -18, 40, 9, 0]], time: TIME, drops: 1000 }), birds = gulls(7, TIME);
+M_GROUP.add(birds); const pane = wetGlass(17.2, 3.1, TIME); pane.position.set(-1.5, 1.8, -7.04); MW.back.add(pane);
 const cigM = mat(0xf4f0e6, { roughness: 0.6 }), emberM = new THREE.MeshBasicMaterial({ color: 0xff7a30 });
 const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
   const p = person("guest"), cig = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 5).rotateX(Math.PI / 2), cigM), tip = new THREE.Mesh(new THREE.SphereGeometry(0.011, 5, 4), emberM);
@@ -1424,7 +1291,7 @@ VENUES.pizza.cams = {
   long: { pos: [LX + 9, 8.5, 9], look: [LX - 0.6, 0.6, -0.8], width: 10.5 },
   oven: closer(P_PASS, [OX, 0.9, OZ + 0.6], 0.62, 8),
   cellar: closer(P_BAR, [-8.6, 1.2, -1], 0.7, 8),
-  street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, keep: ["front", "upper", "out", "street"] }, // stands outside the door, so the front wall stays
+  street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, far: 200, keep: ["front", "upper", "out", "street"] }, // stands outside the door, so the front wall stays
   hero: { orbit: { c: [0, 0.4, 0], r: 30, h: 17, a0: 0.6, speed: 0.035 }, width: 24 },
   title: { orbit: { c: [OX + 1.5, 1.0, OZ + 1.2], r: 7, h: 3.0, a0: 0.5, swing: 0.55, speed: 0.07 }, width: 7, fov: 48 }
 };
@@ -1436,7 +1303,7 @@ VENUES.fine.cams = {
   private: { pos: [-1, 7.5, 13], look: [7.6, 0.6, 4.8], width: 8, cut: ["privL"] },
   kitchen: { pos: [-1.5, 6.5, 2.5], look: [8.6, 1.0, -4.1], width: 8.5 },
   cellar: { pos: [3, 6, -1.5], look: [-9.6, 1.5, -3.5], width: 8 },
-  terrace: { pos: [1.0, 3.3, -6.3], look: [1.8, 0.2, -15], width: 3, fov: 60 }, // just outside the terrace doors: the tables, the smokers at the rail, the harbour beyond
+  terrace: { pos: [1.0, 3.3, -6.3], look: [1.8, 0.2, -15], width: 3, fov: 60, drop: ["back"] }, // just outside the terrace doors: the tables, the smokers at the rail, the harbour beyond
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
@@ -1455,18 +1322,19 @@ function frame(t = clock.elapsedTime) {
   const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * aspect);
   const need = (c.width * (aspect < 1 ? 0.6 : 1)) / (2 * Math.tan(hfov / 2));
   camera.position.copy(_look).add(_dir.normalize().multiplyScalar(Math.max(base, need)));
-  camera.lookAt(_look); camera.far = Math.max(base, need) + (V.id === "fine" ? 200 : 60); camera.updateProjectionMatrix();
+  camera.lookAt(_look); camera.far = Math.max(base, need) + (c.far || (V.id === "fine" ? 200 : 60)); camera.updateProjectionMatrix();
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
   if (W.left) W.left.visible = p.x > -10.1; if (W.right) W.right.visible = p.x < 10.1;
   if (W.out) W.out.visible = W.front.visible;
   if (V.id === "fine") scene.background.setHex(p.z < -7.1 ? 0x0b0907 : V.bg); // looking in from the harbour, there's only the dark beyond the room
-  if (W.street) W.street.visible = !!(W.out && W.out.visible) && p.z < 18.4;
+if (W.street) W.street.visible = false;
   if (W.upper) W.upper.visible = false;
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
+  (c.drop || []).forEach(k => { if (W[k]) W[k].visible = false; }); // the glass the camera is pressed against
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); renderer.shadowMap.needsUpdate = true; }
+function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); renderer.shadowMap.needsUpdate = true; if (camKey === "street") needPeople("guest"); }
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
@@ -1502,7 +1370,9 @@ function applyPhase(ph) {
 }
 // the light for the hour, the part of the day and the camera (js/light3d.js)
 const OUTDOORS = { street: 1, terrace: 1 };
-let hourNow = 20, weather = "clear";
+
+// how wet the ground is: soaked in the rain, damp in mist, and always a little shine after dark
+const wetness = () => weather === "rain" ? 1 : weather === "mist" ? 0.5 : hourNow > 19 || hourNow < 6 ? 0.3 : 0.06;
 function levels() {
   if (!V) return;
   const L = rig.set({ V, hour: hourNow, k: lightK, exp: PHASES[phase].exp, out: !!OUTDOORS[camKey], low: camKey === "title", weather });
@@ -1510,6 +1380,10 @@ function levels() {
   for (const [k, m] of matCache) if (k.startsWith && k.startsWith("glow")) LIGHT.burn(m, 0.6 + 1.5 * up);
   C.window.emissive.setHex(hourNow >= 6.5 && hourNow < 17 ? 0x8fb4d0 : hourNow >= 17 && hourNow < 19.6 ? 0x9a5a4a : 0x0e1a2c); C.window.emissiveIntensity = weather === "rain" ? 0.4 : 0.8; // what the panes show of the hour
   if (V.dressing) V.dressing.dim(lightK, phase, up);
+  const dark = 1 - Math.max(0, Math.min(1, L.day)), wetNow = weather === "rain"; (V.id === "pizza" ? rainP : rainM).set(weather, dark); pane.visible = wetNow; birds.visible = !wetNow && hourNow > 6.3 && hourNow < 19.4; birds.material.uniforms.tone.value.setScalar(0.35 + 0.65 * L.day);
+  const shade = wetNow || weather === "heat"; parasols.open.visible = shade; parasols.shut.visible = !shade;
+  if (V.id === "fine") harbour.set(hourNow, weather);
+  if (V.id === "pizza") town.set({ hour: hourNow, weather, L, sun: rig.sun, wet: wetness(), fest: extras.fest, december: extras.december });
   LIGHT.burn(DETAIL.glowM, 0.6 + 1.3 * up); LIGHT.burn(flameMat, 2.6); LIGHT.burn(domeIn, 0.5 + 1.2 * up);
 }
 function setVenue(id) {
@@ -1532,7 +1406,7 @@ function moodOf(hour) { return hour >= 6.5 && hour < 17.5 ? "day" : hour >= 17.5
 // the game's service setting, with the day's phase and the Sydney hour (for the view out of Il Margine's windows)
 function setServiceAll(o) {
   if (o.venue) setVenue(o.venue);
-  if (typeof o.hour === "number") { hourNow = o.hour; paintView(moodOf(o.hour)); paintStreet(moodOf(o.hour)); }
+  if (typeof o.hour === "number") { hourNow = o.hour; weather = o.weather || "clear"; extras = { fest: !!o.fest, december: !!o.december }; paintView(moodOf(o.hour)); }
   const ph = o.phase || (o.open ? "service" : "closed");
   setService(o);
   if (ph !== "closed") { needPeople(V.id === "fine" ? "butler" : "waiter"); needPeople("chef"); }
@@ -1603,8 +1477,8 @@ function loop(ms) {
     if (bartender.seated) idle(bartender, t);
     else { bartender.g.position.z = bartender.home.z + Math.sin(t * 0.35 * pace) * bartender.sway; bartender.armR.rotation.x = -0.8 + Math.sin(t * 5 * pace) * 0.5; }
   }
-  if (V.smokers) for (const p of V.smokers) { // off, out to the rail, a smoke looking at the view, back in
-    const on = svc && svcOpen; if (!on && p.st !== "off") { p.st = "off"; p.g.visible = false; p.path = []; }
+  if (V.smokers) for (const p of V.smokers) { // off, out to the rail, a smoke looking at the view, back in (not in the rain)
+    const on = svc && svcOpen && weather !== "rain"; if (!on && p.st !== "off") { p.st = "off"; p.g.visible = false; p.path = []; }
     if (!on) continue;
     p.timer -= dt;
     if (p.st === "off" && p.timer <= 0) { p.st = "out"; p.g.visible = true; p.g.position.set(-1.6, 0, -6.6); p.path = [{ x: -1.6, z: -8.3 }, { x: p.spot.x, z: -8.3 }, { x: p.spot.x, z: p.spot.z }]; }
@@ -1614,6 +1488,15 @@ function loop(ms) {
       const drag = Math.max(0, Math.sin(t * 0.55 + p.phase)); p.armR.rotation.x = -0.5 - drag * 2.0; p.armR.rotation.z = drag * 0.35;
       if (p.timer <= 0) { p.st = "in"; p.armR.rotation.z = 0; p.path = [{ x: p.spot.x, z: -8.3 }, { x: -1.6, z: -8.3 }, { x: -1.6, z: -6.6 }]; }
     } else if (p.st === "in") { if (step(p, dt)) { p.st = "off"; p.g.visible = false; p.timer = rand(30, 90); } }
+  }
+  if (V.id === "pizza" && camKey === "street") {
+    town.tick(t);
+    const n = !readyKinds.has("guest") || hourNow < 6.5 ? 0 : hourNow < 11 ? 3 : hourNow < 23 ? 6 : 1, wetNow = weather === "rain";
+    strollers.forEach((p, i) => {
+      p.g.visible = i < n; p.umbrella.visible = wetNow; if (i >= n) return;
+      if (step(p, dt * (wetNow ? 1.25 : 1))) { p.way = -p.way; p.g.position.x = p.way > 0 ? -38 : 12.5; p.path = [{ x: p.way > 0 ? 12.5 : -38, z: p.z }]; }
+      p.g.position.y += 0.06; if (wetNow) { p.armR.rotation.x = -0.5; if (p.real) p.elbowR.rotation.x = -1.9; }
+    });
   }
   if (V.pianist && V.pianist.g.visible) {
     const P = V.pianist, a = P.real ? -0.55 : -1.25; P.armL.rotation.x = a + Math.sin(t * 6.3) * 0.08; P.armR.rotation.x = a + Math.sin(t * 5.1 + 1) * 0.08; P.body.rotation.y = Math.sin(t * 0.8) * 0.1;
@@ -1628,7 +1511,7 @@ function loop(ms) {
   }
   if (V.dressing) V.dressing.tick(t);
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
-  film.u.time.value = t % 100; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
+  film.u.time.value = t % 100; TIME.value = t; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
   film.render();
 }
 /* chefs: a kitchen's rhythm rather than a loop. Each works at a station for a while (plating at the pass with small, unhurried
