@@ -5,7 +5,7 @@
 
 /* ---------- tokens ---------- */
 :root:root:root body.warm{font-variant-numeric:lining-nums;
- --w-bg:#110d0a;--w-card:#1b1511;--w-card2:#231b15;--w-ink:#efe4d1;--w-mute:#a8977f;--w-line:#3a2d22;--w-brass:#c9a35f;
+ --w-bg:#110d0a;--w-card:#1b1511;--w-card2:#231b15;--w-ink:#efe4d1;--w-mute:#a8977f;--mute:var(--w-mute);--w-line:#3a2d22;--w-brass:#c9a35f;
  --w-terra:#c9a35f;--w-tom:#e07a68;--w-olive:#b6bf78;--w-basil:#8fbf86;--w-gold:#d8b26a;--w-wood:#a77b53;
  --w-sh:0 1px 0 rgba(255,236,200,.04) inset,0 18px 36px -26px rgba(0,0,0,.95);
  --lx-head:"Cormorant Garamond","EB Garamond",Georgia,serif;
@@ -41,7 +41,7 @@ body.warm .app{background:radial-gradient(120% 60% at 50% -10%,rgba(201,163,95,.
 .w-card h4,.w-h4,.w-kicker,.g-h5{font-weight:600;letter-spacing:.16em;color:var(--w-brass)}
 .w-kicker{color:var(--w-mute)}
 .w-mini>div{border-radius:8px;background:rgba(0,0,0,.22);border:1px solid rgba(255,236,200,.05)}
-.w-mini span{letter-spacing:.1em;font-weight:600}
+.w-mini span{letter-spacing:.06em;font-weight:600}
 .w-mini b{font-family:var(--lx-head);font-size:22px;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
 .w-mode{min-height:104px}
 .w-mode .i{color:var(--w-brass);stroke-width:1.4}

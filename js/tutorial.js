@@ -120,11 +120,15 @@ function start(){S.off=0;delete S.w;delete S.pdish;delete S.padas;delete S.cdish
 
 /* ---------- the one-time offer, on the first game screen opened ---------- */
 function hideOffer(){if(offerEl){offerEl.remove();offerEl=null}}
+// on the title page the offer sits above the gold button, never over it
+function clearGo(){const g=offerEl&&document.querySelector(".tp-go");if(!g)return;const r=g.getBoundingClientRect(),o=offerEl.getBoundingClientRect(),up=innerHeight-r.top+12;
+ if(r.right>o.left&&r.left<o.right&&up+offerEl.offsetHeight<innerHeight-60)offerEl.style.bottom=up+"px"}
+addEventListener("resize",clearGo);
 function offer(){if(offerEl||box||S.done||S.off||sheet)return;const mid=S.s>0;if(S.seen&&!mid)return;
  offerEl=document.createElement("section");offerEl.className="bt-offer";offerEl.setAttribute("role","dialog");offerEl.setAttribute("aria-label","Blake's tour");
  offerEl.innerHTML=`<div class="bt-row">${pic("welcome","bt-face")}<div class="bt-txt"><h3>${mid?"Carry on the tour?":"New here? I'm Blake."}</h3><p>${mid?`You stopped at step ${S.s+1} of ${STEPS.length}.`:"I run your restaurants. Want a quick look round? Eight short steps, with two quick decisions."}</p></div></div>
  <div class="bt-nav"><button class="bt-skip" data-o="no">Not now</button><span></span>${mid?'<button class="w-btn ghost" data-o="again">Start again</button>':""}<button class="w-btn" data-o="go">${mid?"Carry on":"Show me round"}</button></div>`;
- document.body.appendChild(offerEl);
+ document.body.appendChild(offerEl);clearGo();
  offerEl.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const k=b.dataset.o;hideOffer();if(k=="no"){S.off=1;S.s=-1;S.seen=1;keep();toast("No worries. The tour is under More, and my picture up top answers questions.")}else if(k=="again")start();else go(mid?S.s:0)})}
 const GAME=/^(sam|sam-(title|cams|floor|menu|staff|decor|more|fine|pizza))?$/;
 function check(){if(!box&&GAME.test(location.hash.slice(1)))setTimeout(()=>{if(GAME.test(location.hash.slice(1)))offer()},900);else hideOffer()}
