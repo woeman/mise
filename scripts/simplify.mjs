@@ -10,7 +10,7 @@ const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true);
 let o = 8;
 const pos = new Float32Array(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + nv * 12)); o += nv * 12;
 const attr = new Float32Array(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + nv * 8)); o += nv * 8;
-const lock = new Uint8Array(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + nv)); o += nv;
+const lock = new Uint8Array(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + nv)); o += nv; o += (4 - o % 4) % 4;
 const target = dv.getFloat32(o, true); o += 4;
 const idx = new Uint32Array(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + ni * 4));
 const want = Math.floor(ni * target / 3) * 3;
