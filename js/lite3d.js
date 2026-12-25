@@ -13,7 +13,7 @@ import * as THREE from "three";
 const SIMPLIFIER = "https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js";
 const KEY = "mise-3d", DAYS = 3;
 // each stage: the smallest thing drawn and the smallest thing with a shadow (in pixels), and how many frames between shadow redraws
-const LEVELS = [{ see: 1.2, cast: 5, every: 3 }, { see: 2.5, cast: 9, every: 5 }, { see: 5, cast: 16, every: 9 }];
+const LEVELS = [{ see: 1.2, cast: 5, every: 3 }, { see: 1.6, cast: 9, every: 5 }, { see: 2.5, cast: 16, every: 9 }];
 
 /* stages: what step() runs through, in order: a level (0 to 2), or a function that returns false when it has nothing left to drop */
 export function makeLite(renderer, camera, stages) {

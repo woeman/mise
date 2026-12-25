@@ -28,6 +28,12 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(500);
   const early = asked.filter(u => /room3d|three@|\.glb/.test(u)); // the title page is a picture: no 3D with it
   if (early.length) errors.push('the title page loaded 3D files: ' + early.join(', '));
+  // the title page fetches the 3D code ahead of time: every file room3d.js needs should be on that list, or the first camera waits for a chain of downloads
+  const code = f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), needs = new Set(['room3d']);
+  for (const f of needs) for (const m of code(f).matchAll(/^import .*from "\.\/([\w-]+)\.js"/gm)) needs.add(m[1]);
+  const listed = new Set(JSON.parse(code('game').match(/const ROOM_JS=(\[.*?\])/)[1]));
+  for (const f of needs) if (!listed.has(f)) errors.push(`js/${f}.js is missing from ROOM_JS in js/game.js`);
+  for (const f of listed) if (!needs.has(f)) errors.push(`ROOM_JS in js/game.js lists js/${f}.js, which the 3D room doesn't use`);
   await page.waitForSelector('.bt-offer', { timeout: 5000 }).catch(() => errors.push("Blake's offer did not show"));
   await page.waitForTimeout(600); // the offer slides in
   const covered = await page.evaluate(() => { const o = document.querySelector('.bt-offer'), g = document.querySelector('.tp-go'); if (!o || !g) return false; const a = o.getBoundingClientRect(), b = g.getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom; });
