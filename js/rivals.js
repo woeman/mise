@@ -27,8 +27,8 @@ function round(now=Date.now()){const d=Date.parse(SAM.syd(now).ymd)/SAM.DAY-1,i=
  return{n,g,mv:g.moves[Math.floor(n/B.length)%g.moves.length],next:i>=3?"Tuesday":"Friday"}}
 const rvOf=s=>{const v=s.m.rv||(s.m.rv={});v.done=v.done||{};v.beat=v.beat||{};v.fx=v.fx||{};return v};
 const beaten=s=>Object.keys(rvOf(s).beat).length;
-const KINDS=["win","hold","backfire"];
-const order=n=>mix("rv"+n,KINDS);
+// where the winning reply sits: evenly first, second and third over twelve rounds, in no obvious pattern
+const order=n=>{const o=mix("rv"+n,["hold","backfire"]);o.splice(+"021102210120"[n%12],0,"win");return o};
 const EFFECT={win:g=>`3% more guests at ${venue(g.after)} for a week`,hold:()=>"Honours even",backfire:g=>`A small knock to ${venue(g.after)}'s reputation`};
 function answer(kind){const s=st(),v=rvOf(s),{n,g,mv}=round();if(v.done[n])return;const o=mv[kind];v.done[n]=kind;
  for(const k of Object.keys(v.done))if(+k<n-12)delete v.done[k];
