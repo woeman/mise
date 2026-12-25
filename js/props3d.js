@@ -149,43 +149,25 @@ export function posy(part, x, y, z) {
 /* ---------- Poly Haven's models: loaded once, placed by the lists below, merged into one mesh a room ---------- */
 // id, x, y, z, turn, scale, tip about x, tip about z
 const PRONTO = () => {
-  const L = [], add = (...a) => L.push(a), B = 0.9; // B: the back counter's top
-  // the back counter, left to right: vegetables being cut, dough bowls, sauce pots, bread, crates below the shelf
-  add("wooden_cutting_board", -1.9, B, -6.72, 0.1, 1.15); add("yellow_onion", -1.98, B + 0.045, -6.72, 0, 1.2); add("yellow_onion", -1.8, B + 0.045, -6.66, 2, 1.1); add("yellow_onion", -1.84, B + 0.045, -6.8, 4, 1.15);
-  add("wooden_bowl_01", -1.25, B, -6.75, 0, 1.15); for (const [x, z, y] of [[-0.06, 0, 0.06], [0.05, 0.05, 0.06], [0.04, -0.06, 0.06], [0, 0, 0.12]]) add("lemon", -1.25 + x, B + y + 0.05, -6.75 + z, x * 40, 1.1, 1.4, x * 9);
-  add("brass_pot_01", -0.5, B, -6.76, 0.4, 1.1); add("brass_pot_02", 0.05, B, -6.74, 0.2, 1.1); add("pot_enamel_01", 0.65, B, -6.74, 0.5, 1.25);
-  add("metal_jug", 1.15, B, -6.78, 2.2, 1.05); add("wooden_cutting_board", 1.75, B, -6.74, 0, 1.2); add("hamburger_buns", 1.75, B + 0.045, -6.78, 0.1, 1.05); add("hamburger_buns", 1.75, B + 0.045, -6.67, 0.2, 1);
-  add("wooden_cutting_board", 2.5, B, -6.72, -0.15, 1.15); add("wooden_spoon", 2.75, B + 0.045, -6.68, 0.9, 1.2); add("food_pomegranate_01", 2.4, B + 0.045, -6.72, 0, 1); add("food_lime_01", 2.54, B + 0.045, -6.66, 1, 1.1);
-  add("wooden_bowl_02", 3.0, B, -6.7, 0, 1.6); add("wooden_bowl_02", 3.28, B, -6.78, 1, 1.6); add("jug_01", 3.75, B, -6.76, 0.4, 1.2); add("brass_pot_02", 4.3, B, -6.74, -0.3, 1.1); add("carrot_cake", 4.85, B + 0.01, -6.72, 0.5, 1.15);
-  add("wooden_crate_01", 5.7, B, -6.76, 0, 0.8);
-  // the shelf above: pots standing on it, pans hung below by the handle
-  for (const [id, x, r] of [["brass_pot_01", -2.1, 0.2], ["brass_pot_02", -1.3, 0], ["metal_jug", -0.6, 1], ["brass_pot_01", 0.4, 1.2], ["pot_enamel_01", 1.3, 0.3], ["brass_pot_02", 2.2, 0.4], ["jug_01", 3.0, 2.6], ["brass_pot_01", 3.9, 2], ["brass_pot_02", 4.9, 0], ["metal_jug", 5.7, 2]]) add(id, x, 2.13, -6.95, r, 1.05);
-  for (let i = 0; i < 13; i++) add("brass_pan_01", -2.2 + i * 0.7, 1.68, -6.86, 0, 1.05 + (i % 3) * 0.14, Math.PI / 2);
+  const L = [], add = (...a) => L.push(a); // the kitchen's are in js/detail-kitchens.js
   // the bar: a bowl of lemons, limes on a board, a cake, a jug
   const T = 1.16, X = -8.45;
   add("wooden_bowl_01", X, T, -4.4, 0, 1); for (const [x, z, y] of [[-0.05, 0, 0.05], [0.05, 0.04, 0.05], [0.03, -0.06, 0.05], [0, 0, 0.11]]) add("lemon", X + x, T + y + 0.05, -4.4 + z, z * 40, 1.05, 1.4, x * 9);
   add("carrot_cake", X, T, -0.85, 0, 1.15); add("strawberry_chocolate_cake", X, T, 1.55, 0.6, 1.1); add("metal_jug", X, T, 3.55, 1.2, 1);
   add("wooden_cutting_board", X, T, -2.6, 1.5, 0.9); for (const [x, z] of [[0, 0.06], [0.05, -0.03], [-0.05, -0.05]]) add("food_lime_01", X + x, T + 0.04, -2.6 + z, z * 30, 1.05);
-  // crates of apples and onions by the end of the pass
-  add("wooden_crate_01", 7.15, 0.01, -6.55, 0.15, 1); add("wooden_crate_01", 7.15, 0.35, -6.55, -0.08, 0.95);
   return L;
 };
 const MARGINE = () => {
-  const L = [], add = (...a) => L.push(a), Y = 0.94;
-  // pans hung by the handle on the rail over the range
-  [1.5, 1.2, 1.4, 1.05, 1.5, 1.2, 1.3].forEach((s, i) => add("brass_pan_01", 9.9, 2.33 - 0.33 * s, -6.15 + i * 0.6, 0, s, Math.PI / 2, 0, -Math.PI / 2));
-  // the side counter: herbs and lemons to hand, bowls, a jug, desserts to go
-  add("wooden_cutting_board", 8.0, Y, -1.6, 0.05, 1.05); add("lemon", 7.92, Y + 0.095, -1.6, 0, 1.05, 1.4); add("lemon", 8.03, Y + 0.095, -1.54, 2, 1.05, 1.5); add("yellow_onion", 8.1, Y + 0.04, -1.66, 0, 1.1);
-  add("wooden_bowl_02", 8.45, Y, -1.52, 0, 1.4); add("wooden_bowl_02", 8.62, Y, -1.7, 1, 1.4); add("strawberry_chocolate_cake", 8.98, Y, -1.6, 0.4, 1.1); add("metal_jug", 9.36, Y, -1.62, 1, 0.95); add("brass_pot_01", 9.7, Y, -1.6, 0.5, 0.95);
-  add("brass_pot_02", 9.45, 0.956, -3.8, Math.PI / 2, 0.85);
+  const L = [], add = (...a) => L.push(a); // the kitchen's are in js/detail-kitchens.js
   // the bar: citrus, and a cake on the marble
   const T = 1.14, X = -8.3;
   add("wooden_bowl_01", X, T, 3.75, 0, 0.9); for (const [x, z, y] of [[-0.05, 0, 0.05], [0.05, 0.03, 0.05], [0, 0, 0.1]]) add("lemon", X + x, T + y + 0.04, 3.75 + z, z * 40, 1, 1.4, x * 9);
   add("food_lime_01", X + 0.03, T + 0.07, 3.69, 0, 1); add("carrot_cake", X, T, 5.9, 0, 1.1);
   return L;
 };
-export function dressRooms({ pizza, fine, vases, breads }) {
-  return new GLTFLoader().loadAsync(new URL("../art/props/props.glb", import.meta.url).href).then(({ scene }) => {
+// a sheet of models packed by scripts/build-props.mjs: each model's shape by name, and the one material they share
+export function loadProps(file) {
+  return new GLTFLoader().loadAsync(new URL("../art/props/" + file, import.meta.url).href).then(({ scene }) => {
     const geos = {}; let mat;
     scene.updateMatrixWorld(true);
     scene.traverse(o => {
@@ -196,11 +178,18 @@ export function dressRooms({ pizza, fine, vases, breads }) {
       geos[o.name] = g.applyMatrix4(o.matrixWorld);
     });
     mat.envMapIntensity = 1.4; mat.map.anisotropy = 4;
-    const build = (list, group) => {
-      const m = new THREE.Mesh(mergeGeometries(list.filter(a => geos[a[0]]).map(([id, x, y, z, ry, s, rx, tz, turn]) => { const g = geos[id].clone(); if (turn) { g.applyMatrix4(at(0, 0, 0, 0, s, rx)); return g.applyMatrix4(at(x, y, z, turn)); } return g.applyMatrix4(at(x, y, z, ry, s, rx, tz)); })), mat);
-      m.castShadow = m.receiveShadow = true; group.add(m);
-    };
-    build(PRONTO().concat(breads.flatMap(([x, y, z, r]) => [["wooden_bowl_01", x, y, z, r, 0.58], ["hamburger_buns", x, y + 0.022, z, r, 0.42], ["hamburger_buns", x, y + 0.032, z, r + 1.6, 0.42]])), pizza);
-    build(MARGINE().concat(vases.map(([x, y, z]) => ["ceramic_vase_03", x, y, z, 0, 0.33])), fine);
+    return { geos, mat };
+  });
+}
+// a list of [model, x, y, z, turn, scale, tip about x, tip about z] as one mesh
+export function propMesh({ geos, mat }, list) {
+  const m = new THREE.Mesh(mergeGeometries(list.filter(a => geos[a[0]]).map(([id, x, y, z, ry, s, rx, tz, turn]) => { const g = geos[id].clone(); if (turn) { g.applyMatrix4(at(0, 0, 0, 0, s, rx)); return g.applyMatrix4(at(x, y, z, turn)); } return g.applyMatrix4(at(x, y, z, ry, s, rx, tz)); })), mat);
+  m.castShadow = m.receiveShadow = true; return m;
+}
+export function dressRooms({ pizza, fine, vases, breads, extra }) { // extra: the kitchens' own lists
+  return loadProps("props.glb").then(set => {
+    const build = (list, group) => group.add(propMesh(set, list));
+    build(PRONTO().concat(extra.pizza, breads.flatMap(([x, y, z, r]) => [["wooden_bowl_01", x, y, z, r, 0.58], ["hamburger_buns", x, y + 0.022, z, r, 0.42], ["hamburger_buns", x, y + 0.032, z, r + 1.6, 0.42]])), pizza);
+    build(MARGINE().concat(extra.fine, vases.map(([x, y, z]) => ["ceramic_vase_03", x, y, z, 0, 0.33])), fine);
   });
 }

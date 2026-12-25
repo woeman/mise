@@ -2,13 +2,18 @@
 // Each model is thinned to a few hundred triangles and all of them share one texture sheet, so the room draws them in one go.
 //   1. node scripts/build-props.mjs --list            prints the model ids; download each one's 1k glTF into <dir>/<id>/
 //   2. NODE_PATH=<folder with the packages below>/node_modules node scripts/build-props.mjs <dir>
+// Add --kitchen to either step for the second set, art/props/kitchen.glb: the kitchens' and cellars' own props.
 // Packages: @gltf-transform/core, @gltf-transform/extensions, @gltf-transform/functions, meshoptimizer, sharp.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 // id: triangles to aim for
-const ITEMS = {
+const KITCHEN = process.argv.includes("--kitchen"); if (KITCHEN) process.argv.splice(process.argv.indexOf("--kitchen"), 1);
+const ITEMS = KITCHEN ? {
+  wine_barrel_01: 760, wooden_crate_02: 420, oil_tin: 260, wooden_bucket_01: 420, korean_fire_extinguisher_01: 420, croissant: 260,
+  wooden_lantern_01: 560, plastic_crate_02: 700, sweet_potato: 120, food_ginger_01: 160, wicker_basket_02: 900, brass_goblets: 700
+} : {
   lemon: 120, yellow_onion: 200, food_apple_01: 160, food_lime_01: 120, food_pomegranate_01: 180, hamburger_buns: 420,
   wooden_cutting_board: 140, wooden_bowl_01: 360, wooden_bowl_02: 260, wooden_spoon: 160, wooden_crate_01: 520,
   brass_pan_01: 420, brass_pot_01: 460, brass_pot_02: 460, pot_enamel_01: 560, jug_01: 420, metal_jug: 420,
@@ -24,8 +29,8 @@ const { weld, simplify, flatten, join, dequantize, quantize } = require("@gltf-t
 const { MeshoptSimplifier } = require("meshoptimizer");
 const sharp = require("sharp");
 
-const dir = process.argv[2], out = path.join(path.dirname(fileURLToPath(import.meta.url)), "../art/props/props.glb");
-const COLS = 5, ROWS = 4, CELL = 256, OCELL = 128, PAD = 0.02; // the sheet: 5 by 4 cells
+const dir = process.argv[2], out = path.join(path.dirname(fileURLToPath(import.meta.url)), "../art/props/" + (KITCHEN ? "kitchen.glb" : "props.glb"));
+const COLS = KITCHEN ? 4 : 5, ROWS = KITCHEN ? 3 : 4, CELL = 256, OCELL = 128, PAD = 0.02; // the sheet: 5 by 4 cells, or 4 by 3
 await MeshoptSimplifier.ready;
 const io = new NodeIO(), doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene();
 const colour = [], orm = [];

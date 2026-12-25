@@ -53,7 +53,7 @@ const artM = (() => {
   cell("glowwin", (w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#ffd590"); g.addColorStop(1, "#c4742e"); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { x.fillStyle = "rgba(60,24,12,.55)"; const X = rnd(10, w - 10), H = rnd(30, 52); x.beginPath(); x.ellipse(X, h, 12, H * 0.72, 0, 0, 7); x.fill(); x.beginPath(); x.arc(X, h - H * 0.72 - 6, 8, 0, 7); x.fill(); } });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide });
 })();
-const matteM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), metalM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.27, metalness: 0.88, envMapIntensity: 1.3 }), glowM = new THREE.MeshBasicMaterial({ vertexColors: true });
+export const matteM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), metalM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.27, metalness: 0.88, envMapIntensity: 1.3 }), glowM = new THREE.MeshBasicMaterial({ vertexColors: true });
 // the lit windows seen from the street: their own copy, dimmed when the restaurant is shut
 export const windowM = new THREE.MeshBasicMaterial({ map: artM.map });
 
@@ -75,7 +75,7 @@ function makeKit(group) {
   };
   return {
     matte: tinted(lists.matte), metal: tinted(lists.metal), glow: tinted(lists.glow), art: pic(lists.art), win: pic(lists.win),
-    done() { for (const [k, m] of [["matte", matteM], ["metal", metalM], ["glow", glowM], ["art", artM], ["win", windowM]]) if (lists[k].length) { const o = new THREE.Mesh(mergeGeometries(lists[k]), m); o.castShadow = k === "matte" || k === "metal"; o.receiveShadow = true; group.add(o); } }
+    done() { for (const [k, m] of [["matte", matteM], ["metal", metalM], ["glow", glowM], ["art", artM], ["win", windowM]]) if (lists[k].length) { const o = new THREE.Mesh(mergeGeometries(lists[k]), m); o.castShadow = !group.userData.noShadow && (k === "matte" || k === "metal"); /* a group of tiny things can skip shadows */ o.receiveShadow = true; group.add(o); } }
   };
 }
 const indexed = g => { g.setIndex([...Array(g.attributes.position.count).keys()]); return g; };
