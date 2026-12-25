@@ -85,9 +85,11 @@ function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&
  el.innerHTML=photoHTML(" wait","Connecting to the camera…");
  load3d().then(()=>{if(el.isConnected){el.innerHTML="";go()}},()=>{if(el.isConnected)fail(el,window.ROOM3D_FAILED?"":"The 3D camera didn't load. Try again in a moment.")})}
 const T3="https://cdn.jsdelivr.net/npm/three@0.170.0/",T3X=["utils/BufferGeometryUtils","utils/SkeletonUtils","loaders/GLTFLoader"];
+// every file room3d.js pulls in, so none waits for another to arrive first (the smoke test checks this list)
+const ROOM_JS=["room3d","lite3d","light3d","props3d","detail3d","detail-pronto","detail-margine","detail-kitchens","detail-outside","detail-cellar","kitchen-fx","margine-art"];
 let warmed=false;
 function warm3d(){if(warmed||window.ROOM3D||(navigator.connection&&navigator.connection.saveData))return;warmed=true;
- for(const u of["js/room3d.js",T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
+ for(const u of[...ROOM_JS.map(x=>`js/${x}.js`),T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
 function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}

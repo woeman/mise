@@ -6,7 +6,6 @@
 import * as THREE from "three";
 
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _i = new THREE.Matrix4();
-const HIDDEN = 7; // a layer no camera looks at
 
 // where the tank stands (inside the glass), and what it clears away: [x0, x1, z0, z1, up to y]
 export const TANKS = {
@@ -21,6 +20,7 @@ export function unlocks(ctx) {
   let want = {}, clock = 0;
 
   /* ---------- clearing ---------- */
+  const things = v => v.group.children.reduce((n, o) => n + !o.userData.batch, 0);
   const people = () => { const s = new Set(); ctx.everyone.forEach(p => s.add(p.g)); return s; };
   function clearing(v) {
     const on = state[v.id] || {}, T = TANKS[v.id].clear, S = SITE[v.id], skip = people(); v.tables.concat(v.allTables || []).forEach(t => skip.add(t.plates));
@@ -32,7 +32,7 @@ export function unlocks(ctx) {
       (on.moon && (ax > S[1] || bx < S[0] || az > S[3] || bz < S[2] || by < -0.6 || bz > S[3] + 1.5 || az < S[2] - 1.5 || bx > S[1] + 4 || ax < S[0] - 4));
     v.group.updateMatrixWorld(true);
     const visit = o => {
-      if (skip.has(o)) return;
+      if (skip.has(o) || o.userData.batch) return; // js/lite3d.js draws the guests' plates in batches, which come and go
       if (o.isMesh && !o.isSkinnedMesh && o !== v.candles.flames) o.isInstancedMesh ? many(o) : one(o);
       o.children.forEach(visit);
     };
@@ -47,9 +47,8 @@ export function unlocks(ctx) {
         // a painted backdrop: far bigger than the room, so it goes whole
         const B = new THREE.Box3().setFromBufferAttribute(new THREE.BufferAttribute(at, 3)), s = B.getSize(_v); r.sky = Math.max(s.x, s.y, s.z) > 32 && !!o.material.isMeshBasicMaterial;
       }
-      if (r.sky) { on.moon ? o.layers.set(HIDDEN) : o.layers.set(0); return; }
       const keep = [], B = r.box; let cut = false;
-      for (let t = 0; t < r.ix.length; t += 3) { const k = t * 2; if (gone(B[k], B[k + 1], B[k + 2], B[k + 3], B[k + 4], B[k + 5])) cut = true; else keep.push(r.ix[t], r.ix[t + 1], r.ix[t + 2]); }
+      for (let t = 0; t < r.ix.length; t += 3) { const k = t * 2; if (r.sky ? on.moon : gone(B[k], B[k + 1], B[k + 2], B[k + 3], B[k + 4], B[k + 5])) cut = true; else keep.push(r.ix[t], r.ix[t + 1], r.ix[t + 2]); }
       if (r.cut) { r.cut.dispose(); r.cut = null; }
       if (!cut) { o.geometry = r.full; return; }
       const c = r.cut = new THREE.BufferGeometry(); for (const n in r.full.attributes) c.setAttribute(n, r.full.attributes[n]);
@@ -69,7 +68,7 @@ export function unlocks(ctx) {
     // candle flames follow their list of spots; one that's gone burns a long way off
     const c = v.candles; c.home = c.home || c.spots.map(s => s.slice());
     c.home.forEach(([x, z], i) => { const X = gone(x, 0.8, z, x, 0.9, z) ? 9999 : x; c.spots[i][0] = X; c.geo.attributes.position.setX(i, X); }); c.geo.attributes.position.needsUpdate = true;
-    v.groupSize = v.group.children.length;
+    v.groupSize = things(v);
   }
 
   /* ---------- the tables and the aisles ---------- */
@@ -87,7 +86,7 @@ export function unlocks(ctx) {
 
   function build(v, k, make) {
     if (parts[v.id][k]) return;
-    const kids = v.group.children.length, p = make(v); parts[v.id][k] = p; v.group.add(p.group); if (v.groupSize) v.groupSize += v.group.children.length - kids;
+    const kids = things(v), p = make(v); parts[v.id][k] = p; v.group.add(p.group); if (v.groupSize) v.groupSize += things(v) - kids;
   }
   const FILES = { orca: () => import("./orca3d.js").then(m => m.ready.then(() => m)).then(m => v => m.orcaTank(TANKS[v.id], v, ctx)), moon: () => import("./moon3d.js").then(m => m.ready.then(() => m)).then(m => v => m.moon(SITE[v.id], v, ctx)) };
   function apply() {
@@ -110,7 +109,7 @@ export function unlocks(ctx) {
     // after each frame's people have moved, before it is drawn
     tick(dt, t) {
       const v = ctx.V; clock += dt;
-      if (clock > 1) { clock = 0; const on = state[v.id]; if (on && (on.orca || on.moon) && v.group.children.length > v.groupSize) clearing(v); } // props that arrived late
+      if (clock > 1) { clock = 0; const on = state[v.id]; if (on && (on.orca || on.moon) && things(v) > v.groupSize) { clearing(v); ctx.trim(); } } // props that arrived late
       for (const p of live()) p.tick(dt, t);
     },
     frame(cam) { for (const p of live()) if (p.frame) p.frame(cam); },
