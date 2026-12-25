@@ -230,7 +230,7 @@ export function orcaTank(T, v, ctx) {
     if (q < 2 * A) return [A - q, -w(q / 2 / A)]; q -= 2 * A;
     return [-A - Math.sin(q / R) * R, -Math.cos(q / R) * R];
   };
-  let q = 0.1, y = Y0 + 1.1, speed = 1, beat = 0, roll = 0, leap = null, rest = 5, over = false, tailOver = false, blow = 0, cheer = 0;
+  let q = 0.1, y = Y0 + 1.1, speed = 1, beat = 0, roll = 0, leap = null, rest = 5, over = false, tailOver = false, blow = 0, cheer = 0, leaps = 0; const splashAt = new THREE.Vector3();
   const trail = []; // where the nose has been, newest first: x, y, z and how far it had swum
   let swum = 0;
   const lowest = Y0 + girth + 0.12, highest = SURF - girth * 0.95;
@@ -264,7 +264,7 @@ export function orcaTank(T, v, ctx) {
     U.flap.value = 0.12 + Math.sin(beat * 0.5) * 0.16 + (leap ? 0.5 : 0);
     // through the surface: going up, coming down, and the tail after it
     const nose = P[1].y > SURF, tail = P[N - 3].y > SURF;
-    if (nose !== over) { over = nose; if (leap || !nose) { splash(P[1].x, P[1].z, nose ? 34 : 62, nose ? 2.4 : 3.1); if (nose) cheer = 3.4; } }
+    if (nose !== over) { over = nose; if (leap || !nose) { splash(P[1].x, P[1].z, nose ? 34 : 62, nose ? 2.4 : 3.1); if (nose) { cheer = 3.4; leaps++; splashAt.set(P[1].x, 2, P[1].z); } } }
     if (tail !== tailOver) { tailOver = tail; splash(P[N - 3].x, P[N - 3].z, 22, 1.8); }
     blow -= dt; if (!leap && blow <= 0 && P[2].y > highest - 0.12) { blow = 7; splash(P[2].x, P[2].z, 16, 1.0, true); } // a breath at the top
   }
@@ -295,7 +295,8 @@ export function orcaTank(T, v, ctx) {
       cheer -= dt;
       if (cheer > 0) for (const g of ctx.guests) if (g.seated && g.g.visible) { // arms up for the leap
         const late = (g.phase * 0.37) % 0.5, k = smooth(0, 0.45, 3.4 - late - cheer) * smooth(0, 0.7, cheer), near = smooth(9, 5, Math.hypot(Math.max(T.x0 - g.g.position.x, 0, g.g.position.x - T.x1), Math.max(T.z0 - g.g.position.z, 0, g.g.position.z - T.z1))), a = k * near; if (a < 0.02 || (g.phase * 1.7) % 1 > 0.72) continue;
-        g.armL.rotation.x = lerp(g.armL.rotation.x, -2.75 + Math.sin(t * 9 + g.phase) * 0.12, a); g.armR.rotation.x = lerp(g.armR.rotation.x, -2.7 - Math.sin(t * 8 + g.phase) * 0.12, a); if (g.real) { g.elbowL.rotation.x = lerp(g.elbowL.rotation.x, -0.3, a); g.elbowR.rotation.x = lerp(g.elbowR.rotation.x, -0.35, a); }
+        if (g.real) { if (cheer < 3.35 && g.cheered !== leaps) { g.cheered = leaps; ctx.cheer(g, t, splashAt); } continue; }
+        g.armL.rotation.x = lerp(g.armL.rotation.x, -2.75 + Math.sin(t * 9 + g.phase) * 0.12, a); g.armR.rotation.x = lerp(g.armR.rotation.x, -2.7 - Math.sin(t * 8 + g.phase) * 0.12, a);
       }
     }
   };

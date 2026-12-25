@@ -92,6 +92,7 @@ function many(geo, mat, list, shadow) {
 export function lay(tables, fine) {
   const g = new THREE.Group(), glasses = [], waters = [], knives = [], forks = [], napkins = [];
   for (const t of tables) for (const s of t.seats) {
+    const at_ = s.laid = {}; at_.glass = [null, glasses.length]; if (t.room !== "bar") at_.fork = [null, forks.length]; // which glass and fork are this seat's, so a guest can pick them up (people3d.js)
     const p = place(t, s), side = k => [p.x + p.rx * k, p.y, p.z + p.rz * k], w = glassSpot(p);
     glasses.push(at(w[0], w[1], w[2]).clone());
     if (t.room === "bar") continue;
@@ -99,7 +100,9 @@ export function lay(tables, fine) {
     const k = side(0.185), f = side(-0.19); // on a napkin to the left, the fork; to the right, the knife
     knives.push(at(k[0], p.y, k[2], s.ry).clone()); napkins.push(at(f[0], p.y + 0.004, f[2], s.ry).clone()); forks.push(at(f[0], p.y + 0.008, f[2], s.ry).clone());
   }
-  g.add(many(NAPKIN, fine ? linen : linenRed, napkins), many(KNIFE, silver, knives), many(FORK, silver, forks), many(TUMBLER, glassM, waters), many(WINE, glassM, glasses));
+  const forkM = many(FORK, silver, forks), wineM = many(WINE, glassM, glasses); wineM.frustumCulled = forkM.frustumCulled = false;
+  g.add(many(NAPKIN, fine ? linen : linenRed, napkins), many(KNIFE, silver, knives), forkM, many(TUMBLER, glassM, waters), wineM);
+  for (const t of tables) for (const s of t.seats) { s.laid.glass[0] = wineM; if (s.laid.fork) s.laid.fork[0] = forkM; }
   return g;
 }
 // spare glasses, on the bar and the shelves behind it

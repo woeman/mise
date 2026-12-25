@@ -160,7 +160,7 @@ export function moon(site, v, ctx) {
   }
   return {
     group,
-    on(on) { v.camsHome = v.camsHome || { dining: v.cams.dining, dining2: v.cams.dining2 }; Object.assign(v.cams, v.camsHome, on ? CAMS[v.id] : {}); if (on) return; for (const p of ctx.everyone) if (p.seated) p.g.position.y = p.seatY; },
+    on(on) { v.camsHome = v.camsHome || { dining: v.cams.dining, dining2: v.cams.dining2 }; Object.assign(v.cams, v.camsHome, on ? CAMS[v.id] : {}); if (on) return; for (const p of ctx.everyone) { p.lift = 0; if (p.seated) p.g.position.y = p.seatY; } },
     // after a camera moves: the black sky, room enough to see it, and Earth in its place in the picture
     frame(cam) {
       const box = ctx.scene.background; box.setHex(0x010207); cam.far = Math.max(cam.far, 330); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
@@ -180,7 +180,7 @@ export function moon(site, v, ctx) {
       for (const p of ctx.everyone) {
         if (!p.g.visible || p.g.parent !== v.group && !p.g.parent) continue;
         if (p.path && p.path.length) { const b = Math.abs(Math.sin(p.phase * 0.3)); p.g.position.y = b * 0.42; p.legL.rotation.x = lerp(p.legL.rotation.x, -0.5, b * 0.7); p.legR.rotation.x = lerp(p.legR.rotation.x, 0.45, b * 0.7); } // long, slow bounds
-        else if (p.seated && ph === "service" && p !== v.pianist) p.g.position.y = p.seatY + Math.max(0, Math.sin(t * 0.33 + p.phase * 2.1) - 0.25) * 0.26;
+        else if (p.seated && ph === "service" && p !== v.pianist) { p.lift = Math.max(0, Math.sin(t * 0.33 + p.phase * 2.1) - 0.25) * 0.26; p.g.position.y = p.seatY + p.lift; } // js/people3d.js keeps the lift, so a glass stays in the hand
         const out = p.g.position.z < -7.3 || p.g.position.z > 7.5;
         if (h < NH && (out || p.kind === "waiter" || p.kind === "butler") && p !== v.pianist && p.g.visible) {
           if (p.real) { p.headBone = p.headBone || p.model.getObjectByName("head"); p.headBone.getWorldPosition(head); head.y += 0.1; } else head.set(p.g.position.x, p.g.position.y + 1.62 * (p.scale || 1), p.g.position.z);
