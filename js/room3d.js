@@ -8,12 +8,11 @@
    Units are metres. x runs left (bar) to right (windows), z runs back (kitchen) to front (door). */
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { makeLite } from "./lite3d.js"; // how much of the room to draw, so phones stay smooth
 import * as LIGHT from "./light3d.js"; // how the rooms are lit through the day, and how they are filmed
 import * as CINE from "./cine3d.js"; // the camera operator: drifts, zooms and close shots
 import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
+import * as LIFE from "./people3d.js"; // the real people, what they wear and everything they do
 import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
 import { pronto, prontoPhase } from "./detail-pronto.js";
 import { margine } from "./detail-margine.js";
@@ -619,70 +618,43 @@ function drawnPerson(kind = "guest") {
   return p;
 }
 
-/* ---------- real people: MakeHuman's CC0 figures in art/people (built by scripts/build-people.py), one small skinned GLB each.
-   Each kind loads the first time the room needs it (needPeople: staff from prep on, diners only for a service). Once a kind has loaded,
-   its drawn people are dressed as real ones a few each frame, and new ones come in real from then on.
-   Their bones stand in for the drawn limbs: legL/legR are the thighs, armL/armR the upper arms, body the waist, so the code
-   that walks, seats and works people is the same for both; the real ones also bend at the knees and elbows. ---------- */
-const CAST = {
-  guest: ["guest-m1", "guest-m2", "guest-m3", "guest-m4", "guest-m5", "guest-m6", "guest-m7", "guest-m8", "guest-f1", "guest-f2", "guest-f3", "guest-f4", "guest-f5", "guest-f6", "guest-f7", "guest-f8"],
-  waiter: ["waiter-m", "waiter-f"], butler: ["butler-m", "butler-f"], chef: ["chef-m", "chef-f"]
-};
-const models = {}, everyone = new Set();
-const readyKinds = new Set(), askedKinds = new Set(), toDress = [];
-const toqueGeo = new THREE.CylinderGeometry(0.1, 0.088, 0.2, 12).translate(0, 0.1, 0), toqueMat = mat(0xf6f3ee, { roughness: 0.85 });
-function person(kind = "guest") { const p = drawnPerson(kind); p.g.userData.person = true; everyone.add(p); if (readyKinds.has(p.kind)) dress(p); return p; }
-const PERSON_SPHERE = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.5);
-function dress(p) {
-  if (p.real) return;
-  const list = (CAST[p.kind] || CAST.guest).map(id => models[id]).filter(Boolean); if (!list.length) return;
-  const src = pick(list), m = cloneSkinned(src.scene), bone = {};
-  m.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.boundingSphere = PERSON_SPHERE; } }); // a roomy sphere, so people out of shot aren't drawn
-  const held = p.armR.children.slice(); held.forEach(h => h.removeFromParent()); // anything in the drawn right hand (a cigarette) moves to the real one
-  p.drawn.forEach(o => { o.removeFromParent(); o.traverse(x => { if (x.isMesh) x.geometry.dispose(); }); });
-  p.drawn = []; p.g.add(m); p.g.scale.setScalar(1); p.scale = 1; p.skirt = null;
-  Object.assign(p, { real: true, model: m, hipH: src.hipH, body: bone.spine, hip: bone.hips, legL: bone.thigh_L, legR: bone.thigh_R, kneeL: bone.shin_L, kneeR: bone.shin_R, armL: bone.upperarm_L, armR: bone.upperarm_R, elbowL: bone.forearm_L, elbowR: bone.forearm_R });
-  held.forEach(h => { h.position.y += 0.36; bone.forearm_R.add(h); });
-  if (p.kind === "chef") {
-    const t = new THREE.Mesh(toqueGeo, toqueMat); t.position.y = src.headTop - 0.035; t.castShadow = true; bone.head.add(t);
-    p.g.scale.setScalar(1.05); p.hipH = src.hipH * 1.05; bone.head.scale.setScalar(0.9); // adult proportions: a little taller, a smaller head
-  }
-  if (p.seated) seatPose(p); else stand(p);
+/* ---------- real people: MakeHuman's CC0 figures in art/people, dressed and moved by js/people3d.js. Each cast (a job in one restaurant,
+   or its guests) loads the first time the room needs it: staff from prep on, diners only for a service. Once a cast has loaded, its drawn
+   people are dressed as real ones a few each frame, and new ones come in real from then on. ---------- */
+const everyone = new Set(), readyCasts = new Set(), askedCasts = new Set(), toDress = [];
+const house = () => target === M_ROOM ? "fine" : "pizza"; // whose guests and chefs these are
+let M_ROOM = null; // Il Margine's group, once it's being built
+function person(kind = "guest", cast) {
+  const p = drawnPerson(kind); p.cast = cast || (kind === "guest" || kind === "chef" ? kind + "-" + house() : kind);
+  p.g.userData.person = true; everyone.add(p); if (readyCasts.has(p.cast)) dress(p); return p;
 }
-function needPeople(kind) {
-  if (askedKinds.has(kind)) return; askedKinds.add(kind);
-  const L = new GLTFLoader(), ids = CAST[kind];
-  Promise.allSettled(ids.map(id => L.loadAsync("art/people/" + id + ".glb").then(g => {
-    g.scene.updateMatrixWorld(true); lite.learn(g.scene);
-    const at = name => g.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
-    models[id] = { scene: g.scene, hipH: at("thigh_L").y, headTop: (g.parser.json.extras || {}).height - at("head").y };
-  }))).then(() => {
-    if (!ids.some(id => models[id])) { askedKinds.delete(kind); return; } // none came: keep the drawn people, and try again at the next change
-    readyKinds.add(kind); everyone.forEach(p => { if (p.kind === kind && !p.real) toDress.push(p); });
-  });
+function dress(p) { if (p.real || !LIFE.dress(p)) return; if (p.seated && p.chair) sit(p, p.chair); else stand(p); }
+function needPeople(...casts) {
+  for (const cast of casts) {
+    if (askedCasts.has(cast)) continue; askedCasts.add(cast);
+    LIFE.load(cast).then(ok => {
+      if (!ok) { askedCasts.delete(cast); return; } // none came: keep the drawn people, and try again at the next change
+      readyCasts.add(cast); [...everyone].reverse().forEach(p => { if (p.cast === cast && !p.real) toDress.push(p); }); // popped from the end, so staff are dressed in order
+    });
+  }
 }
 function removePerson(p) {
   p.g.removeFromParent(); everyone.delete(p);
-  if (p.real) p.model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
+  if (p.real) LIFE.undress(p);
   else { p.body.geometry.dispose(); p.legL.geometry.dispose(); p.armL.geometry.dispose(); if (p.skirt) p.skirt.geometry.dispose(); }
 }
-// a real person sitting: thighs level, shins down, forearms on the table
-function seatPose(p) {
-  p.legL.rotation.x = p.legR.rotation.x = -Math.PI / 2; p.kneeL.rotation.x = p.kneeR.rotation.x = Math.PI / 2 - 0.08;
-  p.armL.rotation.x = p.armR.rotation.x = -0.35; p.elbowL.rotation.x = p.elbowR.rotation.x = -1.15;
-}
-function sit(p, s) {
-  p.seated = true; p.path = [];
+function sit(p, s, table = p.table) {
+  p.seated = true; p.path = []; p.chair = s;
   p.seatY = p.real ? (s.y ?? -0.36) + 0.88 - p.hipH : (s.y ?? -0.36) + 0.82 * (1 - p.scale); // the hips meet the chair whatever the height
   p.g.position.set(s.x - Math.sin(s.ry) * 0.05, p.seatY, s.z - Math.cos(s.ry) * 0.05); p.g.rotation.y = s.ry;
-  if (p.real) return seatPose(p);
+  if (p.real) return LIFE.sat(p, table);
+  p.table = table;
   p.legL.rotation.x = p.legR.rotation.x = -Math.PI / 2;
   if (p.skirt) p.skirt.rotation.x = -Math.PI / 2 + 0.25; // the skirt lies over the lap
   p.armL.rotation.x = p.armR.rotation.x = -1.05;
 }
 function stand(p) {
-  p.seated = false; p.g.position.y = 0; p.legL.rotation.x = p.legR.rotation.x = 0; if (p.skirt) p.skirt.rotation.x = 0; p.armL.rotation.x = p.armR.rotation.x = 0;
-  if (p.real) { p.kneeL.rotation.x = p.kneeR.rotation.x = 0; p.elbowL.rotation.x = p.elbowR.rotation.x = -0.08; p.body.rotation.set(0, 0, 0); }
+  p.seated = false; p.g.position.y = 0; if (p.real) return; p.legL.rotation.x = p.legR.rotation.x = 0; if (p.skirt) p.skirt.rotation.x = 0; p.armL.rotation.x = p.armR.rotation.x = 0;
 }
 
 // walking stays on the aisles: across to the nearest aisle, along it, then in
@@ -701,25 +673,19 @@ function step(p, dt) {
   if (d <= mv) { p.g.position.x = tgt.x; p.g.position.z = tgt.z; p.path.shift(); }
   else { p.g.position.x += dx / d * mv; p.g.position.z += dz / d * mv; }
   if (d > 0.01) { const want = Math.atan2(dx, dz); let diff = want - p.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); p.g.rotation.y += diff * Math.min(1, dt * 10); }
-  p.phase += dt * p.speed * 6.5;
+  p.phase += dt * p.speed * (p.real ? 4.7 : 6.5);
+  if (p.real) { LIFE.walk(p, dt, clock.elapsedTime); return !p.path.length; }
   const s = Math.sin(p.phase);
   p.legL.rotation.x = s * 0.5; p.legR.rotation.x = -s * 0.5;
-  if (!(p.tray && p.tray.visible)) { p.armL.rotation.x = -s * 0.4; p.armR.rotation.x = s * 0.4; } else { p.armR.rotation.x = p.real ? -0.25 : -1.2; p.armL.rotation.x = -s * 0.3; }
-  if (p.real) { // the knee bends as the leg swings back, and the body barely bobs
-    p.kneeL.rotation.x = Math.max(0, s) * 0.75 + 0.05; p.kneeR.rotation.x = Math.max(0, -s) * 0.75 + 0.05;
-    p.elbowR.rotation.x = p.tray && p.tray.visible ? -1.45 : -0.15 + Math.min(0, s * 0.4) * 0.6; p.elbowL.rotation.x = -0.15 + Math.min(0, -s * 0.4) * 0.6;
-    p.g.position.y = Math.abs(Math.cos(p.phase)) * 0.018;
-  } else p.g.position.y = Math.abs(s) * 0.035;
+  if (!(p.tray && p.tray.visible)) { p.armL.rotation.x = -s * 0.4; p.armR.rotation.x = s * 0.4; } else { p.armR.rotation.x = -1.2; p.armL.rotation.x = -s * 0.3; }
+  p.g.position.y = Math.abs(s) * 0.035;
   return !p.path.length;
 }
-function idle(p, t) {
+function idle(p, t, dt = 0.033) {
+  if (p.real) return p.seated ? LIFE.seated(p, t, dt) : LIFE.stand(p, t, dt);
   p.legL.rotation.x = p.legR.rotation.x = p.seated ? -Math.PI / 2 : 0;
   p.g.position.y = p.seated ? p.seatY : 0;
-  if (p.seated && p.real) { // a fork up to the mouth now and then, a turn of the head to talk
-    const eat = p.eating ? Math.max(0, Math.sin(t * 2.2 + p.phase)) : 0;
-    p.armR.rotation.x = -0.35 - eat * 0.25; p.elbowR.rotation.x = -1.15 - eat * 0.9; p.armL.rotation.x = -0.35;
-    p.body.rotation.x = 0.06 + eat * 0.05; p.body.rotation.y = Math.sin(t * 0.5 + p.phase) * 0.12;
-  } else if (p.seated) {
+  if (p.seated) {
     const eat = p.eating ? Math.max(0, Math.sin(t * 2.2 + p.phase)) : 0;
     p.armR.rotation.x = -1.05 - eat * 0.6; p.armL.rotation.x = -1.05;
     p.body.rotation.x = eat * 0.05; p.body.rotation.y = Math.sin(t * 0.5 + p.phase) * 0.12;
@@ -729,17 +695,17 @@ function idle(p, t) {
 /* ---------- the service: parties arrive, sit, order, eat, leave ---------- */
 let guests = [], waiters = [], orders = [];
 function setPlates(t, on) {
-  t.plates.clear(); t.servedAt = on ? performance.now() / 1000 : 0; t.crumbed = false;
+  t.party.forEach(p => { LIFE.leave(p); p.wine = null; }); t.plates.clear(); t.servedAt = on ? performance.now() / 1000 : 0; t.crumbed = false;
   if (!on) return;
   const menu = V && V.id === "fine" ? PROPS.FINE : PROPS.MAINS;
   for (const p of t.party) {
     const w = PROPS.place(t, p.seat), d = PROPS.dish(t.course === 3 ? "tiramisu" : t.course === 1 ? pick(PROPS.STARTERS) : pick(menu)), g = PROPS.wine();
-    d.userData.food = true; d.position.set(w.x, w.y, w.z); g.position.set(...PROPS.glassSpot(w)); t.plates.add(d, g);
+    d.userData.food = true; d.position.set(w.x, w.y, w.z); g.position.set(...PROPS.glassSpot(w)); t.plates.add(d, g); p.wine = g; p.wineAt = null;
   }
 }
 function seatParty(t, n, instant) {
   const free = t.seats.slice(0, n);
-  t.party = free.map(s => { const p = person("guest"); p.seat = s; s.taken = p; return p; });
+  t.party = free.map(s => { const p = person("guest"); p.seat = s; p.table = t; s.taken = p; return p; }); t.ordered = false; t.speaker = null; t.toastAt = 0;
   t.party.forEach((p, i) => {
     if (instant) sit(p, p.seat);
     else { p.g.position.set(DOOR.x + rand(-0.3, 0.3), 0, DOOR.z + i * 0.6); p.wait = i * 0.7; p.path = route(DOOR, p.seat); }
@@ -747,7 +713,7 @@ function seatParty(t, n, instant) {
   });
 }
 function clearParty(t) {
-  t.party.forEach(p => { stand(p); p.eating = false; p.path = route(p.g.position, DOOR); p.leaving = true; p.seat.taken = null; });
+  t.party.forEach(p => { if (p.real) LIFE.leave(p); stand(p); p.eating = false; p.path = route(p.g.position, DOOR); p.leaving = true; p.seat.taken = null; }); if (t.plates.children.length) ask(t, "wipe", rand(2, 6));
   t.party = []; setPlates(t, false);
 }
 // the game sets the service: open or closed, and how full the room should be (0 to 1)
@@ -766,13 +732,14 @@ function setFloor(tabs, live) {
     if (t.key !== key) {
       if (t.party.length) { if (live && !first) { const o = orders.indexOf(t); if (o >= 0) orders.splice(o, 1); clearParty(t); } else dropParty(t); }
       t.key = key; t.course = 0; t.want = false;
-      if (n) { const walk = live && !first; seatParty(t, n, !walk); t.state = walk ? "arriving" : "seated"; }
+      if (n) { const walk = live && !first; seatParty(t, n, !walk); t.state = walk ? "arriving" : "seated"; if (!walk) ask(t, "order", rand(2, 25)); }
       else t.state = "empty";
     }
     if (!n) continue;
     const c = COURSE[x.stage] || 0;
     if (c !== t.course) {
       const was = t.course; t.course = c;
+      if (c === 4 && live && !first) { ask(t, "clear", rand(1, 6)); ask(t, "bill", rand(10, 20)); }
       if (c === 0 || c === 4) { if (c === 0) setPlates(t, false); t.party.forEach(p => p.eating = false); continue; }
       if (live && !first && c > was) { if (t.state === "arriving") t.want = true; else if (!orders.includes(t) && !waiters.some(w => w.job === t)) { t.timer = rand(0.5, 2); orders.push(t); } }
       else { setPlates(t, true); t.party.forEach(p => p.eating = true); t.state = "eating"; }
@@ -783,6 +750,33 @@ function dropParty(t) {
   t.key = ""; t.course = 0; t.want = false;
   t.party.forEach(p => { p.seat.taken = null; const k = guests.indexOf(p); if (k >= 0) guests.splice(k, 1); removePerson(p); });
   t.party = []; setPlates(t, false); const o = orders.indexOf(t); if (o >= 0) orders.splice(o, 1); t.state = "empty"; t.timer = rand(2, 12);
+}
+/* what brings a waiter to a table besides a course: taking the order, topping up a glass, clearing, the bill, wiping down for the next party.
+   Asked for here, done by whoever is free (plates come first), and forgotten if the moment has passed. */
+let visits = [];
+function ask(t, kind, wait) { if (visits.length < 9 && !visits.some(v => v.t === t && v.kind === kind)) visits.push({ t, kind, at: clock.elapsedTime + wait }); }
+// where to stand at a table: in the widest gap between its chairs, on the side nearest the door
+function standAt(t) {
+  if (t.stop) return t.stop;
+  if (t.room === "bar") return t.stop = { x: t.x + 1.5, z: t.z };
+  if (t.long && t.room === "long") return t.stop = { x: t.x - 1.42, z: t.z };
+  const A = t.seats.map(s => Math.atan2(s.x - t.x, s.z - t.z)).sort((a, b) => a - b), r = t.seats.reduce((k, s) => k + Math.hypot(s.x - t.x, s.z - t.z), 0) / t.seats.length + 0.2;
+  let best = null; A.forEach((a, i) => { const b = i + 1 < A.length ? A[i + 1] : A[0] + Math.PI * 2, m = (a + b) / 2, score = Math.min(b - a, 1.6) + Math.cos(m) * 0.12; if (!best || score > best.score) best = { m, score }; });
+  return t.stop = { x: t.x + Math.sin(best.m) * r, z: t.z + Math.cos(best.m) * r };
+}
+function visitTick(w, t, dt) { // true while a waiter is busy with one
+  const v = w.visit; if (!v) return false;
+  if (w.path.length) { step(w, dt); return true; }
+  if (v.stage === "back") { w.visit = null; w.carry = null; return true; }
+  const tb = v.table; if (v.stage === "go") { v.stage = "at"; v.t0 = t; v.dur = LIFE.STAY[v.kind] * rand(0.9, 1.15); if (v.kind !== "wipe" && tb.party.length) tb.visitor = w; }
+  turnTo(w, Math.atan2(tb.x - w.g.position.x, tb.z - w.g.position.z), dt);
+  if (v.kind === "clear" && t - v.t0 > v.dur * 0.45 && !v.did) { v.did = true; tb.plates.children.filter(m => m.userData.food).forEach(m => m.removeFromParent()); }
+  const over = w.real ? LIFE.visit(w, v, t, dt) : (idle(w, t, dt), t - v.t0 > v.dur);
+  if (over || (v.kind !== "wipe" && !tb.party.length)) {
+    if (tb.visitor === w) tb.visitor = null; if (v.kind === "order") tb.ordered = true;
+    v.stage = "back"; w.carry = v.kind === "clear" ? "stack" : w.carry; w.path = v.kind === "clear" ? route(w.g.position, PASS).concat(route(PASS, w.home)) : route(w.g.position, w.home);
+  }
+  return true;
 }
 const partySize = t => t.seats.length === 2 ? 2 : t.seats.length > 4 ? pick([5, 6, 6, 8]) : pick([2, 2, 3, 4]);
 const busyFrac = () => { const ts = tables.filter(t => !t.long); return ts.filter(t => t.state !== "empty").length / Math.max(1, ts.length); };
@@ -810,15 +804,16 @@ let chefs = [];
 // the pizza chef works in front of the oven mouth, facing it; the other two behind the pass, facing the room
 for (const [x, z, ry, sway] of [[OX, MOUTH_Z + 0.7, Math.PI, 0.3], [0.2, -6.15, 0, 0.9], [3.4, -6.15, 0, 0.9]]) {
   const c = person("chef"); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.home = { x, z, ry }; c.axis = "x"; c.sway = sway; chefs.push(c);
-  if (x === OX) c.style = "stir"; // the pizza chef tends the oven
+  if (x === OX) c.style = "peel"; // the pizza chef tends the oven
 }
-let bartender = person("waiter"); bartender.g.position.set(-9.3, 0, -1); bartender.g.rotation.y = Math.PI / 2; bartender.home = { x: -9.3, z: -1, ry: Math.PI / 2 }; bartender.axis = "z"; bartender.sway = 2.5;
+let bartender = person("waiter", "barman"); bartender.g.position.set(-9.3, 0, -1); bartender.g.rotation.y = Math.PI / 2; bartender.home = { x: -9.3, z: -1, ry: Math.PI / 2 }; bartender.axis = "z"; bartender.sway = 2.5;
 let bar = [];
 
+const near2 = (p, t) => { const s = standAt(t); return Math.hypot(p.g.position.x - s.x, p.g.position.z - s.z); };
 function serviceTick(dt) {
   for (const t of tables) {
     if (fed) { // the game's floor decides who sits where and when they go; here a party sits down, then waits for its next course
-      if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "seated"; if (t.want) { t.want = false; t.timer = rand(1, 3); orders.push(t); } }
+      if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "seated"; ask(t, "order", rand(4, 9)); if (t.want) { t.want = false; t.timer = rand(1, 3); orders.push(t); } }
       continue;
     }
     if (t.long) continue;
@@ -828,10 +823,18 @@ function serviceTick(dt) {
     else if (t.state === "eating" && t.timer < 7 && !t.crumbed) { t.crumbed = true; t.plates.children.forEach(m => { if (m.userData.food) PROPS.setDish(m, "crumbs"); }); }
     if (t.state === "eating" && t.timer <= 0) { clearParty(t); t.state = "empty"; t.timer = rand(6, 20); }
   }
+  const now = clock.elapsedTime; visits = visits.filter(v => now - v.at < 45 && tables.includes(v.t) && (v.kind === "wipe" ? !v.t.party.length : v.t.party.length));
   for (const w of waiters) {
-    if (!w.job) {
+    if (!w.job && !w.visit) {
       const i = orders.findIndex(t => t.timer <= 0);
-      if (i >= 0) { const t = orders.splice(i, 1)[0]; w.job = t; w.tray.visible = true; const stop = { x: t.x + (t.seats.length === 2 ? 0.55 : 0.55), z: t.z + 1.25 }; w.path = route(w.g.position, PASS).concat(route(PASS, stop)); w.stage = "out"; }
+      if (i >= 0) { const t = orders.splice(i, 1)[0]; w.job = t; w.tray.visible = true; const stop = standAt(t); w.path = route(w.g.position, PASS).concat(route(PASS, stop)); w.stage = "out"; }
+      else if (!w.path.length && phase === "service") {
+        const j = visits.findIndex(v => v.at < now && !waiters.some(o => o.visit && o.visit.table === v.t) && (v.kind === "wipe" || v.t.party.every(p => p.seated)));
+        if (j >= 0) {
+          const v = visits.splice(j, 1)[0], fine = V && V.id === "fine"; w.carry = { order: "pad", pour: Math.random() < 0.7 || fine ? "red" : "jug", wipe: "cloth", bill: "card" }[v.kind] || null;
+          w.visit = { kind: v.kind, table: v.t, stage: "go", guest: v.kind === "pour" ? v.t.party.slice().sort((a, b) => near2(a, v.t) - near2(b, v.t))[0] : null }; w.path = route(w.g.position, standAt(v.t));
+        }
+      }
     }
   }
 }
@@ -901,7 +904,7 @@ function makeMeal(table, n, group) {
     c.position.set(cx + rand(-k, k) * (table.long ? 0.6 : 1), 0.795 + i * 0.002, cz + rand(-k, k) * (table.long ? 4 : 1)); c.rotation.y = rand(0, 3.14); g.add(c);
   }
   g.visible = false; group.add(g);
-  return { seats, group: g };
+  return { seats, group: g, table: { x: cx, z: cz, seats, party: [], reach: table.reach, top: table.top, ordered: true } };
 }
 
 /* ---------- venues: each one's state lives in its own record; the globals above point at the venue on screen ---------- */
@@ -921,7 +924,7 @@ pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenL
 
 /* ---------- Il Margine: marble, velvet and glass on a cliff over the harbour ---------- */
 await breathe();
-const M_GROUP = new THREE.Group(); M_GROUP.visible = false; scene.add(M_GROUP);
+const M_GROUP = M_ROOM = new THREE.Group(); M_GROUP.visible = false; scene.add(M_GROUP);
 target = M_GROUP; tables = []; candleSpots = []; guests = []; waiters = []; orders = []; chefs = []; bar = [];
 const MW = {};
 const MC = {
@@ -1235,11 +1238,11 @@ for (let i = 0; i < 3; i++) { const w = person("butler"); const h = { x: 6.5, z:
 for (const [x, z, ry, style] of [[7.8, -5.2, -Math.PI / 2], [7.8, -3.0, -Math.PI / 2], [8.85, -4.6, Math.PI / 2, "stir"]]) {
   const c = person("chef"); c.g.position.set(x, 0, z); c.g.rotation.y = ry; c.home = { x, z, ry }; c.axis = "z"; c.sway = style ? 1.6 : 0.6; c.style = style; chefs.push(c);
 }
-bartender = person("butler"); bartender.home = { x: -9.25, z: 3.7, ry: Math.PI / 2 }; bartender.g.position.set(-9.25, 0, 3.7); bartender.g.rotation.y = Math.PI / 2; bartender.axis = "z"; bartender.sway = 1.8;
+bartender = person("butler", "barfine"); bartender.home = { x: -9.25, z: 3.7, ry: Math.PI / 2 }; bartender.g.position.set(-9.25, 0, 3.7); bartender.g.rotation.y = Math.PI / 2; bartender.axis = "z"; bartender.sway = 1.8;
 // smokers: now and then a guest steps out through the terrace doors to the rail for a cigarette, then goes back in
 // people out for a walk on both pavements: more of them early in the evening, under umbrellas when it rains
 const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true).translate(0, 0.13, 0)).geometry, strollers = [17.5, 17.9, 9.35, 17.2, 9.5, 17.7].map((z, i) => {
-  const keep = target; target = P_WALLS.out; const p = person("guest"); target = keep; const u = new THREE.Group(), m = mat([0x7a1f24, 0x1f2f45, 0x2f4a38, 0x3a3a3e, 0xc8902a, 0x5a2a4a][i], { roughness: 0.7, side: THREE.DoubleSide });
+  const keep = target; target = P_WALLS.out; const p = person("guest", "guest-pizza"); target = keep; const u = new THREE.Group(), m = mat([0x7a1f24, 0x1f2f45, 0x2f4a38, 0x3a3a3e, 0xc8902a, 0x5a2a4a][i], { roughness: 0.7, side: THREE.DoubleSide });
   const top = new THREE.Mesh(canopy, m), pole = new THREE.Mesh(CYL, mat(0x1c1b1a, { roughness: 0.5 })); top.position.y = 1.8; pole.position.y = 1.5; pole.scale.set(0.02, 0.8, 0.02); u.add(top, pole); u.position.set(0.16, 0, 0.14); p.g.add(u);
   const way = i % 2 ? 1 : -1; p.g.position.set(-28 + i * 7.3, 0.06, z); Object.assign(p, { z, way, umbrella: u, path: [{ x: way > 0 ? 12.5 : -38, z }] }); p.speed = rand(0.95, 1.25); return p;
 });
@@ -1251,7 +1254,7 @@ const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
   cig.position.set(0, -0.62, 0.06); tip.position.set(0, -0.62, 0.105); p.armR.add(cig, tip);
   p.g.visible = false; p.spot = { x, z }; p.st = "off"; p.timer = 8 + i * 25; return p;
 });
-const pianist = person("butler"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
+const pianist = person("butler", "pianist"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
 // (js/detail-margine.js draws its own shade under the tables, so dress gets none)
 pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, kitchen: margineLine, dressing, bg: MOODS.dusk.bg,
   lampsOut: [[0, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [-5.7, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [0, 1.6, -11.3, 0xffdca4, 3.2, 5], [6, 1.6, -11.3, 0xffdca4, 3.2, 5], [-6, 1.6, -11.3, 0xffdca4, 3.2, 5], [2, 2.6, -8, 0xffc27a, 3.6, 6, 1], [-4, 2.6, -8, 0xffc27a, 3.6, 6, 1]],
@@ -1271,6 +1274,7 @@ VENUES.pizza.cams = {
   long: { pos: [LX + 9, 8.5, 9], look: [LX - 0.6, 0.6, -0.8], width: 10.5 },
   oven: { pos: [-1.2, 5.6, 4], look: [OX, 1.0, OZ + 0.6], width: 5.6, cut: ["strings"] },
   cellar: { pos: [-5.2, 5.4, -0.6], look: [-8.25, 0.85, -6.4], width: 3.6, cut: ["strings"] },
+  close: { close: true, width: 2.5, fov: 34 },
   street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, far: 200, keep: ["front", "upper", "out", "street"] }, // stands outside the door, so the front wall stays
   hero: { orbit: { c: [0, 0.4, 0], r: 30, h: 17, a0: 0.6, speed: 0.035 }, width: 24 },
   title: { orbit: { c: [OX + 1.5, 1.0, OZ + 1.2], r: 7, h: 3.0, a0: 0.5, swing: 0.55, speed: 0.07 }, width: 7, fov: 48 }
@@ -1283,35 +1287,75 @@ VENUES.fine.cams = {
   private: { pos: [-1, 7.5, 13], look: [7.6, 0.6, 4.8], width: 8, cut: ["privL"] },
   kitchen: { pos: [-1.5, 6.5, 2.5], look: [8.6, 1.35, -4.1], width: 7.7 },
   cellar: { pos: [-3.6, 2.2, -2.1], look: [-9.6, 1.45, -3.55], width: 6.2, fov: 40 },
+  close: { close: true, width: 2.5, fov: 34 },
   terrace: { pos: [1.0, 3.3, -6.3], look: [1.8, 0.2, -15], width: 3, fov: 60, drop: ["back"] }, // just outside the terrace doors: the tables, the smokers at the rail, the harbour beyond
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
 let camKey = "dining", wantCam = "";
 let UN = null, unJob = null, unWant = {}; // the silly unlocks, once one is on (setUnlocks, below)
+/* the "At the tables" camera: at a guest's eye level, a slow drift round one table, then a cut to the next. It goes where something is
+   happening (a waiter pouring, plates landing, a toast), and in a quiet room it keeps the staff company instead */
+const close = { at: null, until: 0, from: 0, a: 0, asked: 0 }, _pos = [0, 0, 0];
+const busyAt = tb => tb.party.filter(p => p.seated).length;
+// is someone on their feet standing in the way, between a camera at (x, z) and what it is looking at?
+function blocked(x, z, P) {
+  const dx = P.x - x, dz = P.z - z, L = Math.hypot(dx, dz);
+  return [...waiters, blake].some(p => {
+    if (!p.g.visible || p.seated || p.g === close.at) return false;
+    const ax = p.g.position.x - x, az = p.g.position.z - z, k = (ax * dx + az * dz) / L; return k > -0.3 && k < L * 0.62 && Math.abs(ax * dz - az * dx) / L < 0.42 + k * 0.1;
+  });
+}
+function newShot(t) {
+  const F = V.id === "fine", inside = (x, z) => Math.abs(x) < 9.6 && Math.abs(z) < 6.6, full = tables.filter(tb => busyAt(tb) && tb.room !== "bar" && tb.room !== "terrace");
+  const live = tb => (tb.visitor ? 3 : 0) + (tb.id === close.asked ? 9 : 0) + (tb.party.some(p => p.act && p.act.k === "toast") ? 4 : 0) + (busyAt(tb) > 1 ? 1 : 0) + (tb === close.at ? -3 : 0) + Math.random() * 1.5;
+  let at = full.sort((a, b) => live(b) - live(a))[0] || null;
+  if (!at) { const staff = [...waiters, ...chefs, bartender].filter(p => p && p.g.visible && p.g !== close.at); at = staff.length ? pick(staff).g : tables[0]; }
+  const P = at.position || at, seats = at.seats || [], big = seats.length > 4 || at.long, d = at.position ? 2.7 : big ? 3.1 : 2.55;
+  let best = -1e9, a = 0; // of sixteen places to stand, the one that sees the most faces, without a wall or another table in the way
+  for (let i = 0; i < 16; i++) {
+    const b = i * Math.PI / 8 + 0.1, x = P.x + Math.sin(b) * d, z = P.z + Math.cos(b) * d; let score = Math.random() * 0.4 - (inside(x, z) ? 0 : 6);
+    if (at.position) score += Math.cos(b - at.rotation.y) * 2;
+    else for (const p of at.party) { const w = Math.atan2(p.g.position.x - P.x, p.g.position.z - P.z), k = Math.cos(b - w); score -= k > 0.8 ? 2.2 : k > 0.55 ? 0.6 : -0.25; }
+    for (const o of tables) if (o !== at) { const q = Math.hypot(o.x - x, o.z - z); if (q < 1.3) score -= (1.3 - q) * (busyAt(o) ? 4 : 1.5); }
+    if (blocked(x, z, P)) score -= 3;
+    if (UN && UN.tank(x, z)) score -= 8; // the orca's side of the glass
+    if (F && Math.abs(P.x - 7.6) < 2.6 && P.z > 2.6 && x < 5.2) score -= 5; // the private room has a wall of its own
+    if (score > best) { best = score; a = b; }
+  }
+  Object.assign(close, { at, a, d, y: at.position ? 1.75 : big ? 1.95 : 1.72, look: at.position ? 1.15 : 0.98, from: t, until: t + (at.id && at.id === close.asked ? 60 : rand(13, 19)), way: Math.random() < 0.5 ? -1 : 1, clear: t, asked: 0, cut: true });
+}
+function shot(t) {
+  const gone = close.at && !close.at.position && !busyAt(close.at) && tables.some(busyAt);
+  if (!close.at || t > close.until || gone || (close.at.position ? !close.at.parent || !close.at.visible : !tables.includes(close.at))) newShot(t);
+  const P = close.at.position || close.at, a = close.a + close.way * (t - close.from) * 0.022, d = close.d * (1 - Math.min(0.1, (t - close.from) * 0.006));
+  if (!blocked(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d, P)) close.clear = t; else if (t - close.clear > 1.5) { close.until = 0; close.asked = close.at.id || 0; } // a waiter stopped in front of the lens: find another side
+  _look.set(P.x, close.look, P.z); _pos[0] = P.x + Math.sin(a) * d; _pos[1] = close.y; _pos[2] = P.z + Math.cos(a) * d; return _pos;
+}
 const clock = new THREE.Clock();
 const _look = new THREE.Vector3(), _dir = new THREE.Vector3();
 function frame(t = clock.elapsedTime, dt = 0) {
   const cams = V.cams, c = cams[camKey] || cams.dining, w = stage.clientWidth || 360, h = stage.clientHeight || 240, aspect = w / h;
   camera.aspect = aspect; camera.fov = c.fov || 20; // the title's camera is a wider lens, close in; the CCTV boxes are long lenses
   let pos = c.pos;
-  if (c.orbit) {
+  if (c.close) pos = shot(t);
+  else if (c.orbit) {
     const o = c.orbit, a = o.a0 + (o.swing ? Math.sin(t * o.speed * 6) * o.swing : t * o.speed);
     pos = [o.c[0] + Math.sin(a) * o.r, o.h, o.c[2] + Math.cos(a) * o.r]; _look.set(...o.c);
-  } else _look.set(...c.look);
+  } else if (!c.close) _look.set(...c.look);
   _dir.set(...pos).sub(_look); const base = _dir.length();
   const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * aspect);
-  const need = (c.width * (aspect < 1 ? 0.6 : 1)) / (2 * Math.tan(hfov / 2));
+  const need = c.close ? 0 : (c.width * (aspect < 1 ? 0.6 : 1)) / (2 * Math.tan(hfov / 2));
   camera.position.copy(_look).add(_dir.normalize().multiplyScalar(Math.max(base, need)));
   camera.lookAt(_look); camera.far = Math.max(base, need) + (c.far || (V.id === "fine" ? 200 : 60));
   if (ownWay()) camera.near = 1;
-  const close = !ownWay() && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
-  film.close = close; camera.updateProjectionMatrix();
+  const filming = !ownWay() && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
+  film.close = filming; camera.updateProjectionMatrix();
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
   if (W.left) W.left.visible = p.x > -10.1; if (W.right) W.right.visible = p.x < 10.1;
   if (W.out) W.out.visible = W.front.visible;
-  if (close && W.out && camera.getWorldDirection(_dir).z < -0.35) W.out.visible = false; // a close shot looking away from the street doesn't draw it
+  if (filming && W.out && camera.getWorldDirection(_dir).z < -0.35) W.out.visible = false; // a close shot looking away from the street doesn't draw it
   if (V.id === "fine") scene.background.setHex(p.z < -7.1 ? 0x0b0907 : V.bg); // looking in from the harbour, there's only the dark beyond the room
 if (W.street) W.street.visible = false;
   if (W.upper) W.upper.visible = false;
@@ -1321,12 +1365,12 @@ if (W.street) W.street.visible = false;
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
   if (UN) UN.frame(camera);
 }
-function setCam(id) { wantCam = id; camKey = V.cams[id] ? id : "dining"; cine.wide(); levels(); frame(); lite.trim(V.group); if (camKey === "street") needPeople("guest"); }
+function setCam(id) { wantCam = id; camKey = V.cams[id] ? id : "dining"; cine.wide(); levels(); frame(); lite.trim(V.group); if (camKey === "street") needPeople("guest-pizza"); }
 // the operator (js/cine3d.js) sees the room through this
 const OUTDOORS = { street: 1, terrace: 1 };
 let cutDue = false;
-const ownWay = () => !!V.cams[camKey]?.orbit || !!(UN && UN.on("orca")) && (camKey === "orca" || camKey === "long"); // cameras that move by themselves: the operator leaves them alone
-const cine = CINE.makeCine({ lens: film.lens, film, warm: () => film.warm(V.group), room: () => ({ V, camKey, phase, open: svcOpen, own: ownWay(), moon: !!(UN && UN.on("moon")), orca: !!(UN && UN.on("orca")), cutTo: () => { cutDue = true; } }) });
+const ownWay = () => !!(V.cams[camKey]?.orbit || V.cams[camKey]?.close) || !!(UN && UN.on("orca")) && (camKey === "orca" || camKey === "long"); // cameras that move by themselves: the operator leaves them alone
+const cine = CINE.makeCine({ lens: film.lens, film, warm: () => film.warm(V.group), room: () => ({ V, camKey, phase, open: svcOpen, get blake() { return blake; }, own: ownWay(), moon: !!(UN && UN.on("moon")), orca: !!(UN && UN.on("orca")), cutTo: () => { cutDue = true; } }) });
 const overlay = CINE.makeOverlay(stage, cine);
 let lastW = 0, lastH = 0;
 function resize() {
@@ -1346,11 +1390,12 @@ function applyPhase(ph) {
     if (p.seated) stand(p);
     p.eating = false; p.path = []; p.wait = 0; p.busy = false; p.mode = null;
     if (p.job) { if (!orders.includes(p.job)) orders.push(p.job); p.job = null; }
-    if (p.tray) p.tray.visible = false;
+    if (p.visit) { if (p.visit.table && p.visit.table.visitor === p) p.visit.table.visitor = null; p.visit = null; } p.carry = null; p.table = null; p.serve = null; if (p.tray) p.tray.visible = false;
     p.g.position.set(p.home.x, 0, p.home.z); p.g.rotation.y = p.home.ry;
     p.g.visible = phase !== "closed";
   });
-  if (phase === "meal") staff.forEach((p, i) => { const s = V.meal.seats[i]; if (s) { sit(p, s); p.eating = true; } else p.g.visible = false; });
+  if (phase === "meal") staff.forEach((p, i) => { const s = V.meal.seats[i]; if (s) { sit(p, s, V.meal.table); p.eating = true; } else p.g.visible = false; });
+  V.meal.table.party = phase === "meal" ? staff.filter(p => p.seated) : [];
   V.meal.group.visible = phase === "meal";
   if (V.pianist) V.pianist.g.visible = phase === "service" && svcOpen;
   V.candles.flames.visible = V.candles.halos.visible = phase === "service" || phase === "meal";
@@ -1369,6 +1414,7 @@ function levels() {
   if (!V) return;
   const away = !!(UN && UN.on("moon")), weather = away ? "clear" : weatherNow; // no weather on the moon, and no street, sea or gulls (js/unlocks3d.js clears what stands still)
   const L = rig.set({ V, hour: hourNow, k: lightK, exp: PHASES[phase].exp, out: !!OUTDOORS[camKey], low: camKey === "title", weather });
+  if ((V.cams[camKey] || {}).close) { film.u.soft.value = 0.3; rig.hemi.intensity *= 1.5; if (V.dress) V.dress.cones.visible = false; } // the blurred bands are for looking down on a model, not for standing beside a table
   const up = Math.max(0.25, Math.min(1.5, L.lamps)) * (phase === "closed" ? 0.35 : 1);
   for (const [k, m] of matCache) if (k.startsWith && k.startsWith("glow")) LIGHT.burn(m, 0.6 + 1.5 * up);
   C.window.emissive.setHex(hourNow >= 6.5 && hourNow < 17 ? 0x8fb4d0 : hourNow >= 17 && hourNow < 19.6 ? 0x9a5a4a : 0x0e1a2c); C.window.emissiveIntensity = weather === "rain" ? 0.4 : 0.8; // what the panes show of the hour
@@ -1404,8 +1450,9 @@ function setServiceAll(o) {
   if (typeof o.hour === "number") { hourNow = o.hour; weatherNow = o.weather || "clear"; extras = { fest: !!o.fest, december: !!o.december }; paintView(moodOf(o.hour)); }
   const ph = o.phase || (o.open ? "service" : "closed");
   setService(o);
-  if (ph !== "closed") { needPeople(V.id === "fine" ? "butler" : "waiter"); needPeople("chef"); }
-  if (ph === "service" && svcOpen) needPeople("guest");
+  const fine = V.id === "fine";
+  if (ph !== "closed") needPeople(...(fine ? ["butler", "chef-fine", "barfine", "blake"] : ["waiter", "chef-pizza", "barman", "blake"]));
+  if (ph === "service" && svcOpen) needPeople(...(fine ? ["guest-fine", "pianist"] : ["guest-pizza"]));
   if (ph !== phase || (V.pianist && V.pianist.g.visible !== (ph === "service" && svcOpen))) applyPhase(ph);
   else levels();
 }
@@ -1429,14 +1476,17 @@ function loop(ms) {
   requestAnimationFrame(loop);
   if (lastMs && ms - lastMs < 30) return; // about 30 frames a second: plenty for a security camera, and kinder to the battery
   if (lastMs) easeOff(ms - lastMs); lastMs = ms;
-  if (lite.tick(V.group, everyone, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
+  if (lite.tick(V.group, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  cine.tick(dt); frame(t, dt);
+  if (cutDue || close.cut) { cutDue = close.cut = false; lite.trim(V.group); } // a new place to stand: see again what is worth drawing
+  LIFE.begin(); if (phase === "service" || phase === "meal") LIFE.tables(phase === "meal" ? [V.meal.table] : tables, t, V.pianist && V.pianist.g.visible);
   serviceTick(dt);
   for (let i = guests.length - 1; i >= 0; i--) {
     const p = guests[i];
     if (p.wait > 0) { p.wait -= dt; continue; }
-    if (p.seated) { idle(p, t); continue; }
+    if (p.seated) { idle(p, t, dt); continue; }
     if (step(p, dt)) {
       if (p.leaving) { removePerson(p); guests.splice(i, 1); continue; }
       if (p.seat) sit(p, p.seat);
@@ -1445,16 +1495,20 @@ function loop(ms) {
   const svc = phase === "service", work = phase === "prep" || phase === "close";
   for (const w of waiters) {
     if (!w.g.visible) continue;
-    if (w.seated) { idle(w, t); continue; }
+    if (w.seated) { idle(w, t, dt); continue; }
+    if (svc && visitTick(w, t, dt)) continue;
     if (w.path.length) { step(w, dt); continue; }
     if (svc) {
-      if (w.stage === "out" && w.job) {
-        const tb = w.job; w.tray.visible = false; setPlates(tb, true); tb.broughtAt = performance.now() / 1000; tb.party.forEach(p => p.eating = true);
+      if (w.stage === "out" && w.job) { // at the table: lean in and set the plates down, one hand then the other
+        const tb = w.job; if (w.real) { if (!w.serve) w.serve = { kind: "serve", table: tb, t0: t, dur: LIFE.STAY.serve }; turnTo(w, Math.atan2(tb.x - w.g.position.x, tb.z - w.g.position.z), dt); const over = LIFE.visit(w, w.serve, t, dt), u = (t - w.serve.t0) / w.serve.dur; w.tray.children.forEach((d, i) => { d.visible = u < 0.3 + i * 0.4; }); if (!over) continue; w.serve = null; w.tray.children.forEach(d => { d.visible = true; }); }
+        w.tray.visible = false; setPlates(tb, true); tb.broughtAt = performance.now() / 1000; tb.party.forEach(p => p.eating = true); tb.ordered = true; if (Math.random() < 0.6) ask(tb, "pour", rand(6, 26));
         tb.state = "eating"; tb.timer = rand(25, 50); w.job = null; w.stage = "back"; w.path = route(w.g.position, w.home);
-      } else { idle(w, t); turnTo(w, w.home.ry, dt); }
+      } else { idle(w, t, dt); turnTo(w, w.home.ry, dt); }
     } else if (work) { // setting tables before service, wiping them after: walk to a table, lean in for a few seconds, move on
       if (w.busy) {
-        w.wait -= dt; idle(w, t); turnTo(w, w.face, dt);
+        w.wait -= dt; turnTo(w, w.face, dt);
+        if (w.real) { if (!w.serve) { w.serve = { kind: phase === "close" ? "wipe" : "set", table: w.last, t0: t, dur: w.wait + dt }; w.carry = "cloth"; } if (LIFE.visit(w, w.serve, t, dt)) { w.busy = false; w.serve = null; } continue; }
+        idle(w, t);
         w.armL.rotation.x = -0.8 + Math.sin(t * 3 + w.phase) * 0.25; w.armR.rotation.x = -0.8 - Math.sin(t * 3 + w.phase) * 0.25; w.body.rotation.x = 0.12;
         if (w.wait <= 0) { w.busy = false; w.body.rotation.x = 0; }
       } else {
@@ -1462,12 +1516,13 @@ function loop(ms) {
         const st = { x: tb.x + 0.7 * (Math.random() < 0.5 ? -1 : 1), z: tb.z + 0.75 };
         w.face = Math.atan2(tb.x - st.x, tb.z - st.z); w.path = route(w.g.position, st); w.busy = true; w.wait = rand(2, 4);
       }
-    } else { idle(w, t); }
+    } else { idle(w, t, dt); }
   }
   const pace = svc ? 1 : 0.6;
   chefs.forEach(c => { if (c.g.visible) chefTick(c, t, dt, svc); });
   if (bartender.g.visible) {
-    if (bartender.seated) idle(bartender, t);
+    if (bartender.seated) idle(bartender, t, dt);
+    else if (bartender.real) barTick(bartender, t, dt);
     else { bartender.g.position.z = bartender.home.z + Math.sin(t * 0.35 * pace) * bartender.sway; bartender.armR.rotation.x = -0.8 + Math.sin(t * 5 * pace) * 0.5; }
   }
   if (V.smokers) for (const p of V.smokers) { // off, out to the rail, a smoke looking at the view, back in (not in the rain)
@@ -1477,26 +1532,26 @@ function loop(ms) {
     if (p.st === "off" && p.timer <= 0) { p.st = "out"; p.g.visible = true; p.g.position.set(-1.6, 0, -6.6); p.path = [{ x: -1.6, z: -8.3 }, { x: p.spot.x, z: -8.3 }, { x: p.spot.x, z: p.spot.z }]; }
     else if (p.st === "out") { if (step(p, dt)) { p.st = "smoke"; p.timer = rand(25, 45); p.legL.rotation.x = p.legR.rotation.x = 0; } }
     else if (p.st === "smoke") {
-      turnTo(p, Math.PI, dt); p.g.position.y = 0; p.armL.rotation.x = -0.25;
-      const drag = Math.max(0, Math.sin(t * 0.55 + p.phase)); p.armR.rotation.x = -0.5 - drag * 2.0; p.armR.rotation.z = drag * 0.35;
+      turnTo(p, Math.PI, dt); if (p.real) LIFE.smoker(p, t, dt); else { p.g.position.y = 0; p.armL.rotation.x = -0.25;
+      const drag = Math.max(0, Math.sin(t * 0.55 + p.phase)); p.armR.rotation.x = -0.5 - drag * 2.0; p.armR.rotation.z = drag * 0.35; }
       if (p.timer <= 0) { p.st = "in"; p.armR.rotation.z = 0; p.path = [{ x: p.spot.x, z: -8.3 }, { x: -1.6, z: -8.3 }, { x: -1.6, z: -6.6 }]; }
     } else if (p.st === "in") { if (step(p, dt)) { p.st = "off"; p.g.visible = false; p.timer = rand(30, 90); } }
   }
   if (V.id === "pizza" && camKey === "street") {
     town.tick(t);
-    const n = (UN && UN.on("moon")) || !readyKinds.has("guest") || hourNow < 6.5 ? 0 : hourNow < 11 ? 3 : hourNow < 23 ? 6 : 1, wetNow = weatherNow === "rain";
+    const n = (UN && UN.on("moon")) || !readyCasts.has("guest-pizza") || hourNow < 6.5 ? 0 : hourNow < 11 ? 3 : hourNow < 23 ? 6 : 1, wetNow = weatherNow === "rain";
     strollers.forEach((p, i) => {
-      p.g.visible = i < n; p.umbrella.visible = wetNow; if (i >= n) return;
+      p.g.visible = i < n; p.umbrella.visible = wetNow; p.carry = wetNow ? "umbrella" : null; if (i >= n) return;
       if (step(p, dt * (wetNow ? 1.25 : 1))) { p.way = -p.way; p.g.position.x = p.way > 0 ? -38 : 12.5; p.path = [{ x: p.way > 0 ? 12.5 : -38, z: p.z }]; }
-      p.g.position.y += 0.06; if (wetNow) { p.armR.rotation.x = -0.5; if (p.real) p.elbowR.rotation.x = -1.9; }
+      p.g.position.y += 0.06; if (wetNow && !p.real) p.armR.rotation.x = -0.5;
     });
   }
   if (V.pianist && V.pianist.g.visible) {
-    const P = V.pianist, a = P.real ? -0.55 : -1.25; P.armL.rotation.x = a + Math.sin(t * 6.3) * 0.08; P.armR.rotation.x = a + Math.sin(t * 5.1 + 1) * 0.08; P.body.rotation.y = Math.sin(t * 0.8) * 0.1;
-    if (P.real) P.elbowL.rotation.x = P.elbowR.rotation.x = -0.75;
+    const P = V.pianist; if (P.real) LIFE.pianist(P, t, dt);
+    else { P.armL.rotation.x = -1.25 + Math.sin(t * 6.3) * 0.08; P.armR.rotation.x = -1.25 + Math.sin(t * 5.1 + 1) * 0.08; P.body.rotation.y = Math.sin(t * 0.8) * 0.1; }
   }
-  // real staff at work bend their elbows as they reach
-  for (const p of [...waiters, bartender, ...(V.smokers || [])]) if (p.real && !p.seated && !p.path.length && p.g.visible) { p.elbowL.rotation.x = Math.min(0, p.armL.rotation.x) * 0.9 - 0.08; p.elbowR.rotation.x = Math.min(0, p.armR.rotation.x) * 0.9 - 0.08; }
+  blakeTick(t, dt); LIFE.end();
+  { const K = 1 / (1 + lite.stage * 0.25) * (stage.clientHeight || 240) * PR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); everyone.forEach(p => LIFE.detail(p, camera.position, K)); }
   if (V.oven) {
     const k = phase === "closed" ? 0.25 : 1;
     V.oven.intensity = (13 + Math.sin(t * 9) * 2.5 + Math.sin(t * 23.3) * 1.5) * k;
@@ -1505,26 +1560,53 @@ function loop(ms) {
   V.kitchen.tick(dt, t, chefs);
   if (V.dressing) V.dressing.tick(t);
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
-  cine.tick(dt); frame(t, dt);
-  if (cutDue) { cutDue = false; lite.trim(V.group); lite.now(everyone); } // a new place to look from: what's small, and who needs the full figure, has changed
   if (UN) UN.tick(dt, t);
   film.u.time.value = t % 100; TIME.value = t; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
   film.render();
+}
+// the bartender works along the bar: a job at one spot, a few steps, the next job
+function barTick(b, t, dt) {
+  if (b.path.length) { step(b, dt); return; }
+  if (b.job2 && t > b.job2.t + b.job2.dur && !b.moved) { b.moved = true; b.path = [{ x: b.home.x, z: b.home.z + rand(-b.sway, b.sway) }]; return; }
+  turnTo(b, b.home.ry, dt); LIFE.bartender(b, t, dt, V.id === "fine" ? 1.145 : 1.165); b.moved = b.job2.t !== b.jobT ? false : b.moved; b.jobT = b.job2.t;
+}
+/* Blake, the operations manager: an hour at one restaurant, an hour at the other. He stands where he can see the room, arms folded,
+   then does the rounds: a word at a table, a nod to the pass, back to his spot. */
+const blake = person("butler", "blake"); blake.g.removeFromParent(); blake.folded = true; blake.speed = 1.25; blake.st = "watch"; blake.timer = 8;
+function blakeTick(t, dt) {
+  const b = blake, fine = V.id === "fine", on = b.real && (phase === "service" || phase === "prep") && Math.floor(Date.now() / 36e5) % 2 === (fine ? 1 : 0);
+  if (!on || b.at !== V.id) {
+    if (b.visit && b.visit.table.visitor === b) b.visit.table.visitor = null;
+    b.g.visible = on; b.visit = null; b.path = []; b.st = "watch"; b.timer = rand(5, 12); b.at = on ? V.id : ""; if (!on) return;
+    V.group.add(b.g); b.home = fine ? { x: 4.7, z: 0.9, ry: -1.9 } : { x: 5.5, z: -3.3, ry: -0.9 }; b.g.position.set(b.home.x, 0, b.home.z); b.g.rotation.y = b.home.ry;
+  }
+  if (b.path.length) { step(b, dt); return; }
+  if (b.st === "go") {
+    const v = b.visit, tb = v.table; if (!v.t0) { v.t0 = t; v.dur = LIFE.STAY.chat * rand(0.8, 1.3); if (!tb.visitor && tb.party.length) tb.visitor = b; }
+    turnTo(b, Math.atan2(tb.x - b.g.position.x, tb.z - b.g.position.z), dt);
+    if (LIFE.visit(b, v, t, dt) || !tb.party.length) { if (tb.visitor === b) { tb.visitor = null; tb.party.forEach(p => { p.laugh = t + 1.8; }); } b.visit = null; b.st = "watch"; b.timer = rand(7, 16); b.path = route(b.g.position, b.home); }
+    return;
+  }
+  turnTo(b, b.home.ry, dt); LIFE.stand(b, t, dt); b.timer -= dt;
+  if (b.timer < 0) {
+    b.timer = 6; const busy = tables.filter(x => x.party.length && x.party.every(p => p.seated) && !x.visitor && x.room !== "bar" && x.room !== "private" && x.room !== "terrace" && !waiters.some(w => w.job === x || (w.visit && w.visit.table === x)));
+    if (busy.length && phase === "service") { const tb = pick(busy); b.visit = { kind: "chat", table: tb }; b.st = "go"; b.path = route(b.g.position, standAt(tb)); }
+  }
 }
 /* chefs: a kitchen's rhythm rather than a loop. Each works at a station for a while (plating at the pass with small, unhurried
    hand movements, or stirring at the range or oven), straightens up for a breath, and now and then walks a few steps down the
    line to the next station and back. Standing, the feet stay planted: only a slow breath and a shift of weight. */
 function chefTick(c, t, dt, svc) {
-  if (c.seated) return idle(c, t);
+  if (c.seated) return idle(c, t, dt);
   if (c.seed === undefined) { c.seed = rand(0, 6.3); c.speed = rand(0.85, 1.05); }
   if (!c.mode) { c.mode = "work"; c.until = rand(2, 9); }
   if (c.mode === "walk") { if (step(c, dt)) { c.mode = "work"; c.until = rand(6, 14); } return; }
   c.until -= dt;
-  c.g.position.y = 0; c.legL.rotation.x = c.legR.rotation.x = 0;
-  if (c.real) c.kneeL.rotation.x = c.kneeR.rotation.x = 0.03;
+  c.g.position.y = 0; if (!c.real) c.legL.rotation.x = c.legR.rotation.x = 0;
   turnTo(c, c.home.ry, dt);
+  if (c.real) LIFE.chef(c, t, dt, c.style === "stir" ? 0.96 : 1.08);
   const s = c.seed, breath = Math.sin(t * 1.3 + s) * 0.012, shift = Math.sin(t * 0.21 + s) * 0.022, pace = svc ? 1 : 0.75;
-  if (c.mode === "work") {
+  if (c.real) { /* moved above */ } else if (c.mode === "work") {
     c.body.rotation.set(0.13 + breath, Math.sin(t * 0.17 + s) * 0.05, shift);
     if (c.style === "stir") { // one hand on the pan or the peel, small circles; the other resting at the edge
       const a = t * 2.2 * pace + s;
@@ -1534,35 +1616,35 @@ function chefTick(c, t, dt, svc) {
       c.armR.rotation.x = -0.3 + Math.sin(t * 1.1 * pace + s) * 0.05; c.armL.rotation.x = -0.26 + Math.sin(t * 0.8 * pace + s + 1.7) * 0.035;
       c.armR.rotation.z = c.armL.rotation.z = 0;
     }
-    if (c.real) { c.elbowR.rotation.x = -0.72 + Math.sin(t * 1.5 * pace + s) * 0.07; c.elbowL.rotation.x = -0.66 + Math.sin(t * 0.9 + s) * 0.04; }
   } else { // a pause: upright, arms loose, a glance along the line
     c.body.rotation.set(breath * 0.6, Math.sin(t * 0.35 + s) * 0.1, shift);
     c.armL.rotation.x = c.armR.rotation.x = 0.02 + breath; c.armL.rotation.z = c.armR.rotation.z = 0;
-    if (c.real) c.elbowL.rotation.x = c.elbowR.rotation.x = -0.12;
   }
   if (c.until > 0) return;
   if (c.mode === "work") { c.mode = "rest"; c.until = rand(2.5, 6); return; }
   if (c.sway && Math.random() < 0.4) { // a few steps to the next station, or back to their own
     const to = { x: c.home.x, z: c.home.z };
     if (Math.abs(c.g.position[c.axis] - c.home[c.axis]) < 0.05) to[c.axis] += (Math.random() < 0.5 ? -1 : 1) * c.sway;
-    c.body.rotation.set(0, 0, 0); c.armL.rotation.z = c.armR.rotation.z = 0; c.path = [to]; c.mode = "walk"; return;
+    if (!c.real) { c.body.rotation.set(0, 0, 0); c.armL.rotation.z = c.armR.rotation.z = 0; } c.path = [to]; c.mode = "walk"; return;
   }
   c.mode = "work"; c.until = rand(6, 14);
 }
+scene.add(LIFE.hands);
 /* ---------- the silly unlocks (js/unlocks3d.js, the orca tank and the moon): fetched only once a restaurant has one switched on ---------- */
 function setUnlocks(o) {
   unWant = o || {}; if (UN) return UN.set(unWant);
   if (unJob || !Object.values(unWant).some(u => u && (u.orca || u.moon))) return;
   unJob = import("./unlocks3d.js").then(m => {
-    UN = m.unlocks({ get V() { return V; }, get phase() { return phase; }, get guests() { return guests; }, get camKey() { return camKey; }, everyone, scene, camera, reframe: () => frame(), dropParty, makeMeal, on: k => UN.on(k),
+    UN = m.unlocks({ get V() { return V; }, get phase() { return phase; }, get guests() { return guests; }, get camKey() { return camKey; }, everyone, cheer: LIFE.cheer, scene, camera, reframe: () => frame(), dropParty, makeMeal, on: k => UN.on(k),
       pixels: () => lastH * PR, // the picture's height, for sizing points
-      sync() { cine.wide(); ({ tables, AX, AZ } = V); if (V.cams[wantCam]) camKey = wantCam; else if (!V.cams[camKey]) camKey = "dining"; applyPhase(phase); frame(); lite.trim(V.group); }, trim: () => lite.trim(V.group) });
+      sync() { ({ tables, AX, AZ } = V); if (V.cams[wantCam]) camKey = wantCam; else if (!V.cams[camKey]) camKey = "dining"; cine.wide(); applyPhase(phase); frame(); lite.trim(V.group); }, trim: () => lite.trim(V.group) });
     UN.set(unWant);
   }, () => { unJob = null; }); // couldn't load: the room stays as it was
 }
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); overlay.mount(); resize(); start(); },
+  watch: id => { close.asked = id || 0; close.until = 0; }, watching: () => (close.at && close.at.id) || null, // the "At the tables" camera: send it to a table, or ask which one it is on
   setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   shot: () => cine.shot(), hear: id => cine.hear(id), look: () => cine.tap(), follow: on => on === undefined ? cine.following : cine.setFollow(on), // js/cine3d.js: the close shot on now, the table being overheard
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles

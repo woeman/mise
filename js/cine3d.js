@@ -121,7 +121,7 @@ export function makeCine({ room, lens, film, warm }) {
     if (old && old.fit === fit && old.n === n) { old.looked = clock; return old.map; }
     maps[v.id] = { map: makeMap(v.group, skip), n, fit, at: clock, looked: clock }; return maps[v.id].map;
   }
-  const people = () => { const r = R(), v = r.V; return [...v.guests, ...v.waiters, ...v.chefs, v.bartender, ...(v.pianist ? [v.pianist] : []), ...(v.smokers || [])].filter(p => p && p.g.visible && !(p.wait > 0 && !p.seated && p.path.length && p.seat)); };
+  const people = () => { const r = R(), v = r.V; return [...v.guests, ...v.waiters, ...v.chefs, v.bartender, ...(v.pianist ? [v.pianist] : []), ...(v.smokers || []), r.blake].filter(p => p && p.g.parent && p.g.visible && !(p.wait > 0 && !p.seated && p.path.length && p.seat)); };
 
   /* moments: { id, label, score, w: metres across the picture, at: a function that says where the subject is now, face: which way it looks, dur, follow } */
   // nobody is filmed up close until their real figure has loaded: the stand-ins (drawnPerson) are only made for the wide view
@@ -136,7 +136,7 @@ export function makeCine({ room, lens, film, warm }) {
       const near = sat.length > 4 ? sat.slice(0, 4) : sat, top = t.top ? 0.35 : 0;
       const cx = near.reduce((s, p) => s + p.g.position.x, t.x) / (near.length + 1), cz = near.reduce((s, p) => s + p.g.position.z, t.z) / (near.length + 1);
       const say = heard === t.id && !seen.slice(-2).some(i => i.slice(1) === t.id); // not the table it has just left
-      add({ id: "t" + t.id, table: t.id, label: name(t), score: 1.9 + (say ? 5 : 0) + (sat.length > 1 ? 0.4 : 0), w: near.length > 2 ? 2.5 : 2.0, at: o => o.set(cx, 1.0 + top, cz), party: near, dur: 8, away: 0.9 });
+      add({ id: "t" + t.id, table: t.id, label: name(t), score: 1.9 + (say ? 5 : 0) + (sat.length > 1 ? 0.4 : 0) + (sat.some(p => p.act && p.act.k === "toast") ? 2 : t.visitor ? 1.2 : 0), w: near.length > 2 ? 2.5 : 2.0, at: o => o.set(cx, 1.0 + top, cz), party: near, dur: 8, away: 0.9 });
       const plates = t.plates.children.filter(m => m.userData.food); // the plates themselves, best when they have just landed
       if (plates.length && t.course !== 4) {
         const n = Math.floor(Math.random() * plates.length), p = plates[n].position, fresh = t.broughtAt && now - t.broughtAt < 25;
@@ -216,7 +216,7 @@ export function makeCine({ room, lens, film, warm }) {
   }
   const say = () => tell(mode === "close" ? { close: true, label: shot.label, table: shot.table || null } : { close: false, label: mode === "zoom" && next ? next.label : "", table: null, zoom: mode === "zoom" });
   function go(m) { mode = m; since = 0; c.close = m === "close"; lens.on = c.close && !lens.off; film.u.tint.value.set(...(c.close && shot.tint || [1, 1, 1])); say(); }
-  function cut(m) { shot = m; m.at(look); shot.mid = look.clone(); shot.hand = Math.random() * 100; seen.push(m.id); if (seen.length > 6) seen.shift(); go("close"); run++; R().cutTo(); }
+  function cut(m) { shot = m; m.at(look); shot.mid = look.clone(); shot.start = look.clone(); shot.hand = Math.random() * 100; seen.push(m.id); if (seen.length > 6) seen.shift(); go("close"); run++; R().cutTo(); }
   function wide() { shot = next = null; run = 0; if (mode !== "wide") { go("wide"); R().cutTo(); } else say(); since = 0; lastLook = 0; }
 
   return {
@@ -242,7 +242,7 @@ export function makeCine({ room, lens, film, warm }) {
         const old = since > shot.dur || (shot.done && shot.done() && since > 3 && (shot.dur = Math.min(shot.dur, since + 1.6))), gone = shot.party && !shot.fixed && !shot.party.some(p => p.g.visible && p.g.parent);
         const crowded = since > 0.6 && !shot.over && people().some(p => !(shot.party || []).includes(p) && inFront(p));
         if (!shot.fixed && !shot.over && since > 0.8 && hidden(map)) shot.lost = (shot.lost || 0) + dt; else shot.lost = 0;
-        const lost = shot.lost > 0.6;
+        const lost = shot.lost > 0.6 || (!shot.moving && shot.at(a).distanceTo(shot.start) > 1.1); // or has set off somewhere else, as the bartender does
         if (!old && !gone && !crowded && !lost && !want) return;
         const more = want || (run < 2 && !gone && this.following) ? choose(want ? 0 : 1.2) : null; want = null;
         if (more && more.id !== shot.id) cut(more); else wide();
@@ -254,7 +254,7 @@ export function makeCine({ room, lens, film, warm }) {
         const k = ease(clamp(since / (shot.dur + 1), 0, 1)), t = quiet.matches ? 0 : since + shot.hand;
         pos.lerpVectors(shot.from, shot.to, quiet.matches ? 0 : k);
         pos.x += Math.sin(t * 0.61) * 0.009 + Math.sin(t * 1.37) * 0.004; pos.y += Math.sin(t * 0.83 + 2) * 0.007; // a hand on the camera, barely
-        shot.at(a); shot.mid.lerp(a, shot.moving ? 1 - Math.exp(-dt * 4) : 1 - Math.exp(-dt * 1.5)); look.copy(shot.mid);
+        shot.at(a); shot.mid.lerp(a, 1 - Math.exp(-dt * (shot.moving ? 4 : 1.5 + 3 * Math.min(1, a.distanceTo(shot.mid))))); look.copy(shot.mid);
         const d = pos.distanceTo(look), f = 2 * Math.atan(shot.w * (aspect < 1 ? 0.75 : 1) / 2 / d / aspect) * 180 / Math.PI;
         look.y -= shot.over ? 0.03 : 0.04;
         camera.position.copy(pos); camera.fov = clamp(f, 9, 46); camera.near = 0.22; camera.far = V().id === "fine" ? 250 : 60; camera.lookAt(look);
