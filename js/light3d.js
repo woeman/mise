@@ -78,7 +78,7 @@ export function makeFilm(renderer, scene, camera) {
 // lamps: how far up the room's own lamps are; day: how much daylight lies on the floor; gain/shade/sat: the grade.
 // "in" is a room seen from above with its ceiling off, so after dark the key becomes a soft warm lamp overhead. "out" is the street and terrace.
 const HOURS = [
-  { h: 0, in: { key: 0xffcf98, k: 0.85, sky: 0xb4aeb8, floor: 0x4c2a12, fill: 0.58, rim: 0x90a6e0, r: 0.42, lamps: 1.5, day: 0, env: 0.3, gain: [1.07, 0.99, 0.88], shade: [0.0, 0.0035, 0.009], sat: 0.95 },
+  { h: 0, in: { key: 0xffcf98, k: 0.98, sky: 0xb4aeb8, floor: 0x4c2a12, fill: 0.58, rim: 0x90a6e0, r: 0.42, lamps: 1.5, day: 0, env: 0.3, gain: [1.07, 0.99, 0.88], shade: [0.0, 0.0035, 0.009], sat: 0.95 },
     out: { key: 0x86a4e6, k: 0.42, sky: 0x4a62a4, floor: 0x33241a, fill: 0.42, rim: 0x86a4ee, r: 0.3, lamps: 1.5, day: 0, env: 0.16, gain: [1.0, 1.0, 1.02], shade: [0.0, 0.003, 0.01], sat: 0.98 } },
   { h: 5.2, same: 0 },
   { h: 6.6, in: { key: 0xffc49a, k: 1.0, sky: 0xc4cbe6, floor: 0x4a3020, fill: 0.7, rim: 0xa8b8e0, r: 0.6, lamps: 0.7, day: 0.55, env: 0.34, gain: [1.03, 1.0, 0.97], shade: [0.002, 0.003, 0.007], sat: 0.92 },

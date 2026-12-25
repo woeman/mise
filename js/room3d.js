@@ -1463,7 +1463,7 @@ const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
 });
 const pianist = person("butler"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
 pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, stove, bg: MOODS.dusk.bg,
-  lampsOut: [[0, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [-5.7, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [0, 1.6, -11.3, 0xffdca4, 6, 6], [6, 1.6, -11.3, 0xffdca4, 6, 6], [-6, 1.6, -11.3, 0xffdca4, 6, 6], [2, 2.6, -8, 0xffc27a, 7, 7, 1], [-4, 2.6, -8, 0xffc27a, 7, 7, 1]],
+  lampsOut: [[0, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [-5.7, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [0, 1.6, -11.3, 0xffdca4, 3.2, 5], [6, 1.6, -11.3, 0xffdca4, 3.2, 5], [-6, 1.6, -11.3, 0xffdca4, 3.2, 5], [2, 2.6, -8, 0xffc27a, 3.6, 6, 1], [-4, 2.6, -8, 0xffc27a, 3.6, 6, 1]],
   dress: LIGHT.dress(M_GROUP, { lamps: chandeliers.map(([x, z, s]) => [x, 2.5, z, 2.9 * s]), tables, candles: candleSpots, poolHue: 0xffb866,
     windows: [-9, -6.9, -4.75, -2.6, -0.5, 1.6, 3.75, 5.9].map(x => ({ x0: x - 0.95, x1: x + 0.95, y0: 0.24, y1: 3.36, at: -7.0, dir: [0.42, 1.25] })) }) });
 target = P_GROUP;
