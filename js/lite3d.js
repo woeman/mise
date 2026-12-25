@@ -68,7 +68,7 @@ export function makeLite(renderer, camera, stages) {
     (function walk(o) {
       if (o.userData.person || o.userData.batch) return; // people have their own versions
       if (o.isSpotLight && o.castShadow) { ball.set(o.getWorldPosition(spot), o.distance || 50); o.shadow.autoUpdate = view.intersectsSphere(ball); }
-      if (o.isMesh && !o.isSkinnedMesh && o.geometry.attributes.position && !o.userData.plate) {
+      if (o.isMesh && !o.isSkinnedMesh && o.frustumCulled && o.geometry.attributes.position && !o.userData.plate) { // frustumCulled off marks things whose parts move about, so their size now says little
         const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
         let r = g.boundingSphere.radius, d;
         if (o.isInstancedMesh) { if (!o.count) return; if (!o.boundingSphere) o.computeBoundingSphere(); o.getMatrixAt(0, m4); r *= scale.setFromMatrixScale(m4).length() / Math.sqrt(3); ball.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); }
