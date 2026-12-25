@@ -81,6 +81,17 @@ const { chromium } = require('playwright');
   const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.tp-go').length === 1 && document.querySelectorAll('.tp a.tp-ven').length === 2);
   if (!titleOk) overflow.push('the title page is missing its one Enter button');
 
+  // Each page header and the Menu and Staff tabs have their film still, and it stays on screen when a tap redraws the page.
+  for (const [r, n] of [['sam-books', 'books'], ['sam-learn', 'learn'], ['sam-learn-1', 'learn'], ['sam-daily', 'daily'], ['sam-room', 'room'], ['sam-web', 'web'], ['sam-blake', 'office'], ['sam-staff', 'staff'], ['sam-menu', 'menu']]) {
+    await page.evaluate(h => { location.hash = h; }, r); await page.waitForTimeout(60);
+    if (!await page.evaluate(x => !!document.querySelector(`epic-still[name="${x}"] img[src="art/epic/web/${x}.webp"]`), n)) overflow.push(`${r} is missing its film still`);
+  }
+  await page.click('.g-ps button'); await page.waitForTimeout(60);
+  if (await page.evaluate(() => document.querySelectorAll('epic-still[name="menu"] img').length) !== 1) overflow.push('the menu lost its film still after a price change');
+  await page.evaluate(() => { location.hash = 'sam-more'; }); await page.waitForTimeout(60);
+  const tiles = await page.evaluate(async () => { const a = [...document.querySelectorAll('.ep-tile img')]; a.forEach(i => { i.loading = 'eager'; }); await Promise.all(a.map(i => i.decode().catch(() => {}))); return [a.length, a.filter(i => !i.naturalWidth).length]; });
+  if (tiles[0] !== 10 || tiles[1]) overflow.push(`More has ${tiles[0]} picture tiles, ${tiles[1]} of them broken`);
+
   // Karen Battle: a painting behind the fight, one button to start, and a move that lands and gets an answer.
   await page.evaluate(() => { location.hash = 'sam-karen'; }); await page.waitForTimeout(120);
   await page.click('.kx-go'); await page.click('.kx-act .kx-move'); await page.waitForTimeout(1700); // the diner answers 1.5 s later

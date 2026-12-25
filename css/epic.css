@@ -108,3 +108,25 @@ body:has(.kx),body:has(.ep-rev){overflow:hidden}
  .kx-hit{left:68%}.kx-hit.big{left:62%}.kx-hit.us{right:auto;left:min(36%,510px)}
 }
 @media (prefers-reduced-motion:reduce){.kx-pic,.kx-log p,.kx-art.shake,.kx-art.sting::after,.ep-art,.ep-txt{animation:none}.kx-hit{animation:none}.kx-art,.kx-act,.kx-meter i{transition:none}}
+
+/* ---------- page headers, tab titles and tiles: a wide film still with the words over its dark lower edge ---------- */
+epic-still,epic-still>div{position:absolute;inset:0;display:block}
+epic-still{z-index:0;overflow:hidden;background:#0c0907;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+/* the words' last line sits just under the picture, so its subject stays clear of the title */
+.w-head>epic-still{bottom:44px}
+epic-still::after{content:"";position:absolute;inset:0;background:radial-gradient(150px 90px at 40px 24px,rgba(12,9,7,.85),transparent),linear-gradient(180deg,rgba(12,9,7,.5),transparent 34%,rgba(12,9,7,.12) 45%,rgba(12,9,7,.82) 88%)}
+.w-head:has(epic-still){display:flex;flex-direction:column;align-items:flex-start;min-height:clamp(270px,72vw,380px);padding-bottom:14px;background:none;border-bottom:0}
+.w-head:has(epic-still)>:not(epic-still){position:relative;z-index:1}
+.w-head:has(epic-still) h1{margin-top:auto;padding-top:56px;text-shadow:0 2px 18px #000,0 0 3px rgba(0,0,0,.7)}
+.w-head:has(epic-still) p{color:#f0e2c8;text-shadow:0 1px 8px #000,0 0 2px #000}
+.w-head:has(epic-still) .w-back{text-shadow:0 1px 8px #000}
+.ep-band{position:relative;display:flex;align-items:flex-end;min-height:clamp(170px,48vw,280px);padding:0 20px 8px}
+.ep-band .g-h{position:relative;z-index:1;margin:0;font-size:34px;line-height:1.05;color:#fdf3df;text-shadow:0 2px 16px #000,0 0 3px rgba(0,0,0,.7)}
+.ep-tile{position:relative;justify-content:flex-end;gap:2px;min-height:140px;padding:12px;overflow:hidden;isolation:isolate}
+.ep-tile img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover}
+.ep-tile::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(12,9,7,.55) 62%,rgba(12,9,7,.88) 90%)}
+.ep-tile b{color:#fdf3df;text-shadow:0 1px 8px #000}
+.ep-tile span{color:#e6d6ba;text-shadow:0 1px 5px #000}
+.ep-tile:active img{transform:scale(1.04)}
+@media (min-width:760px){.ep-band epic-still{-webkit-mask-image:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(#000 62%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}}
+@media (prefers-reduced-motion:reduce){.ep-tile:active img{transform:none}}
