@@ -161,6 +161,7 @@ function mods(st,rid,dow,ek="none"){const busy=SAM.busyNight(rid,dow),s=sample(s
  if(active(st,rid,"orca"))dm*=UNL.orca.dm[rid];if(active(st,rid,"moon"))dm*=UNL.moon.dm[rid];
  const web=st.m.web&&st.m.web.done&&st.m.web.done[rid];if(web)dm*=1+.01*Math.min(4,web.length); // weekly website challenge (js/webfix.js): a made-up 1% a finished page, up to 4%
  const tq=st.m.tour;if(tq&&tq.ok)dm*=1+.01*Math.min(2,tq.ok); // Blake's tour decisions (js/tutorial.js): a made-up 1% for each right first answer, up to 2%
+ const rv=st.m.rv;if(rv&&rv.fx&&rv.fx[rid]>st.day)dm*=1.03; // seeing off a rival (js/rivals.js): a made-up 3% more guests for a week
  let cap=Infinity,bott=null;for(const x of cs)if(x.cap<cap){cap=x.cap;bott=x.id}
  let staff=0,pay=0;for(const R of ROLES[rid]){staff+=ro[R.id]||0;pay+=(ro[R.id]||0)*R.pay}
  const wpt=r2(pay*SHIFT/((c.to-c.from)*4));
@@ -206,6 +207,8 @@ function staffMeal(st,rid){spend(st,rid,320,"Staff training and meals",`${REST[r
 // reputation moves a little (it drifts back toward where service puts it), and staff morale moves two points per step
 function complaint(st,rid,o,desc){if(o.money<0)spend(st,rid,-o.money,"Complaints: comps and refunds",`${REST[rid].name}: ${desc}`);
  const R=st.r[rid];R.rep=Math.round(Math.max(1,Math.min(5,R.rep+.03*o.rep))*100)/100;st.m.morale[rid]=Math.max(0,Math.min(100,st.m.morale[rid]+2*o.morale));touch(st)}
+// answering a rival's move (js/rivals.js): what it cost comes out of the bank as promotion
+function promo(st,rid,amt,desc){if(amt>0)spend(st,rid,amt,"Advertising and promotions",`${REST[rid].name}: ${desc}`)}
 function hire(st,rid,role){const r=rng(h32("hire"+rid+st.m.hired++)),used=new Set(st.m.team[rid].map(p=>p.name));let nm=NAMES[Math.floor(r()*NAMES.length)];for(let i=0;i<40&&used.has(nm);i++)nm=NAMES[Math.floor(r()*NAMES.length)];
  const p={id:rid+"h"+st.m.hired,name:nm,role,speed:1+Math.floor(r()*4),upsell:1+Math.floor(r()*4)};st.m.team[rid].push(p);touch(st);return p}
 function setRoster(st,rid,night,role,n){const max=st.m.team[rid].filter(p=>p.role===role).length;st.m.roster[rid][night][role]=clamp(n,1,max);touch(st)}
@@ -267,5 +270,5 @@ function floor(st,rid,svc,vt){const tabs=layout(rid,st).map(x=>({...x,free:0,p:n
  return out}
 
 return{PANTRY,TARGET,CATN,COURSES,MENU,WINE,TYPES,ROLES,DECOR,UNL,PLAN,ROOMS,CAMS,STAGES,STAY,GLASSES,ensure,touch,view,dishCost,priceOf,wPrice,costTag,orders,mods,caps,sample,
- ambience,priceLevel,fair,repBonus,upkeep,newDay,forecast,week,suggestions,apply,netWorth,buyDecor,decorCost,train,staffMeal,complaint,hire,setRoster,setPrice,resetMenu,buyUnlock,toggleUnlock,unlockOn,active,layout,floor,evCost}})();
+ ambience,priceLevel,fair,repBonus,upkeep,newDay,forecast,week,suggestions,apply,netWorth,buyDecor,decorCost,train,staffMeal,complaint,promo,hire,setRoster,setPrice,resetMenu,buyUnlock,toggleUnlock,unlockOn,active,layout,floor,evCost}})();
 SAM.setLayer(MISE);
