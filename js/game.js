@@ -24,6 +24,8 @@ function lightOf(mo,r=rid()){if(mo.live||mo.replay)return"service";const now=Dat
  if(n&&n.t-now<30*6e4)return"meal";if(n&&n.t-now<3*36e5)return"prep";if(h&&now-h.end<36e5&&now>=h.end)return"close";return"closed"}
 const PHASE_LABEL={service:"",prep:"PREP",meal:"STAFF MEAL",close:"CLOSING UP",closed:"CLOSED"};
 const roomOf=c=>c[2]||c[0];
+// a restaurant with the orca gets a camera on the tank: at Pronto it takes the long table's place, at Il Margine it's one more
+const camsOf=r=>{const L=M.CAMS[r];if(!M.unlockOn(st,r,"orca"))return L;return r=="pizza"?L.map(c=>c[0]=="long"?["long","Orca tank"]:c):[L[0],["orca","Orca tank","dining"],...L.slice(1)]};
 
 /* ---------- shell: top bar and bottom tabs ---------- */
 const TABS=[["cams","Cameras",'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/>'],["floor","Floor",'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="9" cy="9" r="2"/><circle cx="15.5" cy="15.5" r="2"/><rect x="13" y="6.5" width="5" height="4" rx="1"/><rect x="6" y="14" width="5" height="4" rx="1"/>'],
@@ -45,7 +47,7 @@ function roomMood(){const r=rid(),mo=moment(r),h=SAM.syd(Date.now()).h;
  busyMood=busyMood=="slammed"?(full>=.75?"slammed":full>=.4?"busy":""):busyMood=="busy"?(full>=.85?"slammed":full>=.4?"busy":""):(full>=.85?"slammed":full>=.6?"busy":"");
  if(busyMood)return busyMood;
  if((now>=c.to*60-30||sp.h>=21)&&full<.5)return r=="fine"?"close":"late";             // late, with the room emptying
- if(r=="fine"&&tab=="cams"&&M.CAMS[r][cam]&&roomOf(M.CAMS[r][cam])=="cellar")return"close"; // the wine cellar on a quiet night
+ if(r=="fine"&&tab=="cams"&&camsOf(r)[cam]&&roomOf(camsOf(r)[cam])=="cellar")return"close"; // the wine cellar on a quiet night
  return sp.h<16?"lunch":r=="fine"?"fine":"calm"}
 function setMood(){try{MUSIC.mood(roomMood())}catch(e){}}
 const NOTE='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
@@ -59,8 +61,8 @@ function twoTap(btn,label,go){btn.onclick=()=>{if(arm===btn){arm=null;go();retur
 
 /* ---------- drawing helpers ---------- */
 
-function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r],P=M.PLAN[r];
- return`<svg class="g-mm" viewBox="0 0 360 ${P.h}" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);
+function miniMap(r,camId){const rooms=M.ROOMS[r],cams=camsOf(r),P=M.PLAN[r];
+ return`<svg class="g-mm" viewBox="0 0 360 ${P.h}" role="group" aria-label="Map of the venue: tap a room to see its camera">${rooms.map(([id,n,x,y,w,h])=>{const ci=cams.findIndex(c=>c[0]==id);if(id=="long"&&ci>=0)n=cams[ci][1];
   return`<g class="g-mmr${cams[cam]&&roomOf(cams[cam])==id?" on":""}" data-cam="${ci}" role="button" tabindex="0" aria-label="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle">${w<80?n.split(" ").pop():n}</text></g>`}).join("")}</svg>`}
 /* ---------- the Cameras tab (home) ---------- */
 /* the cameras are the 3D room in js/room3d.js (a module that loads after this file); one canvas is moved into each new camera box.
@@ -69,9 +71,10 @@ function miniMap(r,camId){const rooms=M.ROOMS[r],cams=M.CAMS[r],P=M.PLAN[r];
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 const photoHTML=(cls,note)=>`<img class="cc3d-photo${cls}" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">${note}</span>`;
 function camPhoto(el,why){el.innerHTML=photoHTML("",why||"This browser can't show the 3D cameras.")}
+const unlocksOn=()=>Object.fromEntries(["pizza","fine"].map(r=>[r,{orca:M.unlockOn(st,r,"orca"),moon:M.unlockOn(st,r,"moon")}])); // the orca and the moon, for the 3D rooms
 let room3dJob=null;
 const load3d=()=>room3dJob||(room3dJob=import("./room3d.js").catch(e=>{room3dJob=null;throw e})); // forget a failed load, so the next camera tries again
-function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};
+function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setUnlocks&&ROOM3D.setUnlocks(unlocksOn());ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};
  if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return fail(el);
  el.innerHTML=photoHTML(" wait","Connecting to the camera…");
  load3d().then(()=>{if(el.isConnected){el.innerHTML="";go()}},()=>{if(el.isConnected)fail(el,window.ROOM3D_FAILED?"":"The 3D camera didn't load. Try again in a moment.")})}
@@ -81,7 +84,7 @@ const ROOM_JS=["room3d","lite3d","light3d","props3d","detail3d","detail-pronto",
 let warmed=false;
 function warm3d(){if(warmed||window.ROOM3D||(navigator.connection&&navigator.connection.saveData))return;warmed=true;
  for(const u of[...ROOM_JS.map(x=>`js/${x}.js`),T3+"build/three.module.js",...T3X.map(x=>`${T3}examples/jsm/${x}.js`)]){const l=document.createElement("link");l.rel="modulepreload";l.href=u;document.head.append(l)}}
-function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);const mo=moment(r);
+function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);const mo=moment(r);
  const R=st.r[r],h=R.hist[0],s=mo.s,away=welcome;welcome=null;
  shell(`${away?awayCard(away):""}
  <div class="g-cols"><div class="g-camwrap">
@@ -205,7 +208,7 @@ function floorTab(){const r=rid(),mo=moment(r),P=M.PLAN[r],VW=PLANVIEW.VIEW[r],v
   const nt=`${mo.live?"Live":mo.replay?"Last night":"Now"} · ${SAM.clock(sp)}${fl.wait.length?` · ${fl.wait.length} waiting`:""}`;if(note.textContent!==nt)note.textContent=nt;
   const g=fl.tabs.map(x=>`<g class="g-tab${sel===x.id?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}"><rect x="${(x.X-x.W/2-.5).toFixed(2)}" y="${(x.Z-x.D/2-.5).toFixed(2)}" width="${(x.W+1).toFixed(2)}" height="${(x.D+1).toFixed(2)}" rx=".3"/></g>`).join("");
   if(g!==lastG&&!down){const f=svg.contains(document.activeElement)&&document.activeElement.dataset.id;svg.innerHTML=g;lastG=g;if(f){const el=svg.querySelector(`.g-tab[data-id="${f}"]`);if(el)el.focus()}}
-  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel),fl,mo);if(ch===lastC||(cdown&&!now))return;const same=card.dataset.sel===String(sel);card.innerHTML=ch;card.dataset.sel=sel;card.classList.toggle("fresh",!same);lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,M.CAMS[r].findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
+  const ch=tableCard(r,fl.tabs.find(x=>x.id===sel),fl,mo);if(ch===lastC||(cdown&&!now))return;const same=card.dataset.sel===String(sel);card.innerHTML=ch;card.dataset.sel=sel;card.classList.toggle("fresh",!same);lastC=ch;const w=card.querySelector("#fWatch");if(w)w.onclick=()=>{const tb=fl.tabs.find(x=>x.id===sel);hl=sel;cam=Math.max(0,camsOf(r).findIndex(c=>c[0]==tb.room));location.hash="#sam-cams"}};
  draw();if(sel){if(M.layout(r,st).some(t=>t.id===sel))pick(sel);else sel=null}every(draw,mo.live?3000:500)}
 function tableCard(r,x,fl,mo){
  if(!x){const top=fl.tabs.filter(t=>t.p&&t.so).sort((a,b)=>b.so-a.so)[0];return`<section class="w-card fp-tip"><p><b>Tap a table</b> to see who's there.</p><div class="w-mini three"><div><span>Seated</span><b>${n0(fl.served)}</b></div><div><span>Walked out</span><b>${n0(fl.walk)}</b></div><div><span>Top table</span><b>${top?m0(top.so):"–"}</b></div></div></section>`}

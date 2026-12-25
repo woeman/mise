@@ -61,6 +61,8 @@ const { chromium } = require('playwright');
     const s0 = MISE.forecast(st, 'pizza', 5).m.spend; MISE.setPrice(st, 'pizza', 'marg', 40); const s1 = MISE.forecast(st, 'pizza', 5).m.spend;
     if (!(s1 > s0)) out.push('a dearer margherita did not lift spend per head'); MISE.resetMenu(st, 'pizza');
     st.m.unl.pizza.orca = 1; MISE.touch(st); const orca = MISE.forecast(st, 'pizza', 5).m.spend;
+    // the 3D tank stands where the layout clears its tables (TANKS in js/unlocks3d.js), so none may be left inside it
+    for (const [r, x0, x1, z0, z1] of [['pizza', 6.75, 9.65, -5.95, 6.05], ['fine', -4.25, 4.2, -2.95, -0.75]]) { const was = st.m.unl[r].orca; st.m.unl[r].orca = 1; if (MISE.layout(r, st).some(t => t.X > x0 && t.X < x1 && t.Z > z0 && t.Z < z1)) out.push(`a table stands in ${r}'s orca tank`); st.m.unl[r].orca = was; }
     st.m.classMode = true; MISE.touch(st); const cls = MISE.forecast(st, 'pizza', 5).m.spend;
     if (!(orca >= 500) || cls >= 500) out.push('orca minimum spend or class mode is not working');
     if (MISE.layout('pizza', st).filter(t => t.room == 'long').length !== 3) out.push('class mode should put the long table back');
