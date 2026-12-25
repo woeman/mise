@@ -85,14 +85,14 @@ export function makeMap(group, skip) {
    in: which cameras; look: what's in focus; w: how many metres of the picture's width it fills; when: which parts of the day (any if left out) */
 const STILLS = {
   pizza: [
-    { id: "fire", in: ["oven", "kitchen"], label: "The oven", from: [-2.75, 1.7, -3.0], to: [-3.05, 1.6, -3.3], look: [-4.95, 1.2, -5.05], w: 1.8, tint: [0.78, 0.76, 0.74], score: 1.6 },
+    { id: "fire", in: ["oven", "kitchen"], label: "The oven", from: [-3.35, 1.7, -2.9], to: [-3.5, 1.6, -3.2], look: [-4.95, 1.2, -5.05], w: 1.8, tint: [0.78, 0.76, 0.74], score: 1.6 },
     { id: "bottles", in: ["bar"], label: "The back bar", from: [-7.0, 1.75, 1.2], to: [-7.0, 1.7, -0.6], look: [-9.7, 1.55, -0.3], w: 2.2, score: 0.8, slide: true },
     { id: "table", in: ["dining", "dining2"], label: "Laid and waiting", still: "table", w: 0.95, when: ["closed", "prep", "meal"], score: 1.2 },
     { id: "corner", in: ["cellar"], label: "The wine corner", from: [-7.3, 1.75, -4.1], to: [-7.35, 1.6, -4.6], look: [-8.3, 1.0, -6.4], w: 1.7, score: 1.4 },
     { id: "longt", in: ["long"], label: "The long table", from: [8.1, 1.5, 6.5], to: [8.1, 1.32, 5.9], look: [8.1, 0.85, 3.0], w: 1.7, score: 1.1 }
   ],
   fine: [
-    { id: "wine", in: ["cellar"], label: "The wine wall", from: [-7.6, 1.6, -4.9], to: [-7.6, 1.5, -2.6], look: [-9.8, 1.4, -3.6], w: 1.9, score: 2.8, slide: true },
+    { id: "wine", in: ["cellar"], label: "The wine wall", from: [-8.0, 1.6, -4.3], to: [-8.0, 1.5, -2.9], look: [-9.8, 1.4, -3.6], w: 1.9, score: 3.6, slide: true },
     { id: "keys", in: ["dining", "dining2", "bar"], label: "The piano", from: [-3.6, 1.7, 3.0], to: [-3.9, 1.55, 3.4], look: [-5.4, 1.0, 4.8], w: 1.9, score: 1.0 },
     { id: "bottles", in: ["bar"], label: "The back bar", from: [-6.6, 1.75, 4.8], to: [-6.6, 1.65, 3.2], look: [-9.7, 1.5, 3.7], w: 2.2, score: 0.8, slide: true },
     { id: "table", in: ["dining", "dining2"], label: "Laid and waiting", still: "table", w: 0.95, when: ["closed", "prep", "meal"], score: 1.2 },
@@ -124,10 +124,11 @@ export function makeCine({ room, lens, film, warm }) {
   const people = () => { const r = R(), v = r.V; return [...v.guests, ...v.waiters, ...v.chefs, v.bartender, ...(v.pianist ? [v.pianist] : []), ...(v.smokers || [])].filter(p => p && p.g.visible && !(p.wait > 0 && !p.seated && p.path.length && p.seat)); };
 
   /* moments: { id, label, score, w: metres across the picture, at: a function that says where the subject is now, face: which way it looks, dur, follow } */
+  // nobody is filmed up close until their real figure has loaded: the stand-ins (drawnPerson) are only made for the wide view
   function find(camKey) {
     const r = R(), v = r.V, area = ROOM_OF[camKey] ?? camKey, out = [], svc = r.phase === "service" && r.open, now = performance.now() / 1000;
     if (!area || area === "street") return out;
-    const add = m => { const i = seen.lastIndexOf(m.id); m.score += Math.random() * 0.8 - (i < 0 ? 0 : 0.8 + 0.7 * (i + 6 - seen.length)); out.push(m); };
+    const add = m => { if (m.party && !m.party.every(p => p.real)) return; const i = seen.lastIndexOf(m.id); m.score += Math.random() * 0.8 - (i < 0 ? 0 : 0.8 + 0.7 * (i + 6 - seen.length)); out.push(m); };
     const name = t => /^\d/.test(t.id) ? "Table " + t.id : /^B/.test(t.id) ? "At the bar" : /^L/.test(t.id) ? "The long table" : /^T/.test(t.id) ? "On the terrace" : "The private room";
     for (const t of v.tables) {
       if (t.room !== area && !(area === "cellar" && v.id === "fine" && t.room === "dining" && t.x < -5)) continue;
@@ -182,7 +183,7 @@ export function makeCine({ room, lens, film, warm }) {
     const behind = (x, y, z) => { const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz); let k = 0; while (k < 34 && !map.solid(s.x + dx / d * (m.away + k * 0.2), 1.5, s.z + dz / d * (m.away + k * 0.2)) && Math.abs(s.x + dx / d * k * 0.2) < 10) k++; return k * 0.2; };
     let best = null;
     const spin = Math.random() * 6.28;
-    for (let i = 0; i < 18; i++) for (const d of m.over ? [1.15, 1.5, 1.9] : [2.3, 3, 3.8]) for (const h of m.over ? [0.62, 0.95] : [0.32, 0.62, 0.95]) {
+    for (let i = 0; i < 18; i++) for (const d of m.over ? [1.15, 1.5, 1.9] : [2.3, 3, 3.8]) for (const h of m.over ? [0.85, 1.15] : [0.32, 0.62, 0.95]) {
       const ang = spin + i / 18 * 6.283, x = s.x + Math.sin(ang) * d, z = s.z + Math.cos(ang) * d, y = s.y + h * (m.over ? d / 1.5 : 1);
       if (y > 2.15 || Math.abs(x) > 9.6 || z > 6.6 || z < (v.id === "fine" ? -11.6 : -6.6)) continue;
       if (!roomy(x, y, z)) continue;
