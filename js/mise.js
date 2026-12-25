@@ -252,8 +252,8 @@ const ROOMS={};for(const r in PLAN){const P=PLAN[r],k=360/(P.x1-P.x0);P.k=k;P.h=
  P.box=([X0,Z0,X1,Z1])=>[+((X0-P.x0)*k).toFixed(1),+((Z0-P.z0)*k).toFixed(1),+((X1-X0)*k).toFixed(1),+((Z1-Z0)*k).toFixed(1)];
  ROOMS[r]=P.rooms.map(([id,n,...b])=>[id,n,...P.box(b)])}
 // [3D camera id, name, room it watches when that differs from the id]
-const CAMS={pizza:[["dining","Dining room"],["dining2","From the kitchen","dining"],["bar","Bar"],["long","Long table"],["kitchen","Kitchen pass"],["oven","Pizza oven"],["street","Out the front"]],
- fine:[["dining","Dining room"],["dining2","From the terrace","dining"],["bar","Bar"],["private","Private room"],["kitchen","Open kitchen"],["cellar","Wine cellar"],["terrace","The terrace"]]};
+const CAMS={pizza:[["dining","Dining room"],["close","At the tables"],["dining2","From the kitchen","dining"],["bar","Bar"],["long","Long table"],["kitchen","Kitchen pass"],["oven","Pizza oven"],["street","Out the front"]],
+ fine:[["dining","Dining room"],["close","At the tables"],["dining2","From the terrace","dining"],["bar","Bar"],["private","Private room"],["kitchen","Open kitchen"],["cellar","Wine cellar"],["terrace","The terrace"]]};
 const STAGES=[["empty","Empty"],["seated","Seated, drinks"],["ent","Entrées"],["main","Mains"],["des","Dessert"],["bill","Bill"],["reset","Resetting"]];
 /* replay the night's parties onto the tables up to moment vt */
 function floor(st,rid,svc,vt){const tabs=layout(rid,st).map(x=>({...x,free:0,p:null})),out={tabs,wait:[],walk:0,served:0,rev:0};if(!svc)return out;

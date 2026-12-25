@@ -23,7 +23,7 @@ hair's part of the sheet, the hair colour. The palettes are in the GLB's extras.
 """
 import gzip, io, json, math, os, struct, subprocess, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "/tmp/ara/package/assets"
 OUT = os.environ.get("PEOPLE_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "people")
@@ -207,8 +207,11 @@ def ball(c, r, sw, w, n=6):
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 def raster(im, part, fn):
-    """Paint a texture by where its points are on the body: fn(positions, rgb) returns new rgb, or None to leave the triangle."""
-    a = np.asarray(im).copy(); was = a.copy(); s = im.size[0]; V = part["verts"]  # reads the picture as it was, so edges two triangles share are painted once
+    """Paint a texture by where its points are on the body: fn(positions, rgb) returns new rgb, or None to leave the triangle.
+    A fn with .arm set also gets how much each point belongs to an arm, as a fourth column. Returns which texels were painted."""
+    a = np.asarray(im).copy(); was = a.copy(); s = im.size[0]; V = part["verts"]; hit = np.zeros(a.shape[:2], bool)
+    if getattr(fn, "arm", 0): V = np.hstack([V, (part["wts"] @ GMAP)[:, [i for i, b in enumerate(BONES) if "arm" in b or "hand" in b]].sum(1, keepdims=True)])
+    # reads the picture as it was, so edges two triangles share are painted once
     for t in part["tris"]:
         q = np.array([[part["uv"][u][0] % 1.0001 * s, (1 - part["uv"][u][1] % 1.0001) * s] for _, u in t]); v3 = V[[v for v, _ in t]]
         x0, y0 = np.floor(q.min(0)).astype(int) - 1; x1, y1 = np.ceil(q.max(0)).astype(int) + 1
@@ -220,8 +223,22 @@ def raster(im, part, fn):
         e = -0.6 / max(1, math.sqrt(abs(d))) - 0.02; m = (l0 >= e) & (l1 >= e) & (1 - l0 - l1 >= e)
         if not m.any(): continue
         L = np.stack([l0[m], l1[m], 1 - l0[m] - l1[m]], 1); c = fn(L @ v3, was[ys[m], xs[m]].astype(np.float32))
-        if c is not None: a[ys[m], xs[m]] = np.clip(c, 0, 255).astype(np.uint8)
-    im.paste(Image.fromarray(a, "RGBA"))
+        if c is not None: a[ys[m], xs[m]] = np.clip(c, 0, 255).astype(np.uint8); hit[ys[m], xs[m]] = True
+    im.paste(Image.fromarray(a, "RGBA")); return hit
+
+def bleed(im, part):
+    """Spread the colour at the edge of each island of the texture outward, so seams don't pick up the background from a distance."""
+    s = im.size[0]; cov = Image.new("L", im.size, 0); D = ImageDraw.Draw(cov)
+    for t in part["tris"]: D.polygon([(part["uv"][u][0] % 1.0001 * s, (1 - part["uv"][u][1] % 1.0001) * s) for _, u in t], fill=255)
+    a = np.asarray(im).copy(); inner = np.asarray(cov) > 0
+    core = inner & np.roll(inner, 1, 0) & np.roll(inner, -1, 0) & np.roll(inner, 1, 1) & np.roll(inner, -1, 1)  # the outermost texel is often half background already
+    got = core
+    for _ in range(24):
+        sums = np.zeros(a.shape, np.float32); n = np.zeros(got.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            g = np.roll(got, (dy, dx), (0, 1)); sums += np.roll(a, (dy, dx), (0, 1)) * g[..., None]; n += g
+        new = ~got & (n > 0); a[new] = np.round(sums[new] / n[new][:, None]); got = got | new
+    return Image.fromarray(a, "RGBA")
 
 # how far below the hip joint each outfit's top comes down
 SKIRTS = {"female_elegantsuit01", "toigo_female_suit"}
@@ -242,12 +259,12 @@ def dress(spec, om, o, J, EX):
         keep = spec.get("keepWhite", 0)  # leave a white shirt front under a jacket white
         def fn(P, c):
             d = c[:, 3:4] / 255; up = P[:, 1] > waist; out = np.concatenate([c[:, :3], np.full((len(c), 1), 255)], 1)
-            if keep: up = up & (c[:, :3].min(1) < keep)
-            if spec.get("tops"): out[up] = np.concatenate([np.repeat(d * 255, 3, 1), np.full((len(c), 1), 180)], 1)[up]
-            elif top is not None: out[up, :3] = (d * top * 1.15)[up]
+            k = 1 - smooth(keep - 25, keep + 25, c[:, :3].min(1, keepdims=True)) if keep else np.ones((len(c), 1))  # 1 is cloth to dye, 0 the white shirt
+            if spec.get("tops"): out[up] = (out * (1 - k) + np.concatenate([np.repeat(d * 255, 3, 1), np.full((len(c), 1), 180)], 1) * k)[up]
+            elif top is not None: out[up, :3] = (c[:, :3] * (1 - k) + d * top * 1.15 * k)[up]
             if bot is not None: dn = P[:, 1] <= waist; out[dn, :3] = (d * bot * 1.15)[dn]
             return out
-        raster(src, o, fn); a = np.asarray(src).copy(); done = np.isin(a[..., 3], (180, 255)); a[~done, :3] = np.asarray(im)[~done, :3]; a[~done, 3] = 255; im = Image.fromarray(a, "RGBA")
+        done = raster(src, o, fn); a = np.asarray(src).copy(); a[~done, :3] = np.asarray(im)[~done, :3]; a[~done, 3] = 255; im = Image.fromarray(a, "RGBA")
     for f in EX["cloth"]: raster(im, o, f)
     return im
 
@@ -345,13 +362,14 @@ def extras(spec, parts, J, body, o):
         arm = abs(J["upperarm.L"][0]); ct = J["chest"][1]
         def fn(P, c):
             x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; vy = ct + 0.03; front = z > nk[2]
-            m = (x < arm * (1.02 - 0.12 * smooth(ct - 0.12, ct, y) - 0.25 * smooth(ct + 0.05, nk[1], y))) & (y > hipY - 0.0 - np.where(front, 0.03, 0) + np.minimum(x, 0.05) * 0.3) & (y < nk[1] - 0.005)
-            m &= ~(front & (x < (y - vy) * 0.42)); 
-            if not m.any(): return None
-            c[m, :3] = np.array(vest) * (0.45 + 0.75 * c[m, :3].mean(1, keepdims=True) / 255); c[m, 3] = 255
+            # how far inside the waistcoat's edge each point is, in metres; the last few millimetres blend, so the edge isn't a staircase
+            edge = np.minimum(arm * (1.02 - 0.12 * smooth(ct - 0.12, ct, y) - 0.25 * smooth(ct + 0.05, nk[1], y)) - x, y - hipY + 0.03 + np.where(front, 0.025 * (1 - smooth(0, 0.05, x)), 0))
+            edge = np.minimum(np.minimum(edge, nk[1] - 0.005 - y), np.where(front, (x - (y - vy) * 0.42) * 0.92, 1)); k = smooth(-0.005, 0.005, edge) * (1 - smooth(0.45, 0.7, P[:, 3])); m = k > 0.5
+            if not (k > 0).any(): return None
+            c[:, :3] = c[:, :3] * (1 - k[:, None]) + np.array(vest) * (0.45 + 0.75 * c[:, :3].mean(1, keepdims=True) / 255) * k[:, None]; c[m, 3] = 255
             b = front & m & (x < 0.005) & (np.abs((y - vy + 0.5) % 0.055 - 0.027) < 0.006); c[b, :3] = (214, 182, 98); s_ = front & m & (x < 0.0035) & ~b; c[s_, :3] *= 0.6
             return c
-        cloth.append(fn)
+        fn.arm = 1; cloth.append(fn)
     if "jacket buttons" in A: # a chef's double-breasted jacket: two rows of buttons, piping down the front
         def fn(P, c):
             x, y = P[:, 0], P[:, 1]; f = (P[:, 2] > nk[2]) & (y > hipY + 0.05) & (y < nk[1] - 0.04)
@@ -433,8 +451,8 @@ def build(spec):
     atlas = Image.new("RGBA", (512, 512), (128, 128, 128, 255))
     skin = find("skins", spec["skin"])["material"]["diffuse"]
     put = lambda cell, im: atlas.paste(im, CELLS[cell][:2])
-    sk = tex(skin, 256); EX["skin"](sk); put("skin", sk)
-    put("outfit", dress(spec, outfit["material"], o, J, EX))
+    sk = tex(skin, 256); EX["skin"](sk); put("skin", bleed(sk, body))
+    put("outfit", bleed(dress(spec, outfit["material"], o, J, EX), o))
     st = tex(shoes["material"]["diffuse"], 128)  # the packs' socks are white: dark ones under trousers, bare ankles under a dress
     if "suit" in spec["outfit"] and spec["outfit"] not in SKIRTS: sock = np.array([30, 30, 36.0])
     else:
@@ -444,7 +462,7 @@ def build(spec):
                 if low[v]: got.append(A_[int((1 - body["uv"][u][1] % 1.0001) * 255), int(body["uv"][u][0] % 1.0001 * 255), :3])
         sock = np.mean(got, 0) if got else np.array([150, 110, 90.0])
     raster(st, sh, lambda P, c: np.concatenate([np.where((P[:, 1:2] > 0.075) & (c[:, :3].min(1, keepdims=True) > 95), sock, c[:, :3]), c[:, 3:]], 1))
-    put("shoes", st)
+    put("shoes", bleed(st, sh))
     if spec.get("hair"):
         hm = find("hair", spec["hair"])["material"]
         if spec.get("hairs"): put("hair", tex(hm["diffuse"], 256, [222, 222, 222], hm.get("dye")))  # grey: the game colours it

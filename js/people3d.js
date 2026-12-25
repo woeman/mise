@@ -33,7 +33,7 @@ const models = {}, bags = {}, counts = {};
 /* the colours that change from guest to guest: the sheet marks a top with alpha and the hair by where it is (scripts/build-people.py) */
 const RECOLOUR = `#include <map_fragment>
   { vec2 q = vMapUv * 512.0; if (q.x < 256.0 && q.y < 256.0) diffuseColor.rgb *= uSkin;
-    else if (q.x > 256.0 && q.y < 256.0) { if (uTop.r >= 0.0 && sampledDiffuseColor.a < 0.86) diffuseColor.rgb = sampledDiffuseColor.rgb * uTop * 1.15; }
+    else if (q.x > 256.0 && q.y < 256.0) { if (uTop.r >= 0.0) diffuseColor.rgb = mix(sampledDiffuseColor.rgb * uTop * 1.15, sampledDiffuseColor.rgb, smoothstep(0.72, 0.98, sampledDiffuseColor.a)); }
     else if (uHair.r >= 0.0 && ((q.x < 256.0 && q.y > 256.0) || (q.x > 384.0 && q.x < 416.0 && q.y > 480.0))) diffuseColor.rgb = sampledDiffuseColor.rgb * uHair * 1.25; }`;
 function clothes(base, ex) {
   const m = base.clone(), of = l => l ? new THREE.Color(pick(l)) : new THREE.Color(-1, 0, 0), U = { uTop: { value: of(ex.tops) }, uHair: { value: of(ex.hairs) }, uSkin: { value: rand(0.9, 1.06) } };

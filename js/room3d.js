@@ -1427,6 +1427,7 @@ VENUES.pizza.cams = {
   long: { pos: [LX + 9, 8.5, 9], look: [LX - 0.6, 0.6, -0.8], width: 10.5 },
   oven: closer(P_PASS, [OX, 0.9, OZ + 0.6], 0.62, 8),
   cellar: closer(P_BAR, [-8.6, 1.2, -1], 0.7, 8),
+  close: { close: true, width: 2.5, fov: 34 },
   street: { pos: [9.4, 3.3, 9.2], look: [-3, 1.4, 13.2], width: 3, fov: 55, keep: ["front", "upper", "out", "street"] }, // stands outside the door, so the front wall stays
   hero: { orbit: { c: [0, 0.4, 0], r: 30, h: 17, a0: 0.6, speed: 0.035 }, width: 24 },
   title: { orbit: { c: [OX + 1.5, 1.0, OZ + 1.2], r: 7, h: 3.0, a0: 0.5, swing: 0.55, speed: 0.07 }, width: 7, fov: 48 }
@@ -1439,24 +1440,63 @@ VENUES.fine.cams = {
   private: { pos: [-1, 7.5, 13], look: [7.6, 0.6, 4.8], width: 8, cut: ["privL"] },
   kitchen: { pos: [-1.5, 6.5, 2.5], look: [8.6, 1.0, -4.1], width: 8.5 },
   cellar: { pos: [3, 6, -1.5], look: [-9.6, 1.5, -3.5], width: 8 },
+  close: { close: true, width: 2.5, fov: 34 },
   terrace: { pos: [1.0, 3.3, -6.3], look: [1.8, 0.2, -15], width: 3, fov: 60 }, // just outside the terrace doors: the tables, the smokers at the rail, the harbour beyond
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
 let camKey = "dining";
+/* the "At the tables" camera: at a guest's eye level, a slow drift round one table, then a cut to the next. It goes where something is
+   happening (a waiter pouring, plates landing, a toast), and in a quiet room it keeps the staff company instead */
+const close = { at: null, until: 0, from: 0, a: 0, asked: 0 }, _pos = [0, 0, 0];
+const busyAt = tb => tb.party.filter(p => p.seated).length;
+// is someone on their feet standing in the way, between a camera at (x, z) and what it is looking at?
+function blocked(x, z, P) {
+  const dx = P.x - x, dz = P.z - z, L = Math.hypot(dx, dz);
+  return [...waiters, blake].some(p => {
+    if (!p.g.visible || p.seated || p.g === close.at) return false;
+    const ax = p.g.position.x - x, az = p.g.position.z - z, k = (ax * dx + az * dz) / L; return k > -0.3 && k < L * 0.62 && Math.abs(ax * dz - az * dx) / L < 0.42 + k * 0.1;
+  });
+}
+function newShot(t) {
+  const F = V.id === "fine", inside = (x, z) => Math.abs(x) < 9.6 && Math.abs(z) < 6.6, full = tables.filter(tb => busyAt(tb) && tb.room !== "bar" && tb.room !== "terrace");
+  const live = tb => (tb.visitor ? 3 : 0) + (tb.id === close.asked ? 9 : 0) + (tb.party.some(p => p.act && p.act.k === "toast") ? 4 : 0) + (busyAt(tb) > 1 ? 1 : 0) + (tb === close.at ? -3 : 0) + Math.random() * 1.5;
+  let at = full.sort((a, b) => live(b) - live(a))[0] || null;
+  if (!at) { const staff = [...waiters, ...chefs, bartender].filter(p => p && p.g.visible && p.g !== close.at); at = staff.length ? pick(staff).g : tables[0]; }
+  const P = at.position || at, seats = at.seats || [], big = seats.length > 4 || at.long, d = at.position ? 2.7 : big ? 3.1 : 2.55;
+  let best = -1e9, a = 0; // of sixteen places to stand, the one that sees the most faces, without a wall or another table in the way
+  for (let i = 0; i < 16; i++) {
+    const b = i * Math.PI / 8 + 0.1, x = P.x + Math.sin(b) * d, z = P.z + Math.cos(b) * d; let score = Math.random() * 0.4 - (inside(x, z) ? 0 : 6);
+    if (at.position) score += Math.cos(b - at.rotation.y) * 2;
+    else for (const p of at.party) { const w = Math.atan2(p.g.position.x - P.x, p.g.position.z - P.z), k = Math.cos(b - w); score -= k > 0.8 ? 2.2 : k > 0.55 ? 0.6 : -0.25; }
+    for (const o of tables) if (o !== at) { const q = Math.hypot(o.x - x, o.z - z); if (q < 1.3) score -= (1.3 - q) * (busyAt(o) ? 4 : 1.5); }
+    if (blocked(x, z, P)) score -= 3;
+    if (F && Math.abs(P.x - 7.6) < 2.6 && P.z > 2.6 && x < 5.2) score -= 5; // the private room has a wall of its own
+    if (score > best) { best = score; a = b; }
+  }
+  Object.assign(close, { at, a, d, y: at.position ? 1.75 : big ? 1.95 : 1.72, look: at.position ? 1.15 : 0.98, from: t, until: t + (at.id && at.id === close.asked ? 60 : rand(13, 19)), way: Math.random() < 0.5 ? -1 : 1, clear: t, asked: 0 });
+}
+function shot(t) {
+  const gone = close.at && !close.at.position && !busyAt(close.at) && tables.some(busyAt);
+  if (!close.at || t > close.until || gone || (close.at.position ? !close.at.parent || !close.at.visible : !tables.includes(close.at))) newShot(t);
+  const P = close.at.position || close.at, a = close.a + close.way * (t - close.from) * 0.022, d = close.d * (1 - Math.min(0.1, (t - close.from) * 0.006));
+  if (!blocked(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d, P)) close.clear = t; else if (t - close.clear > 1.5) { close.until = 0; close.asked = close.at.id || 0; } // a waiter stopped in front of the lens: find another side
+  _look.set(P.x, close.look, P.z); _pos[0] = P.x + Math.sin(a) * d; _pos[1] = close.y; _pos[2] = P.z + Math.cos(a) * d; return _pos;
+}
 const clock = new THREE.Clock();
 const _look = new THREE.Vector3(), _dir = new THREE.Vector3();
 function frame(t = clock.elapsedTime) {
   const cams = V.cams, c = cams[camKey] || cams.dining, w = stage.clientWidth || 360, h = stage.clientHeight || 240, aspect = w / h;
   camera.aspect = aspect; camera.fov = c.fov || 20; // the title's camera is a wider lens, close in; the CCTV boxes are long lenses
   let pos = c.pos;
-  if (c.orbit) {
+  if (c.close) pos = shot(t);
+  else if (c.orbit) {
     const o = c.orbit, a = o.a0 + (o.swing ? Math.sin(t * o.speed * 6) * o.swing : t * o.speed);
     pos = [o.c[0] + Math.sin(a) * o.r, o.h, o.c[2] + Math.cos(a) * o.r]; _look.set(...o.c);
-  } else _look.set(...c.look);
+  } else if (!c.close) _look.set(...c.look);
   _dir.set(...pos).sub(_look); const base = _dir.length();
   const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * aspect);
-  const need = (c.width * (aspect < 1 ? 0.6 : 1)) / (2 * Math.tan(hfov / 2));
+  const need = c.close ? 0 : (c.width * (aspect < 1 ? 0.6 : 1)) / (2 * Math.tan(hfov / 2));
   camera.position.copy(_look).add(_dir.normalize().multiplyScalar(Math.max(base, need)));
   camera.lookAt(_look); camera.far = Math.max(base, need) + (V.id === "fine" ? 200 : 60); camera.updateProjectionMatrix();
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
@@ -1510,6 +1550,7 @@ let hourNow = 20, weather = "clear";
 function levels() {
   if (!V) return;
   const L = rig.set({ V, hour: hourNow, k: lightK, exp: PHASES[phase].exp, out: !!OUTDOORS[camKey], low: camKey === "title", weather });
+  if ((V.cams[camKey] || {}).close) { film.u.soft.value = 0.3; rig.hemi.intensity *= 1.5; if (V.dress) V.dress.cones.visible = false; } // the blurred bands are for looking down on a model, not for standing beside a table
   const up = Math.max(0.25, Math.min(1.5, L.lamps)) * (phase === "closed" ? 0.35 : 1);
   for (const [k, m] of matCache) if (k.startsWith && k.startsWith("glow")) LIGHT.burn(m, 0.6 + 1.5 * up);
   C.window.emissive.setHex(hourNow >= 6.5 && hourNow < 17 ? 0x8fb4d0 : hourNow >= 17 && hourNow < 19.6 ? 0x9a5a4a : 0x0e1a2c); C.window.emissiveIntensity = weather === "rain" ? 0.4 : 0.8; // what the panes show of the hour
@@ -1569,7 +1610,7 @@ function loop(ms) {
   if (frames++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  if ((V.cams[camKey] || {}).orbit) frame(t);
+  { const c = V.cams[camKey] || {}; if (c.orbit || c.close) frame(t); }
   LIFE.begin(); if (phase === "service" || phase === "meal") LIFE.tables(phase === "meal" ? [V.meal.table] : tables, t, V.pianist && V.pianist.g.visible);
   serviceTick(dt);
   for (let i = guests.length - 1; i >= 0; i--) {
@@ -1711,6 +1752,7 @@ scene.add(LIFE.hands);
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); resize(); start(); },
+  watch: id => { close.asked = id || 0; close.until = 0; }, watching: () => (close.at && close.at.id) || null, // the "At the tables" camera: send it to a table, or ask which one it is on
   setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
