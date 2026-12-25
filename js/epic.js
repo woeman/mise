@@ -1,7 +1,8 @@
-/* Mise — the big pictures (EPIC): film stills for the title page and the silly unlocks, oil paintings for Karen Battle (art/epic/web).
+/* Mise — the big pictures (EPIC): film stills for the title page, the silly unlocks and the page headers, oil paintings for Karen Battle (art/epic/web).
    EPIC.paint(box, name) fills a box with a picture and brings it to life in WebGL: water moves, candles flicker, light beams breathe,
    and a few motes or bubbles drift over the top. The plain <img> goes in first and stays if there's no WebGL, if the phone is too slow
-   for it, or under prefers-reduced-motion. A stage stops itself once its box leaves the page. */
+   for it, or under prefers-reduced-motion. A stage stops itself once its box leaves the page, and rests while it's scrolled out of sight.
+   <epic-still name="books"> is the same thing as a tag, for screens that build their HTML as one string (header() and band() below). */
 const EPIC=(()=>{
 const DIR="art/epic/web/",calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 /* at: which part of the picture to keep when it's cropped [x, y], 0 to 1.
@@ -17,8 +18,17 @@ const ART={
  wine:{at:[0,.35],air:["mote",26],fx:[[.22,.23,.24,.12,"beam"],[.95,.61,.04,.03,"smoke"]]},
  door:{at:[.1,.4],air:["mote",18],fx:[[.23,.34,.17,.09,"beam"],[.86,.54,.12,.05,"smoke"]]},
  easel:{at:[0,.35],air:["mote",20],fx:[[.44,.385,.06,.03,"smoke"],[.2,.27,.2,.1,"beam"]]},
- peace:{at:[.35,.3],air:["mote",40],fx:[[.5,.05,.2,.09,"beam"],[.085,.14,.05,.03,"smoke"],[.85,.56,.04,.03,"smoke"]]}};
-const src=n=>`${DIR}${n}.webp`;
+ peace:{at:[.35,.3],air:["mote",40],fx:[[.5,.05,.2,.09,"beam"],[.085,.14,.05,.03,"smoke"],[.85,.56,.04,.03,"smoke"]]},
+ // the wide stills (1360 across) behind the page headers
+ books:{at:[.3,.5],air:["mote",12],fx:[[.37,.27,.2,.32,"beam"],[.4,.4,.08,.12,"smoke"]]},
+ learn:{at:[.8,.35],air:["mote",26],fx:[[.36,.38,.26,.4,"beam"]]},
+ daily:{at:[.5,.35],air:["mote",8],fx:[[.5,.3,.1,.22,"smoke"],[.5,.12,.13,.28,"beam"]]},
+ room:{at:[.5,.3],air:["mote",6],fx:[[.45,.32,.45,.3,"water"],[.78,.4,.1,.3,"smoke"]]},
+ web:{at:[.5,.6],air:["mote",8],fx:[[.51,.53,.14,.18,"beam"],[.67,.43,.05,.12,"smoke"]]},
+ office:{at:[.5,.35],air:["mote",14],fx:[[.56,.28,.12,.18,"beam"]]},
+ staff:{at:[.5,.18],air:["mote",20],fx:[[.1,.36,.14,.26,"smoke"],[.42,.14,.14,.16,"smoke"],[.62,.16,.18,.2,"beam"]]},
+ menu:{at:[.45,.6],air:["mote",14],fx:[[.3,.36,.12,.26,"smoke"],[.51,.3,.07,.26,"smoke"]]}};
+const src=n=>`${DIR}${n}.webp`,small=n=>`${DIR}${n}-s.webp`;
 
 const VS="attribute vec2 p;varying vec2 q;void main(){q=p*.5+.5;q.y=1.-q.y;gl_Position=vec4(p,0,1);}";
 const FS=`precision highp float;varying vec2 q;uniform sampler2D s;uniform vec4 r[4];uniform float k[4];uniform vec4 crop;uniform float t,zoom;uniform vec2 ptr;
@@ -73,13 +83,30 @@ function animate(box,img,a){let g=null;try{g=glStage(img,a)}catch(e){}
  const d=air(a.air),size=()=>{const w=box.clientWidth,h=box.clientHeight;if(w&&h){g.size(w,h);d.size(w,h)}};
  size();g.draw(0,0,0);box.append(g.c,d.c);
  const ro=new ResizeObserver(size);ro.observe(box);
+ let seen=true;const io=new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting});io.observe(box);
  let px=0,py=0,tx=0,ty=0,last=0,slow=0,n=0;
  const move=e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5};addEventListener("pointermove",move,{passive:true});
- let on=true;const end=()=>{if(!on)return;on=false;ro.disconnect();removeEventListener("pointermove",move);g.c.remove();d.c.remove();g.free()};
+ let on=true;const end=()=>{if(!on)return;on=false;ro.disconnect();io.disconnect();removeEventListener("pointermove",move);g.c.remove();d.c.remove();g.free()};
  g.c.addEventListener("webglcontextlost",end);
  // about 30 frames a second is plenty for candlelight and kinder to the battery; a phone that can't manage 10 goes back to the still
- const loop=ms=>{if(!on)return;if(!img.isConnected)return end();requestAnimationFrame(loop);if(document.hidden){last=0;return}
+ const loop=ms=>{if(!on)return;if(!img.isConnected)return end();requestAnimationFrame(loop);if(document.hidden||!seen){last=0;return}
   const gap=ms-last;if(gap<30)return;if(last&&n<60){n++;if(gap>100&&++slow>20)return end()}last=ms;
   px+=(tx-px)*.08;py+=(ty-py)*.08;g.draw(ms/1000,px,py);d.draw(ms/1000)};
  requestAnimationFrame(loop)}
-return{paint,src}})();
+
+/* the tag. Screens redraw all their HTML on every tap, so the newest stage of each picture is kept and moved into the new page:
+   the picture carries on instead of starting again. */
+const kept={};
+customElements.define("epic-still",class extends HTMLElement{connectedCallback(){const n=this.getAttribute("name");if(!ART[n]||this.firstChild)return;
+ this.setAttribute("aria-hidden","true");const old=kept[n];
+ if(old&&old.querySelector("canvas"))return this.append(old);
+ const b=kept[n]=document.createElement("div");this.append(b);paint(b,n)}});
+// which still goes behind a page header (SAMUI.head), by route; the credit tutorial has its own photo
+const PAGES=[["books",/^#sam-books/],["learn",/^#sam-learn(-\d+)?$/],["daily",/^#sam-daily/],["room",/^#sam-room/],["web",/^#sam-web/],["office",/^#sam-blake/]];
+const header=()=>{const p=PAGES.find(([,re])=>re.test(location.hash));return p?`<epic-still name="${p[0]}"></epic-still>`:""};
+// a tab's title over its still
+const band=(n,title)=>`<header class="ep-band"><epic-still name="${n}"></epic-still><h2 class="g-h">${title}</h2></header>`;
+// a picture tile for the More page and Blake's office: the still, a name and a few words
+const tile=(n,title,sub,attr)=>{const t=attr[0]=="#"||/^https/.test(attr)?"a":"button";
+ return`<${t} ${t=="a"?`href="${attr}"`:attr} class="w-mode ep-tile"><img src="${small(n)}" alt="" width="440" height="248" loading="lazy" decoding="async"><b>${title}</b><span>${sub}</span></${t}>`};
+return{paint,src,header,band,tile}})();

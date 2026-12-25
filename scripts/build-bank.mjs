@@ -208,7 +208,36 @@ for (const f of magFiles) {
   for (const a of j.around || []) { const t = String(a).trim(); if (t) magazine.around.push(t); }
 }
 
-const bank = { overheard, complaints, scenarios, reviews, shouts, characters, margine, pronto, battle };
+/* ---------- complaints-2.md: thirty quick complaints for the complaints desk, one reply of each kind, the starred one being what the table wanted ---------- */
+const DESK_TYPE = { "regular": "regular", "first date": "date", "family": "family", "function table": "func", "frugal table": "frugal" };
+const desk = Object.entries(sections(read("complaints-2.md"), "## ")).map(([head, lines]) => {
+  const t = lines.map(l => l.trim()).filter(Boolean), c = { type: DESK_TYPE[head.replace(/^\d+\.\s*/, "").trim().toLowerCase()], says: unq(t[0] || ""), best: "" };
+  for (const l of t.slice(1)) {
+    let m = l.match(/^- (Fix|Joke|Treat)(\*?):\s*(.+)$/); if (m) { c[m[1].toLowerCase()] = m[3]; if (m[2]) c.best += m[1].toLowerCase(); continue; }
+    m = l.match(/^Then:\s*(.+)$/); if (m) c.then = m[1];
+  }
+  if (!c.type || !c.says || !c.fix || !c.joke || !c.treat || !c.then || !["fix", "joke", "treat"].includes(c.best)) throw new Error("complaints-2.md: needs a diner type, a complaint, a Fix, a Joke, a Treat, one star and a Then: " + head);
+  return c;
+});
+if (desk.length !== 30) throw new Error("complaints-2.md: expected 30 complaints, found " + desk.length);
+
+/* ---------- rivals.md: the eight rival restaurants, three moves each, three replies a move (Win, Hold, Backfire) ---------- */
+const rivals = Object.entries(sections(read("rivals.md"), "## ")).map(([head, lines]) => {
+  const g = { name: head.replace(/^\d+\.\s*/, "").trim(), moves: [] };
+  for (const l of lines) { const m = l.trim().match(/^(Photo|After|Owner|Weak spot|Concedes):\s*(.+)$/); if (m) g[{ Photo: "photo", After: "after", Owner: "owner", "Weak spot": "weak", Concedes: "concedes" }[m[1]]] = m[2].trim(); }
+  g.photo = +g.photo;
+  for (const [says, ls] of Object.entries(sections(lines.join("\n"), "### "))) {
+    const mv = { says };
+    for (const l of ls) { const m = l.trim().match(/^- (Win|Hold|Backfire) \$(\d+):\s*(.+?)\s*\|\s*(.+)$/); if (m) mv[m[1].toLowerCase()] = { cost: +m[2], do: m[3], then: m[4] }; }
+    if (!mv.win || !mv.hold || !mv.backfire) throw new Error("rivals.md: a move needs a Win, a Hold and a Backfire: " + says);
+    g.moves.push(mv);
+  }
+  if (!(g.photo >= 1 && g.photo <= 8) || !["pizza", "fine"].includes(g.after) || !g.owner || !g.weak || !g.concedes || g.moves.length !== 3) throw new Error("rivals.md: a rival is missing something: " + g.name);
+  return g;
+});
+if (rivals.length !== 8) throw new Error("rivals.md: expected 8 rivals, found " + rivals.length);
+
+const bank = { overheard, complaints, scenarios, desk, rivals, reviews, shouts, characters, margine, pronto, battle };
 if (magazine) bank.magazine = magazine;
 const names = [...JSON.stringify(bank).matchAll(/Kneading Ruby|Santino|\bSanto\b|\bSam\b|\bRuby\b|Instagram|TikTok|Facebook|Uber ?Eats|Campari|Aperol/g)];
 if (names.length) throw new Error("a real name or brand slipped into the bank: " + names.map(m => m[0]).join(", "));
@@ -218,4 +247,4 @@ const js = `/* Mise: the writing bank (overheard lines, small complaints, review
 const BANK=${JSON.stringify(bank)};
 `;
 fs.writeFileSync(path.join(root, "js/bank.js"), js);
-console.log(`js/bank.js: ${magazine ? Object.values(magazine.stories).flat().length + " magazine stories, " + magazine.around.length + " trade notes, " : ""}${Object.values(overheard).flat().length} overheard lines, ${complaints.length}+${scenarios.length} complaints, ${reviews.length} reviews, ${shouts.length} shouts, ${characters.length} table characters, ${regulars.length}+${pronto.regulars.length} regulars, ${cellar.length} wine notes, ${specials.length} specials, ${upsell.length}+${pronto.upsell.length} upsell lines, ${diners.length} diner types, ${trees.length} staff trees, ${battle.wild.length} wild attacks, ${battle.counters.length} counters.`);
+console.log(`js/bank.js: ${magazine ? Object.values(magazine.stories).flat().length + " magazine stories, " + magazine.around.length + " trade notes, " : ""}${Object.values(overheard).flat().length} overheard lines, ${complaints.length}+${scenarios.length}+${desk.length} complaints, ${rivals.length} rivals, ${reviews.length} reviews, ${shouts.length} shouts, ${characters.length} table characters, ${regulars.length}+${pronto.regulars.length} regulars, ${cellar.length} wine notes, ${specials.length} specials, ${upsell.length}+${pronto.upsell.length} upsell lines, ${diners.length} diner types, ${trees.length} staff trees, ${battle.wild.length} wild attacks, ${battle.counters.length} counters.`);

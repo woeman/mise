@@ -93,7 +93,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
   <div class="cc-ov" aria-hidden="true"><span class="cc-tl">CAM 0${cam+1} · ${list[cam][1].toUpperCase()}</span><span class="cc-tr"><i></i>REC</span><span class="cc-bl" id="ccTime"></span><span class="cc-br" id="ccMode"></span><span class="cc-sub" id="ccSub" aria-live="off"></span></div></div>
  <div class="g-camnav"><button id="camPrev" aria-label="Previous camera">‹</button><div class="g-dots">${list.map((c,i)=>`<button data-i="${i}" class="${i==cam?"on":""}" aria-label="${c[1]}"${i==cam?' aria-current="true"':""}><span>${c[1]}</span></button>`).join("")}</div><button id="camNext" aria-label="Next camera">›</button></div>
  ${!s.open&&h?`<div class="w-seg g-cmode"><button data-m="room" class="${camMode!=="replay"?"on":""}">The room now</button><button data-m="replay" class="${camMode==="replay"?"on":""}">Replay last night</button></div>`:""}</div>
- <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${complaintCard(r,{...mo,svc:mo.svc||h})}${passCard()}${ideasCard()}</div></div></div>`);
+ <div class="g-side"><div class="g-mapbox"><span class="g-h5">The venue · tap a room</span>${miniMap(r,list[cam][0])}</div><div class="pad">${nightCard(r,{...mo,svc:mo.svc||h})}${RIVALS.card(st)}${complaintCard(r,{...mo,svc:mo.svc||h})}${passCard()}${ideasCard()}</div></div></div>`);
  const on=v=>v.querySelector(".g-dots button.on");setTimeout(()=>{const b=on(V());if(b)b.scrollIntoView({block:"nearest",inline:"center"})},0);
  const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="",fed3d=null;
  const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
@@ -138,7 +138,7 @@ function complaintCard(r,mo){const x=complaintOf(r,mo);if(!x||kbOf().cp[x.key]!=
 function bindComplaint(v){const box=v.querySelector("#gCmp");if(!box)return;const r=rid(),x=complaintOf(r,moment(r));if(!x)return;
  box.querySelectorAll(".g-cmpo button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=kbOf();if(k.cp[x.key]!=null)return;k.cp[x.key]=i;const keys=Object.keys(k.cp);if(keys.length>40)delete k.cp[keys[0]];
   const o=(x.s||x.c).options[i];if(x.s)M.complaint(st,r,o,`complaint at table ${x.t}, ${x.s.title}`);M.touch(st);save();
-  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(o.do)}</b><br>${esc(o.then)}${x.s?`<br><span class="small">${fx(o)}</span>`:""}</p>`})}
+  box.querySelector(".g-cmpo").outerHTML=`<p class="g-cmpr"><b>${esc(o.do)}</b><br>${esc(o.then)}${x.s?`<br><span class="small">${fx(o)}</span>`:""}</p><a class="w-link g-cmpmore" href="#sam-desk">Take five more at the complaints desk</a>`})}
 // reviews for this venue: three a day, skipping any that name the other restaurant
 // one table in four holds a character from diners-2.md, matched to how the table spends; never at a function, never pizza at Il Margine
 const BAND={frugal:"low",family:"low",big:"high",date:"medium",follow:"medium",regular:"medium"};
@@ -249,7 +249,7 @@ function menuTab(){const r=rid(),ev=SAM.dayEvent(SAM.syd(Date.now()).ymd),v0=M.v
   ${pstep("p:"+d.id,it.p,1)}</li>`};
  const wrow=w=>{const x=v0.wines.find(y=>y.id===w.id);return`<li class="g-dish g-wine" data-id="${w.id}">${BOTTLE_ART[w.id]?artImg(BOTTLES+BOTTLE_ART[w.id]+".webp","g-wimg",36,72):WINE_ART[w.id]?artImg("wine-"+WINE_ART[w.id]+".webp","g-wimg",36,72):dropArt("wine-art",w.id)?artImg(dropArt("wine-art",w.id),"g-wimg",36,72):""}<div class="g-dl"><b>${esc(w.name)}${w.odd?` <span class="g-sig odd">Odd bottle</span>`:""}</b><span>${w.style} · costs ${m0(w.cost)} a bottle · bottle <i class="g-tag ${M.costTag(w.cost/x.b,"wine")}">${Math.round(w.cost/x.b*100)}%</i>${w.glass?` · glass <i class="g-tag ${M.costTag(x.gc/x.g,"wine")}">${Math.round(x.gc/x.g*100)}%</i>`:""}</span></div>
   <div class="g-wp"><span>Bottle</span>${pstep("b:"+w.id,x.b,5)}${w.glass?`<span>Glass</span>${pstep("g:"+w.id,x.g,1)}`:""}</div></li>`};
- shell(`<div class="pad"><h2 class="g-h">${REST[r].name} menu</h2><div class="w-card g-fc" id="mFc"></div>
+ shell(`${EPIC.band("menu",`${REST[r].name} menu`)}<div class="pad"><div class="w-card g-fc" id="mFc"></div>
  ${ev=="tomato"?`<p class="g-warn">Tomato prices jumped today, so tomato dishes and pizza dough cost more to make.</p>`:""}
  ${M.COURSES.map(([k,l])=>k=="wine"?`<h3 class="w-h3">${l}</h3><p class="small mute">A bottle pours about ${M.GLASSES} glasses. Selling by the glass earns more per bottle, but an opened bottle has to sell soon.</p><ul class="g-menu">${M.WINE[r].map(wrow).join("")}</ul>`:`<h3 class="w-h3">${l}</h3><ul class="g-menu">${M.MENU[r].filter(d=>d.course==k).map(row).join("")}</ul>`).join("")}
  <p class="small mute">Colour tags: green is at or under the target food cost for that kind of dish, amber is up to 5 points over, red is beyond. All costs and prices are made-up game numbers.</p>
@@ -271,7 +271,7 @@ const moodIcon=m=>`<img class="g-mood" src="${STAFF_ART}mood-${m>=80?"proud":m>=
 function staffTab(){const r=rid(),dow=night=="busy"?5:3,f=M.forecast(st,r,dow),cs=f.m.caps,c=REST[r];
  let peak=0;for(let x=c.from;x<c.to-1e-9;x+=.25){const{d}=SAM.demandQ(r,{x,P:c.price.def,dow,rep:st.r[r].rep,ev:"none"});peak=Math.max(peak,d*4*f.m.dm)}
  const team=st.m.team[r],dots=n=>`<span class="g-dots5" aria-label="${n} out of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
- shell(`<div class="pad"><h2 class="g-h">${REST[r].name} staff</h2>
+ shell(`${EPIC.band("staff",`${REST[r].name} staff`)}<div class="pad">
  <div class="w-seg g-night2"><button data-n="busy" class="${night=="busy"?"on":""}">Fri and Sat</button><button data-n="quiet" class="${night=="quiet"?"on":""}">Other nights</button></div>
  <section class="w-card"><div class="w-sech"><h4>Roster by role</h4><span class="small mute">Peak about ${n0(peak)} guests an hour</span></div>
  ${M.ROLES[r].map(R=>{const x=cs.find(y=>y.id===R.id),max=team.filter(p=>p.role===R.id).length,pct=Math.min(100,x.cap/Math.max(1,peak)*100),bn=f.m.bott===R.id;
@@ -321,9 +321,11 @@ function reveal(k){const u=M.UNL[k],r=rid(),el=document.createElement("div"),fro
 
 /* ---------- the More tab: books, lessons, settings ---------- */
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
- shell(`<div class="pad"><h2 class="g-h">More</h2>
+ shell(`<div class="pad"><h2 class="g-h">More</h2>${RIVALS.tiles(st)}
  ${w?`<section class="w-card"><div class="w-sech"><h4>Last week</h4><a class="w-link" href="#sam-books-week">Full summary</a></div><div class="w-mini three"><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small mute">Monday is books day: Blake banks both tills, pays everyone and writes this summary.</p></section>`:""}
- <div class="w-modes"><a href="#sam-pass" class="w-mode ps-tile">${U.ic("book")}<b>The Pass</b><span>${PASS.isNew(st)?"New issue out":"This week's trade paper"}</span></a><a href="#sam-books" class="w-mode">${U.ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a><a href="#sam-learn" class="w-mode">${U.ic("grad")}<b>Learn</b><span>Lessons with Blake</span></a><a href="#sam-daily" class="w-mode">${U.ic("dice")}<b>Daily Special</b><span>Today's puzzle</span></a><a href="#sam-room" class="w-mode">${U.ic("eye")}<b>Read the Room</b><span>45-second game</span></a><a href="#sam-karen" class="w-mode">${U.ic("star")}<b>Karen Battle</b><span>Calm an angry diner</span></a><a href="#sam-web" class="w-mode">${U.ic("sheet")}<b>Website challenge</b><span>A new HTML task each week</span></a><a href="#sam-tour" class="w-mode">${U.ic("eye")}<b>Quick tour</b><span>Blake shows you round</span></a><button class="w-mode" data-ask>${U.ic("star")}<b>Ask Blake</b><span>Questions answered</span></button><a href="https://woeman.github.io/margin/#tour-mise" class="w-mode">${U.ic("grad")}<b>Economics tour</b><span>Inflation and jobs, in Margin</span></a></div>
+ <div class="w-modes">${[["pass","The Pass",PASS.isNew(st)?"New issue out":"This week's trade paper","#sam-pass"],["books","The books","Journal, Excel, Xero","#sam-books"],["learn","Learn","Lessons with Blake","#sam-learn"],["daily","Daily Special","Today's puzzle","#sam-daily"],
+  ["room","Read the Room","45-second game","#sam-room"],["karen","Karen Battle","Calm an angry diner","#sam-karen"],["web","Website challenge","A new HTML task each week","#sam-web"],["tour","Quick tour","Blake shows you round","#sam-tour"],
+  ["ask","Ask Blake","Questions answered","data-ask"],["city","Economics tour","Inflation and jobs, in Margin","https://woeman.github.io/margin/#tour-mise"]].map(t=>EPIC.tile(...t)).join("")}</div>
  ${cellarCard()}${boardCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>

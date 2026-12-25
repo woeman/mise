@@ -14,3 +14,19 @@ Nine portrait pictures (887 x 1568 webp) used by `js/epic.js`. Made on 25 Decemb
 | `peace` | Karen Battle: the feast after a win |
 
 To swap a picture, keep its name and shape, then check its crop and moving parts in `ART` in `js/epic.js`.
+
+## The page headers
+
+Eight wide film stills (1360 across) sit behind the page headers and tab titles, through the `<epic-still>` tag in `js/epic.js`. Made the same day with Suno's image tool (Fast; `staff` is Muse Image 2).
+
+| File | Where it shows |
+|---|---|
+| `books` | The books |
+| `learn` | Learn with Blake and each lesson. The supply and demand graph on the blackboard was drawn on afterwards, so it's correct |
+| `daily` | Daily Special |
+| `room` | Read the Room |
+| `web` | Website challenge |
+| `office` | Blake's office |
+| `staff`, `menu` | The Staff and Menu tabs |
+
+`pass` is only used as a tile. The `-s` files are 440 px copies for the picture tiles on the More page and in Blake's office; `karen-s` and `tour-s` are crops of `pasta` and `title`, `ask-s` comes from `art/tutorial/web/scene-ask-blake` and `city-s` from `art/views/web/city-terrace-winter`.

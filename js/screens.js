@@ -89,7 +89,7 @@ function stage(el,rid,mode){stop();const c=REST[rid],T=tablePos(rid),door=rid=="
  raf=requestAnimationFrame(frame)}
 
 /* ---------- shared bits ---------- */
-const head=(back,backL,title,sub,extra="")=>`<header class="w-head pad"><a class="w-back" href="${back}">${ic("back")}${backL}</a><h1>${title}</h1>${sub?`<p>${sub}</p>`:""}${extra}</header>`;
+const head=(back,backL,title,sub,extra="")=>`<header class="w-head pad">${EPIC.header()}<a class="w-back" href="${back}">${ic("back")}${backL}</a><h1>${title}</h1>${sub?`<p>${sub}</p>`:""}${extra}</header>`;
 function stepper(id,label,val,min,max,hint=""){return`<div class="w-step" data-id="${id}"><div><b>${label}</b>${hint?`<span>${hint}</span>`:""}</div><div class="w-stepc"><button aria-label="Fewer" data-d="-1">−</button><output>${val}</output><button aria-label="More" data-d="1">+</button></div></div>`}
 function bindStep(el,id,min,max,cb){const w=el.querySelector(`.w-step[data-id="${id}"]`),o=w.querySelector("output");w.querySelectorAll("button").forEach(b=>b.onclick=()=>{const v=Math.max(min,Math.min(max,+o.textContent+ +b.dataset.d));o.textContent=v;cb(v)})}
 function slider(id,label,min,max,step,val,fmt){return`<div class="w-sl"><label for="ws-${id}"><span>${label}</span><output id="wo-${id}">${fmt(val)}</output></label><input type="range" id="ws-${id}" min="${min}" max="${max}" step="${step}" value="${val}" style="--p:${(val-min)/(max-min)*100}%"></div>`}
@@ -132,7 +132,7 @@ function home(){const v=V(),now=Date.now(),sp=SAM.syd(now),ev=SAM.EV[SAM.dayEven
  const draw=st.bal["Drawings: You"]||0,lessons=Object.keys(st.lessons).length,dl=SAM.daily(now),ds=st.daily[dl.ymd];
  const card=rid=>{const c=REST[rid],R=st.r[rid],s=SAM.status(st,rid,now),h=R.hist[0];
   return`<a class="w-rest ${rid}" href="#sam-${rid}"><div class="w-rtop"><div><span class="w-kicker">${c.kind} · ${c.seats} seats</span><h3>${c.name}</h3></div>${stars(R.rep)}</div><span class="w-pill ${s.open?"on":""}">${s.open?'<i class="w-dot"></i>':""}${s.label}</span>${h?`<div class="w-mini"><div><span>Last service</span><b>${n0(h.covers)} guests</b></div><div><span>Takings</span><b>${m0(h.rev)}</b></div><div><span>Tips for staff</span><b>${m0(h.tips||0)}</b></div></div>`:""}<span class="w-go">${s.open?"Watch live":"Open"} ${ic("go")}</span></a>`};
- v.innerHTML=`<div class="w-page"><header class="w-head w-samhead pad"><a class="w-back" href="#sam-more">${ic("back")}Mise</a><div class="w-samrow">${samFace(sp.dow===1?"think":"happy")}<div class="w-bubble">${esc(say)}</div></div></header>
+ v.innerHTML=`<div class="w-page"><header class="w-head w-samhead pad">${EPIC.header()}<a class="w-back" href="#sam-more">${ic("back")}Mise</a><h1>Blake's office</h1><p>${esc(say)}</p></header>
  <div class="pad">
  ${a&&a.services?`<div class="w-card w-away"><h4>While you were away</h4><div class="w-mini"><div><span>Services</span><b>${a.services}</b></div><div><span>Guests</span><b>${n0(a.covers)}</b></div><div><span>Takings</span><b>${m0(a.rev)}</b></div></div>${a.lost?`<p class="small">${n0(a.lost)} people walked out because there was no table or not enough staff.</p>`:""}</div>`:""}
  <div class="w-event"><span class="w-kicker">Tonight in Sydney</span><b>${sp.dow===1?"Monday: closed for books day":esc(ev.t)}</b><p>${sp.dow===1?"Blake banks both tills into the one account, pays the staff, the supplier and the owners, and writes the weekly summary.":esc(ev.d)}</p></div>
@@ -141,7 +141,7 @@ function home(){const v=V(),now=Date.now(),sp=SAM.syd(now),ev=SAM.EV[SAM.dayEven
  ${w?`<p class="small mute">Week of ${w.from} to ${w.to}</p><div class="w-mini three"><div><span>Il Margine</span><b class="${w.r.fine.net<0?"neg":""}">${m0(w.r.fine.net)}</b></div><div><span>Pronto</span><b class="${w.r.pizza.net<0?"neg":""}">${m0(w.r.pizza.net)}</b></div><div><span>Group profit</span><b class="${w.net<0?"neg":""}">${m0(w.net)}</b></div></div><p class="small">Group profit is after Blake's salary (${m0(w.ho)} a week). You and Frank then drew ${m0(w.draw)} between you.</p>`:`<p class="small">Blake writes the first weekly summary next Monday. Until then, open the books to see each night as it's posted.</p>`}</section>
  <section class="w-card w-own"><h4>Your share</h4><p class="small w-frank"><img class="w-fface" src="art/staff/web/frank.webp" alt="" width="48" height="48" loading="lazy">You and Frank own half each. Blake pays you both about ${m0(SAM.OWNER_DRAW)} a year as drawings. Drawings aren't a wage, so they never show up in the profit and loss.</p><div class="w-mini"><div><span>You've drawn</span><b>${m0(draw)}</b></div><div><span>Profit so far</span><b>${m0(SAM.totalProfit(st))}</b></div><div><span>Cash at bank</span><b>${m0(st.bal["Cash at bank"]||0)}</b></div></div></section>
  <h3 class="w-h3">Play and learn</h3>
- <div class="w-modes"><a href="#sam-learn" class="w-mode">${ic("grad")}<b>Learn</b><span>${lessons}/${SAMM.LESSONS.length} lessons</span></a><a href="#sam-daily" class="w-mode">${ic("dice")}<b>Daily Special</b><span>${ds?`Today: ${ds.best}/100`:`Puzzle #${dl.num}`}</span></a><a href="#sam-room" class="w-mode">${ic("eye")}<b>Read the Room</b><span>${st.best.room?`Best ${m0(st.best.room)}`:"45-second game"}</span></a><a href="#sam-books" class="w-mode">${ic("book")}<b>The books</b><span>Journal, Excel, Xero</span></a></div>
+ <div class="w-modes">${EPIC.tile("learn","Learn",`${lessons}/${SAMM.LESSONS.length} lessons`,"#sam-learn")}${EPIC.tile("daily","Daily Special",ds?`Today: ${ds.best}/100`:`Puzzle #${dl.num}`,"#sam-daily")}${EPIC.tile("room","Read the Room",st.best.room?`Best ${m0(st.best.room)}`:"45-second game","#sam-room")}${EPIC.tile("books","The books","Journal, Excel, Xero","#sam-books")}</div>
  ${badges()}
  <p class="w-foot">The restaurants trade on Sydney time, Tuesday to Sunday from 5 pm. Monday is books day. All figures are made up for the game. <button class="w-linkbtn" id="wreset">Start over</button></p></div></div>`;
  ctx.away=null;ctx.first=false;
@@ -231,8 +231,8 @@ function bXero(el){const opts=[["week","Since last Monday"],["month","The last f
 
 /* ---------- router ---------- */
 function route(h){stop();sync();document.body.classList.add("warm");let m;
- try{MUSIC.start();MUSIC.mood(h=="sam-karen"?"battle":/^sam-(books|learn|daily|room|web)/.test(h)?"office":"prep")}catch(e){}
+ try{MUSIC.start();MUSIC.mood(h=="sam-karen"||h=="sam-rivals"?"battle":/^sam-(books|learn|daily|room|web)/.test(h)?"office":"prep")}catch(e){}
  if(h=="play")hub();else if(h=="sam"||h=="sam-blake")home();else if(h=="sam-fine"||h=="sam-pizza")rest(h.slice(4));
  else if((m=h.match(/^sam-books(?:-(\w+))?$/)))books(BT.some(b=>b[0]==m[1])?m[1]:"journal");
- else if(!SAMM.route(h)&&!KAREN.route(h)&&!WEBFIX.route(h)&&!CREDIT.route(h))home()}
+ else if(!SAMM.route(h)&&!KAREN.route(h)&&!WEBFIX.route(h)&&!CREDIT.route(h)&&!RIVALS.route(h))home()}
 return{route,stop,sync,get st(){return st},takeAway:()=>{const a={away:ctx.away,first:ctx.first};ctx.away=null;ctx.first=false;return a},reset:()=>{SAM.reset();st=null;sync()},save,flag,ic,samFace,dinerFace,head,slider,bindSl,stepper,bindStep,seg,bindSeg,bars,m0,m2,n0,stars,jEntry,download,EMB,every,setRaf:f=>{raf=f},plTable}})();
