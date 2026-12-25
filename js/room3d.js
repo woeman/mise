@@ -8,17 +8,14 @@
    Units are metres. x runs left (bar) to right (windows), z runs back (kitchen) to front (door). */
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import * as LIGHT from "./light3d.js"; // how the rooms are lit through the day, and how they are filmed
 import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
 import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
 import { pronto, prontoPhase } from "./detail-pronto.js";
 import { margine } from "./detail-margine.js";
+import { floorTex } from "./margine-art.js";
 import { prontoKitchen, margineKitchen } from "./detail-kitchens.js";
 import { prontoCellar, margineCellar } from "./detail-cellar.js";
 import { ovenFire } from "./kitchen-fx.js"; // steam, flames and the things that move in the kitchens
@@ -52,41 +49,7 @@ const P_GROUP = new THREE.Group(); scene.add(P_GROUP);
 let target = P_GROUP;
 function wallGroup(walls, name, build) { flush(); const g = new THREE.Group(), keep = target; target.add(g); target = g; build(); flush(); target = keep; walls[name] = g; }
 
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-// tilt-shift kept to a thin band: sharp across the middle ~70% of the height, a soft blur only at the very top and bottom
-const tiltShader = dir => ({
-  uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() }, band: { value: 0.34 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 dir; uniform float band; varying vec2 vUv;
-    void main(){
-      float k = smoothstep(band, 0.5, abs(vUv.y - 0.5));
-      vec2 d = dir * k;
-      vec4 s = texture2D(tDiffuse, vUv) * 0.2270270270;
-      s += (texture2D(tDiffuse, vUv + d * 1.3846153846) + texture2D(tDiffuse, vUv - d * 1.3846153846)) * 0.3162162162;
-      s += (texture2D(tDiffuse, vUv + d * 3.2307692308) + texture2D(tDiffuse, vUv - d * 3.2307692308)) * 0.0702702703;
-      gl_FragColor = s;
-    }`
-});
-const tiltH = new ShaderPass(tiltShader()), tiltV = new ShaderPass(tiltShader());
-composer.addPass(tiltH); composer.addPass(tiltV);
-const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, sat: { value: 0.88 }, warm: { value: new THREE.Vector3(1.05, 1.0, 0.9) }, t: { value: 0 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat; uniform vec3 warm; uniform float t; varying vec2 vUv;
-    void main(){
-      vec4 c = texture2D(tDiffuse, vUv);
-      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-      c.rgb = mix(vec3(l), c.rgb, sat) * warm;
-      vec3 cc = clamp(c.rgb, 0.0, 1.0); c.rgb = mix(c.rgb, cc * cc * (3.0 - 2.0 * cc), 0.25); // a gentle film curve
-      vec2 q = vUv - 0.5; c.rgb *= 1.0 - dot(q, q) * 0.45;
-      float g = fract(sin(dot(vUv * 913.7 + t, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-      c.rgb += g * 0.05 * (0.35 + l);
-      gl_FragColor = c;
-    }`
-});
-composer.addPass(grade);
-composer.addPass(new OutputPass());
+const film = LIGHT.makeFilm(renderer, scene, camera), rig = LIGHT.makeRig(renderer, scene, film);
 
 /* ---------- materials ---------- */
 const matCache = new Map();
@@ -571,17 +534,8 @@ const prontoPass = new THREE.Group(); target.add(prontoPass);
 [["margherita", -2.05], ["carbonara", -0.2], ["diavola", 1.85], ["garlic-bread", 3.8], ["funghi", 4.2], ["fried-olives", 5.95]].forEach(([d, x], i) => { const m = PROPS.dish(d); m.position.set(x, 1.082, -5.5 - (i % 2) * 0.12); prontoPass.add(m); });
 
 /* ---------- lights ---------- */
-const hemi = new THREE.HemisphereLight(0xffe0b0, 0x3a2412, 0.85); scene.add(hemi);
-// soft reflections for brass, glass, marble, steel and skin: a small studio room baked once into an environment map
-{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.35; }
-const sun = new THREE.DirectionalLight(0xffd7a0, 1.6);
-sun.position.set(6, 14, 8); sun.target.position.set(0, 0, 0);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); // sharp enough for a person's shadow at a table
-Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 10, bottom: -10, near: 2, far: 40 });
-sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
-scene.add(sun, sun.target);
-// a cool rim from behind the room, so people and chairs stand off the warm floor as they do under real downlights
-const rim = new THREE.DirectionalLight(0xa8b8e0, 0.55); rim.position.set(-8, 9, -12); scene.add(rim);
+// the sun, the fill and the rim are in js/light3d.js. Each lamp here costs every surface a little, so keep them few
+const prontoLamps = []; // where the pendants hang: [x, y, z, how wide a pool each throws]
 let ovenLight = new THREE.PointLight(0xff7a2a, 22, 9, 1.6); ovenLight.position.set(OX, 1.55, OZ + 1.52); target.add(ovenLight);
 for (const [x, z] of [[-3.7, -2], [2.3, -2], [-3.7, 3.6], [2.3, 3.6], [-8, -0.6]]) {
   const p = new THREE.PointLight(0xffb866, 7, 7, 1.8); p.position.set(x, 2.6, z); target.add(p);
@@ -595,9 +549,9 @@ for (const [x, z] of [[-3.7, -2], [2.3, -2], [-3.7, 3.6], [2.3, 3.6], [-8, -0.6]
     part(shadeMat, bell, x, y, z);
     part(glow(0xffe2a8), SPH, x, y + 0.03, z, 0, 0.11, 0.09, 0.11);
   };
-  for (const t of tables) if (!t.long && t.room !== "bar") hang(t.x, t.z, 2.25);
-  for (let i = 0; i < 6; i++) hang(LX, -5.4 + i * 2.2, 2.35);
-  for (const z of [-3.6, -0.6, 2.4]) hang(-8.3, z, 2.3);
+  for (const t of tables) if (!t.long && t.room !== "bar") { hang(t.x, t.z, 2.25); prontoLamps.push([t.x, 2.22, t.z, 1.7]); }
+  for (let i = 0; i < 6; i++) { hang(LX, -5.4 + i * 2.2, 2.35); prontoLamps.push([LX, 2.32, -5.4 + i * 2.2, 1.6]); }
+  for (const z of [-3.6, -0.6, 2.4]) { hang(-8.3, z, 2.3); prontoLamps.push([-8.0, 2.27, z, 1.7]); }
   flush();
 }
 
@@ -1050,7 +1004,10 @@ function pack(id, group, walls, extra) {
   const lights = []; group.traverse(o => { if (o.isPointLight || o.isSpotLight) { o.userData.base = o.intensity; lights.push(o); } });
   VENUES[id] = Object.assign({ id, group, walls, tables, candles: makeCandles(candleSpots, group), AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar, lights, laid }, extra);
 }
-pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenLight, fire: fireMat, passFood: prontoPass, kitchen: prontoLine, bg: 0x140d08 });
+pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenLight, fire: fireMat, passFood: prontoPass, kitchen: prontoLine, bg: 0x140d08,
+  lampsOut: [[-4, 3.6, 9.9, 0xffcf90, 12, 10], [5.5, 2.1, 8.3, 0xffc27a, 7, 6, 1], [-5.7, 1.7, 8.5, 0xffb060, 8, 5, 1], [0.3, 1.7, 8.5, 0xffb060, 8, 5, 1], [-2, 2.6, 15.8, 0xffc27a, 12, 9]], // where the room's lamps go for the street camera: x, y, z, colour, strength, reach, 1 if it goes out when we shut
+  dress: LIGHT.dress(P_GROUP, { lamps: prontoLamps.concat([[OX, 1.5, OZ + 2.1, 1.9]]), tables, candles: candleSpots,
+    windows: [...[-5.2, -2.6, 0, 2.6, 5.2].map(z => ({ z0: z - 1.1, z1: z + 1.1, y0: 0.95, y1: 2.9, at: 10.05, dir: [-1.35, -0.35] })), ...[-5.7, 0.3].map(x => ({ x0: x - 1.4, x1: x + 1.4, y0: 0.95, y1: 2.75, at: 7.0, dir: [-0.5, -1.0] }))] }) });
 // one of the two on the line turns to face the range and works the pans
 { const c = chefs.find(c => c.home.x === 0.2); if (c) { c.home.ry = c.g.rotation.y = Math.PI; c.style = "stir"; } }
 
@@ -1060,22 +1017,17 @@ const M_GROUP = new THREE.Group(); M_GROUP.visible = false; scene.add(M_GROUP);
 target = M_GROUP; tables = []; candleSpots = []; guests = []; waiters = []; orders = []; chefs = []; bar = [];
 const MW = {};
 const MC = {
-  panel: mat(0x243d33, { roughness: 0.55 }), panelDark: mat(0x16261f, { roughness: 0.5 }), panelTrim: mat(0x3a5a4c, { roughness: 0.5 }),
+  panel: mat(0x243d33, { roughness: 0.55 }), panelDark: mat(0x16261f, { roughness: 0.5 }),
   velvet: mat(0x6a1428, { roughness: 0.9 }), black: mat(0x0c0c0e, { roughness: 0.12, metalness: 0.3 }),
   stone: mat(0xd9d0c0, { roughness: 0.85 }), rock: mat(0x2a2622, { roughness: 1 }), olive: mat(0x6b7a52, { roughness: 0.9 }),
   glass: new THREE.MeshStandardMaterial({ color: 0xbcd6de, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, depthWrite: false }),
-  onyx: glow(0xf0b878), wine: glow(0xc8955a)
+  wine: glow(0xc8955a)
 };
-photo(MC.velvet, "burgundy-velvet.jpg", 2, 2, 0xb04a5a);
+MC.wine.userData.panel = 0.8;
+photo(MC.velvet, "burgundy-velvet.jpg", 2, 2, 0xff96a4);
 photo(MC.stone, "marble-bar.jpg", 0.4, 0.4, 0xe8e0d2);
-const marbleFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05, map: canvasTex(512, (x, n) => {
-  const q = n / 4;
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? "#ddd4c4" : "#33403a"; x.fillRect(i * q, j * q, q, q); }
-  x.globalAlpha = 0.18; x.strokeStyle = "#8a8074"; x.lineWidth = 1.2;
-  for (let k = 0; k < 26; k++) { x.beginPath(); let px = Math.random() * n, py = Math.random() * n; x.moveTo(px, py); for (let s = 0; s < 6; s++) { px += rand(-40, 40); py += rand(-40, 40); x.lineTo(px, py); } x.stroke(); }
-  x.globalAlpha = 1; x.fillStyle = "#c9a24f"; for (let i = 0; i <= 4; i++) { x.fillRect(i * q - 1, 0, 2, n); x.fillRect(0, i * q - 1, n, 2); }
-}, 1) }));
-marbleFloor.material.map.repeat.set(20 / 2.2, 14 / 2.2);
+const marbleFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshPhysicalMaterial({ roughness: 0.34, specularIntensity: 0.3, envMapIntensity: 0.6, map: floorTex() }));
+marbleFloor.material.map.repeat.set(20 / 4.4, 14 / 4.4);
 marbleFloor.rotation.x = -Math.PI / 2; marbleFloor.receiveShadow = true; M_GROUP.add(marbleFloor);
 
 // the view: a painted harbour on a curved backdrop far beyond the glass, repainted for day, dusk and night
@@ -1133,7 +1085,7 @@ function paintView(mood) {
   viewTex.needsUpdate = true;
   sea.material.color.setHex(m.seaHex);
   VENUES.fine && (VENUES.fine.bg = m.bg);
-  if (V && V.id === "fine") scene.background.setHex(m.bg);
+  if (V && V.id === "fine") frame();
   showView();
 }
 
@@ -1160,7 +1112,7 @@ const photoMesh = new THREE.Mesh(new THREE.CylinderGeometry(VIEW_R - 1, VIEW_R -
 photoMesh.visible = false; M_GROUP.add(photoMesh);
 const viewImgs = {};
 let viewChoice = "harbour", viewShown = "", viewCols = null;
-function photoCols() { const [seaHex, bg] = viewCols; sea.material.color.setHex(seaHex); VENUES.fine && (VENUES.fine.bg = bg); if (V && V.id === "fine") scene.background.setHex(bg); }
+function photoCols() { const [seaHex, bg] = viewCols; sea.material.color.setHex(seaHex); VENUES.fine && (VENUES.fine.bg = bg); if (V && V.id === "fine") frame(); }
 function viewImg(name, then) {
   let im = viewImgs[name];
   if (!im) { im = viewImgs[name] = new Image(); im.decoding = "async"; im.src = VIEWS_ART + name + ".jpg"; im.onerror = () => { im.bad = true; }; }
@@ -1203,7 +1155,7 @@ for (const x of [-8.5, -3, 3, 8.5]) {
 }
 for (const x of [-12, -6, 0, 6, 12]) { part(MC.black, CYL, x, 0.7, -11.6, 0, 0.06, 1.4, 0.06); part(glow(0xffe4b0), SPH, x, 1.45, -11.6, 0, 0.16, 0.2, 0.16); }
 
-// walls: floor-to-ceiling glass on the harbour side; green panelling, brass and paintings elsewhere
+// walls: floor-to-ceiling glass on the harbour side; bare green plaster elsewhere, dressed by js/detail-margine.js
 const MH = 3.6;
 wallGroup(MW, "back", () => {
   part(MC.stone, BOX, -1.5, 0.12, -7.1, 0, 17.2, 0.24, 0.3); part(MC.panelDark, BOX, -1.5, MH - 0.12, -7.1, 0, 17.2, 0.24, 0.3);
@@ -1215,49 +1167,16 @@ wallGroup(MW, "back", () => {
   for (const x of [-1.75, -1.45]) part(C.brass, BOX, x, 1.1, -7.0, 0, 0.03, 0.4, 0.03);
   flush(); part(MC.glass, BOX, -1.5, MH / 2, -7.1, 0, 17.2, MH - 0.48, 0.04); flush(false);
 });
-const panelWall = (x, z, len, alongZ) => {
-  const sx = alongZ ? 0.2 : len, sz = alongZ ? len : 0.2;
-  part(MC.panel, BOX, x, MH / 2, z, 0, sx, MH, sz);
-  const ix = alongZ ? (x < 0 ? 0.12 : -0.12) : 0, iz = alongZ ? 0 : (z < 0 ? 0.12 : -0.12);
-  part(MC.panelDark, BOX, x + ix, 0.5, z + iz, 0, alongZ ? 0.04 : len, 1.0, alongZ ? len : 0.04);
-  // raised frames on the panelling above and below the rail
-  const n = Math.max(1, Math.round(len / 1.55)), w = len / n - 0.24, bar = (c, y, l, h) => part(MC.panelTrim, BOX, alongZ ? x + ix * 1.02 : c, y, alongZ ? c : z + iz * 1.02, 0, alongZ ? 0.05 : l, h, alongZ ? l : 0.05);
-  for (let i = 0; i < n; i++) { const c = (alongZ ? z : x) - len / 2 + (i + 0.5) * len / n; if (alongZ && c < (x > 0 ? -1.3 : 0.3)) continue; /* the kitchen's tiles and the wine wall */ for (const [y0, y1] of [[0.2, 0.86], [1.25, MH - 0.42]]) { bar(c, y0, w, 0.035); bar(c, y1, w, 0.035); for (const d of [-w / 2, w / 2]) bar(c + d, (y0 + y1) / 2, 0.035, y1 - y0); } }
-  part(C.brass, BOX, x + ix * 1.2, 1.02, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.04, alongZ ? len : 0.04);
-  part(C.brass, BOX, x + ix * 1.2, MH - 0.2, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.06, alongZ ? len : 0.04);
-};
-// the paintings: small copies of the game's own view photographs, darkened like old varnish
-const canvasOf = name => { const m = mat(0x5b4a32 + canvasOf.n++, { roughness: 0.7 }); photo(m, new URL("../art/views/web/thumb-" + name + ".jpg", import.meta.url).href, 1, 1, 0xb89a78); return m; }; canvasOf.n = 0;
-const paintingAt = (x, z, ry, w, h, name) => {
-  part(C.brass, BOX, x, 2.45, z, ry, w + 0.16, h + 0.16, 0.06);
-  part(canvasOf(name), new THREE.PlaneGeometry(1, 1), x + Math.sin(ry) * 0.052, 2.45, z + Math.cos(ry) * 0.052, ry, w, h, 1);
-  part(glow(0xffe8c0), BOX, x + Math.sin(ry) * 0.12, 2.45 + h / 2 + 0.16, z + Math.cos(ry) * 0.12, ry, w * 0.6, 0.04, 0.04);
-};
-wallGroup(MW, "left", () => { panelWall(-10.1, 0, 14.4, true); paintingAt(-9.98, 3.7, Math.PI / 2, 1.6, 0.6, "cliffs-sunset"); });
-wallGroup(MW, "right", () => { panelWall(10.1, 0, 14.4, true); paintingAt(9.98, 0.8, -Math.PI / 2, 1.4, 1.0, "vineyard-dusk"); });
+const panelWall = (x, z, len, alongZ) => part(MC.panel, BOX, x, MH / 2, z, 0, alongZ ? 0.2 : len, MH, alongZ ? len : 0.2);
+wallGroup(MW, "left", () => panelWall(-10.1, 0, 14.4, true));
+wallGroup(MW, "right", () => panelWall(10.1, 0, 14.4, true));
 wallGroup(MW, "front", () => {
   for (const [x0, x1] of [[-10.2, -2.8], [-0.4, 10.2]]) panelWall((x0 + x1) / 2, 7.1, x1 - x0, false);
   part(MC.panel, BOX, -1.6, 3.35, 7.1, 0, 2.4, 0.5, 0.2);
   for (const dx of [-0.58, 0.58]) { part(C.woodDark, BOX, -1.6 + dx, 1.55, 7.14, 0, 1.12, 3.1, 0.1); part(C.brass, BOX, -1.6 + dx * 0.15, 1.35, 7.06, 0, 0.04, 0.6, 0.04); }
-  part(glow(0xffd9a0), BOX, -1.6, 3.2, 7.0, 0, 2.0, 0.12, 0.04);
-  paintingAt(-6.4, 6.98, Math.PI, 2.0, 1.2, "old-town-rain"); paintingAt(3.2, 6.98, Math.PI, 1.6, 1.0, "vineyard-dusk");
 });
 
-// the bar: onyx lit from inside, marble top, velvet stools, a mirrored back bar
-const MBX = -8.2;
-part(MC.onyx, BOX, MBX, 0.55, 3.7, 0, 0.6, 1.0, 5);
-part(MC.stone, BOX, MBX + 0.05, 1.1, 3.7, 0, 0.85, 0.08, 5.2);
-part(C.brass, BOX, MBX + 0.36, 0.12, 3.7, 0, 0.05, 0.05, 5);
-part(MC.panelDark, BOX, -9.85, 0.55, 3.7, 0, 0.45, 1.1, 5);
-part(MC.wine, BOX, -9.97, 1.85, 3.7, 0, 0.04, 1.3, 4.6);
-for (let k = 0; k < 2; k++) part(C.brass, BOX, -9.85, 1.4 + k * 0.6, 3.7, 0, 0.36, 0.03, 4.8);
-{
-  const spots = []; for (let k = 0; k < 2; k++) for (let z = 1.5; z <= 5.9; z += 0.13) if (Math.random() < 0.85) spots.push([-9.85 + rand(-0.05, 0.05), 1.417 + k * 0.6, z, k ? pick([0, 1, 2, 4]) : pick([3, 3, 2, 4])]);
-  M_GROUP.add(PROPS.bottles(spots));
-  const row = []; for (let z = 1.5; z <= 5.9; z += 0.12) row.push([-9.8, 1.1, z]); for (const z of [2.45, 2.57, 2.69, 5.05, 5.17]) row.push([MBX - 0.12, 1.142, z]);
-  M_GROUP.add(PROPS.glassRow(row));
-}
-for (const z of [1.8, 3.1, 4.4, 5.7]) { part(C.brass, CYL, MBX + 0.8, 0.35, z, 0, 0.05, 0.7, 0.05); part(MC.velvet, ROUND, MBX + 0.8, 0.74, z, 0, 0.44, 0.12, 0.44); }
+const MBX = -8.2; // the bar, built by js/detail-margine.js
 
 // the open kitchen in the back right corner: a steel pass under four heat lamps with plates waiting, the range with pans on the go,
 // copper pans hung on a rail, a hood with a light strip under it. The range stops short of the side counter, so no worktops overlap.
@@ -1350,7 +1269,6 @@ wallGroup(MW, "privL", () => {
 });
 wallGroup(MW, "privB", () => {
   panelWall(7.65, 2.6, 4.9, false);
-  paintingAt(7.65, 2.72, 0, 1.5, 0.8, "harbour-golden-hour");
 });
 
 // the piano, played through service: a concert grand in gloss black, lid up on its prop, the bench before the keys.
@@ -1401,25 +1319,17 @@ const PIX = -5.4, PIZ = 5.3;
 
 // host stand, plants
 part(C.woodDark, BOX, 0.4, 0.55, 6.3, 0, 0.6, 1.1, 0.45); part(C.brass, BOX, 0.4, 1.12, 6.3, 0, 0.66, 0.04, 0.5);
-part(glow(0xffe0a8), SPH, 0.55, 1.25, 6.3, 0, 0.12, 0.16, 0.12);
 const potM = mat(0x1a1a1c, { roughness: 0.4, metalness: 0.4 });
-for (const [x, z, s] of [[-9.4, 6.4, 1.3], [4.6, 6.5, 1.1], [-9.4, -0.1, 1.1]]) pottedTree(x, z, s, "ficus", potM);
+for (const [x, z, s] of [[-9.4, 6.4, 1.3], [9.45, 6.5, 1.05], [-9.4, -0.1, 1.1]]) pottedTree(x, z, s, "ficus", potM);
 
-// tables: round, cloths to the floor, velvet chairs on brass legs, a candle and a posy each
-function vchair(x, z, ry) {
-  part(MC.velvet, BOX, x, 0.47, z, ry, 0.5, 0.1, 0.5);
-  part(MC.velvet, DETAIL.CHAIR_BACK, x - Math.sin(ry) * 0.23, 0.48, z - Math.cos(ry) * 0.23, ry);
-  for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) part(C.brass, CYL, x + a, 0.21, z + b, 0, 0.035, 0.42, 0.035);
-}
+// tables: round, for two, four or eight, with a candle and a posy; js/detail-margine.js lays the cloths and settings and brings the chairs
 const vases = []; // where the posies stand; the vases come with the props
 function roundTable(tx, tz, n, r) {
   const t = { x: tx, z: tz, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group(), reach: 0.505 };
-  part(C.cloth, ROUND, tx, 0.76, tz, 0, r * 2, 0.04, r * 2);
-  part(C.cloth, DETAIL.drape(r, r, true, 0.77, 0.02, 0.05), tx, 0, tz);
+  t.r = r;
   const d = r + 0.32;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (n === 2 ? 0 : Math.PI / n); t.seats.push(seatAt(tx + Math.sin(a) * d, tz + Math.cos(a) * d, tx, tz)); }
-  t.seats.forEach(s => vchair(s.x, s.z, s.ry));
-  candle(tx - 0.1, tz); PROPS.posy(part, tx + 0.09, 0.78, tz); vases.push([tx + 0.09, 0.78, tz]);
+  if (n < 8) { candle(tx - 0.1, tz); PROPS.posy(part, tx + 0.09, 0.78, tz); vases.push([tx + 0.09, 0.78, tz]); }
   M_GROUP.add(t.plates); tables.push(t);
   return t;
 }
@@ -1441,22 +1351,13 @@ for (const tb of PLAN_OF("fine")) {
 }
 flush();
 
-margine(M_GROUP, MW, { MBX, PIX, PIZ }); const margineLine = margineKitchen(M_GROUP, MW, { KX }), margineWine = margineCellar(M_GROUP); terrace(M_GROUP); DETAIL.finishKits();
+const LAMPS = [[-4.8, -3.4, 1], [1.6, -3.4, 1], [-4.8, 2.2, 1], [1.6, 2.2, 1], [7.6, 4.8, 0.85]];
+const dressing = await margine(M_GROUP, MW, { MBX, PIX, PIZ, C, MC, part, wallGroup, tables, chandeliers: LAMPS, breathe });
+const margineLine = margineKitchen(M_GROUP, MW, { KX }), margineWine = margineCellar(M_GROUP); terrace(M_GROUP); DETAIL.finishKits(); dressing.settle();
 
-// chandeliers: brass rings of candle bulbs and crystal drops, each with a light
+// a light in each chandelier
 {
-  const ring = new THREE.TorusGeometry(0.5, 0.025, 6, 28).rotateX(Math.PI / 2), drop = new THREE.OctahedronGeometry(0.05);
-  const crystal = mat(0xffffff, { roughness: 0.05, metalness: 0.2, emissive: 0x6a5a40 });
-  const chand = (x, z, s = 1) => {
-    part(cord, CYL, x, (MH + 2.9) / 2, z, 0, 0.02, MH - 2.9, 0.02);
-    part(C.brass, ring, x, 2.75, z, 0, s, 1, s); part(C.brass, ring, x, 2.55, z, 0, s * 0.6, 1, s * 0.6);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; part(glow(0xfff0c8), SPH, x + Math.sin(a) * 0.5 * s, 2.82, z + Math.cos(a) * 0.5 * s, 0, 0.06, 0.09, 0.06); part(crystal, drop, x + Math.sin(a + 0.3) * 0.45 * s, 2.6, z + Math.cos(a + 0.3) * 0.45 * s, 0, 1, 1.6, 1); }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; part(crystal, drop, x + Math.sin(a) * 0.28 * s, 2.38, z + Math.cos(a) * 0.28 * s, 0, 0.8, 1.4, 0.8); }
-    const l = new THREE.PointLight(0xffd8a0, 9, 8, 1.6); l.position.set(x, 2.5, z); M_GROUP.add(l);
-  };
-  for (const [x, z] of [[-4.8, -3.4], [1.6, -3.4], [-4.8, 2.2], [1.6, 2.2]]) chand(x, z);
-  chand(7.6, 4.8, 0.8);
-  const kl = new THREE.PointLight(0xfff0dc, 3.5, 7, 1.6); kl.position.set(8.4, 2.4, -4.1); // a soft fill; the heat lamps and the hood light do the rest M_GROUP.add(kl);
+  for (const [x, z] of LAMPS) { const l = new THREE.PointLight(0xffd8a0, 9, 8, 1.6); l.position.set(x, 2.5, z); M_GROUP.add(l); }
   const bl = new THREE.PointLight(0xffc890, 6, 6, 1.6); bl.position.set(-8.4, 2.2, 3.7); M_GROUP.add(bl);
   const wl = new THREE.PointLight(0xffd6a0, 5, 5, 1.8); wl.position.set(-9, 1.8, -3.5); M_GROUP.add(wl);
   flush();
@@ -1479,7 +1380,11 @@ const smokers = [[4.6, -11.55], [5.3, -11.6]].map(([x, z], i) => {
   p.g.visible = false; p.spot = { x, z }; p.st = "off"; p.timer = 8 + i * 25; return p;
 });
 const pianist = person("butler"); sit(pianist, { x: PIX, z: PIZ - 1.4, ry: 0, y: -0.36 });
-pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, kitchen: margineLine, bg: MOODS.dusk.bg });
+// (js/detail-margine.js draws its own shade under the tables, so dress gets none)
+pack("fine", M_GROUP, MW, { meal: makeMeal(privT, 7, M_GROUP), pianist, smokers, passFood, kitchen: margineLine, dressing, bg: MOODS.dusk.bg,
+  lampsOut: [[0, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [-5.7, 1.25, -9.2, 0xffa04a, 1.1, 3.5, 1], [0, 1.6, -11.3, 0xffdca4, 3.2, 5], [6, 1.6, -11.3, 0xffdca4, 3.2, 5], [-6, 1.6, -11.3, 0xffdca4, 3.2, 5], [2, 2.6, -8, 0xffc27a, 3.6, 6, 1], [-4, 2.6, -8, 0xffc27a, 3.6, 6, 1]],
+  dress: LIGHT.dress(M_GROUP, { lamps: LAMPS.map(([x, z, s]) => [x, 2.5, z, 2.9 * s]), tables: [], candles: candleSpots, poolHue: 0xffb866,
+    windows: [-9, -6.9, -4.75, -2.6, -0.5, 1.6, 3.75, 5.9].map(x => ({ x0: x - 0.95, x1: x + 0.95, y0: 0.24, y1: 3.36, at: -7.0, dir: [0.42, 1.25] })) }) });
 target = P_GROUP;
 
 /* ---------- cameras: CCTV boxes on the walls, a slow orbit for the title. A wall between a camera and the room is cut away ---------- */
@@ -1530,6 +1435,7 @@ function frame(t = clock.elapsedTime) {
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
   if (W.left) W.left.visible = p.x > -10.1; if (W.right) W.right.visible = p.x < 10.1;
   if (W.out) W.out.visible = W.front.visible;
+  if (V.id === "fine") scene.background.setHex(p.z < -7.1 ? 0x0b0907 : V.bg); // looking in from the harbour, there's only the dark beyond the room
   if (W.street) W.street.visible = !!(W.out && W.out.visible) && p.z < 18.4;
   if (W.upper) W.upper.visible = false;
   if (W.strings) W.strings.visible = !(c.cut || []).includes("strings"); // bulbs strung across the room, in the way up close
@@ -1540,10 +1446,7 @@ function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); re
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
-  renderer.setSize(w, h, false); composer.setPixelRatio(PR); composer.setSize(w, h);
-  const blurPx = Math.max(1.2, h * 0.0016);
-  tiltH.uniforms.dir.value.set(blurPx / w, 0);
-  tiltV.uniforms.dir.value.set(0, blurPx / h);
+  renderer.setSize(w, h, false); film.setSize(w, h, PR);
   frame();
 }
 new ResizeObserver(resize).observe(stage);
@@ -1569,17 +1472,22 @@ function applyPhase(ph) {
   if (V.passFood) V.passFood.visible = phase !== "closed";
   V.kitchen.show(phase); // steam, flames and pans only while the kitchen works
   V.laid.visible = phase !== "close"; // cleared for the wipe-down, laid again for tomorrow
-  lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
+  lightK = P.k;
   levels();
-  renderer.toneMappingExposure = P.exp;
   prontoPhase(phase);
   DETAIL.windowM.color.setScalar(phase === "closed" ? 0.1 : 0.95); // the windows, from the street
 }
-// the broad fill lights; the title's close view of the kitchen turns them down, so the lamps and the range light it warmly
+// the light for the hour, the part of the day and the camera (js/light3d.js)
+const OUTDOORS = { street: 1, terrace: 1 };
+let hourNow = 20, weather = "clear";
 function levels() {
-  const k = lightK, low = camKey === "title" ? 1 : 0;
-  hemi.intensity = 0.85 * (0.4 + 0.6 * k) * (low ? 0.75 : 1); scene.environmentIntensity = 0.35 * (0.35 + 0.65 * k) * (low ? 0.75 : 1);
-  sun.intensity = 1.6 * (0.4 + 0.6 * k) * (low ? 0.7 : 1); rim.intensity = 0.55 * (0.3 + 0.7 * k) * (low ? 0.7 : 1);
+  if (!V) return;
+  const L = rig.set({ V, hour: hourNow, k: lightK, exp: PHASES[phase].exp, out: !!OUTDOORS[camKey], low: camKey === "title", weather });
+  const up = Math.max(0.25, Math.min(1.5, L.lamps)) * (phase === "closed" ? 0.35 : 1);
+  for (const [k, m] of matCache) if (k.startsWith && k.startsWith("glow")) LIGHT.burn(m, 0.6 + 1.5 * up);
+  C.window.emissive.setHex(hourNow >= 6.5 && hourNow < 17 ? 0x8fb4d0 : hourNow >= 17 && hourNow < 19.6 ? 0x9a5a4a : 0x0e1a2c); C.window.emissiveIntensity = weather === "rain" ? 0.4 : 0.8; // what the panes show of the hour
+  if (V.dressing) V.dressing.dim(lightK, phase, up);
+  LIGHT.burn(DETAIL.glowM, 0.6 + 1.3 * up); LIGHT.burn(flameMat, 2.6); LIGHT.burn(domeIn, 0.5 + 1.2 * up);
 }
 function setVenue(id) {
   const v = VENUES[id === "fine" ? "fine" : "pizza"]; if (v === V) return;
@@ -1591,21 +1499,23 @@ function setVenue(id) {
   svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
   V = v; ({ tables, AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar } = v); target = v.group;
   v.group.visible = true; scene.background.setHex(v.bg);
+  if (v.dressing) v.dressing.arrive(() => { renderer.shadowMap.needsUpdate = true; });
   applyPhase(phase);
   if (!v.cams[camKey]) camKey = "dining";
-  frame();
+  levels(); frame();
 }
 setVenue("pizza");
 function moodOf(hour) { return hour >= 6.5 && hour < 17.5 ? "day" : hour >= 17.5 && hour < 19.75 ? "dusk" : "night"; }
 // the game's service setting, with the day's phase and the Sydney hour (for the view out of Il Margine's windows)
 function setServiceAll(o) {
   if (o.venue) setVenue(o.venue);
-  if (typeof o.hour === "number") { paintView(moodOf(o.hour)); paintStreet(moodOf(o.hour)); }
+  if (typeof o.hour === "number") { hourNow = o.hour; paintView(moodOf(o.hour)); paintStreet(moodOf(o.hour)); }
   const ph = o.phase || (o.open ? "service" : "closed");
   setService(o);
   if (ph !== "closed") { needPeople(V.id === "fine" ? "butler" : "waiter"); needPeople("chef"); }
   if (ph === "service" && svcOpen) needPeople("guest");
   if (ph !== phase || (V.pianist && V.pianist.g.visible !== (ph === "service" && svcOpen))) applyPhase(ph);
+  else levels();
 }
 
 /* ---------- loop ---------- */
@@ -1617,7 +1527,8 @@ function easeOff(gap) {
   if (gap > 250) return; // a pause while something loads says nothing about the phone
   gaps.push(gap); if (gaps.length < 45) return;
   const mid = gaps.sort((a, b) => a - b)[22]; gaps = [];
-  if (mid > 42 && PR > 1) { PR = Math.max(1, PR * 0.8); renderer.setPixelRatio(PR); lastW = lastH = 0; resize(); }
+  if (mid <= 42 || film.ease()) return; // first the smoothed edges go, then the pixels
+  if (PR > 1) { PR = Math.max(1, PR * 0.8); renderer.setPixelRatio(PR); lastW = lastH = 0; resize(); }
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) running = false; else start(); });
 const turnTo = (p, want, dt) => { let d = want - p.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.g.rotation.y += d * Math.min(1, dt * 4); };
@@ -1693,9 +1604,10 @@ function loop(ms) {
     V.fire.uniforms.t.value = t % 3600; V.fire.color.setScalar((0.85 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23.3) * 0.05) * (phase === "closed" ? 0.45 : 1));
   }
   V.kitchen.tick(dt, t, chefs);
+  if (V.dressing) V.dressing.tick(t);
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
-  grade.uniforms.t.value = t % 100;
-  composer.render();
+  film.u.time.value = t % 100; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
+  film.render();
 }
 /* chefs: a kitchen's rhythm rather than a loop. Each works at a station for a while (plating at the pass with small, unhurried
    hand movements, or stirring at the range or oven), straightens up for a breath, and now and then walks a few steps down the
@@ -1739,7 +1651,7 @@ function chefTick(c, t, dt, svc) {
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); resize(); start(); },
   setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
-  cams: () => Object.keys(V.cams),
+  cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
 PROPS.dressRooms({ pizza: P_GROUP, fine: M_GROUP, vases, breads, extra: { pizza: prontoLine.props, fine: margineLine.props } }).then(() => { renderer.shadowMap.needsUpdate = true; }, () => {}); // the counters stay bare if the models can't load
