@@ -78,7 +78,7 @@ const decorCost=(rid,lvl)=>Math.round((lvl+1)*2500*(rid=="fine"?1.4:1));
 /* ---------- silly unlocks: fantasy only, off in class mode ---------- */
 const UNL={
  orca:{n:"The giant orca tank",need:250000,cost:{pizza:150000,fine:180000},seats:{pizza:30,fine:8},minHead:500,dm:{pizza:.2,fine:.32},upkeep:9000,
-  d:{pizza:"The long function table goes. In its place: a floor-to-ceiling tank with a (very well looked after) orca. Minimum spend $500 a head.",fine:"The big round centre table goes. In its place: an orca tank that glows blue all night. Minimum spend $500 a head."}},
+  d:{pizza:"The long function table goes. In its place: a floor-to-ceiling tank with a (very well looked after) orca. Minimum spend $500 a head.",fine:"The middle row of tables goes. In its place: an orca tank that glows blue all night. Minimum spend $500 a head."}},
  moon:{n:"Move to the moon",need:1000000,cost:{pizza:800000,fine:800000},seats:{pizza:0,fine:0},minTable:10000,dm:{pizza:.05,fine:.09},upkeep:240000,
   d:{pizza:"Relocate to a crater with a view of Earth. Minimum $10,000 a table. Rocket fuel is not cheap.",fine:"Fine dining in low gravity. Minimum $10,000 a table, and the soufflés rise beautifully."}}};
 
@@ -246,7 +246,7 @@ function layout(rid,st){const P=PLAN[rid],k=360/(P.x1-P.x0),T=[];let n=1;
   [2.45,5.05].forEach((z,i)=>t(2,-7.4,z,0.5,1.5,"bar","r","B"+(i+1)));
   t(8,7.6,4.8,1.9,1.9,"private","c","P");
   [-5.7,0].forEach((x,i)=>t(2,x,-9.2,0.8,0.8,"terrace","c","T"+(i+1)));
-  if(st&&unlockOn(st,rid,"orca"))for(let i=T.length-1;i>=0;i--)if((T[i].X==0&&T[i].Z==-2)||(T[i].X==-3.2&&T[i].Z==0.8))T.splice(i,1)}
+  if(st&&unlockOn(st,rid,"orca"))for(let i=T.length-1;i>=0;i--)if(T[i].Z==-2&&T[i].X>-4)T.splice(i,1)}
  return T}
 const ROOMS={};for(const r in PLAN){const P=PLAN[r],k=360/(P.x1-P.x0);P.k=k;P.h=+((P.z1-P.z0)*k).toFixed(1);
  P.box=([X0,Z0,X1,Z1])=>[+((X0-P.x0)*k).toFixed(1),+((Z0-P.z0)*k).toFixed(1),+((X1-X0)*k).toFixed(1),+((Z1-Z0)*k).toFixed(1)];

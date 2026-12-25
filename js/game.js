@@ -75,9 +75,10 @@ function planFx(r){const P=M.PLAN[r];return P.fx.map(([kind,...rest])=>{const b=
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 const photoHTML=(cls,note)=>`<img class="cc3d-photo${cls}" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">${note}</span>`;
 function camPhoto(el,why){el.innerHTML=photoHTML("",why||"This browser can't show the 3D cameras.")}
+const unlocksOn=()=>Object.fromEntries(["pizza","fine"].map(r=>[r,{orca:M.unlockOn(st,r,"orca"),moon:M.unlockOn(st,r,"moon")}])); // the orca and the moon, for the 3D rooms
 let room3dJob=null;
 const load3d=()=>room3dJob||(room3dJob=import("./room3d.js").catch(e=>{room3dJob=null;throw e})); // forget a failed load, so the next camera tries again
-function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};
+function mount3d(el,id,venue=rid(),fail=camPhoto){const go=()=>{ROOM3D.setView&&ROOM3D.setView(st.m.view||"harbour");ROOM3D.setUnlocks&&ROOM3D.setUnlocks(unlocksOn());ROOM3D.setVenue(venue);ROOM3D.mount(el);ROOM3D.setCam(id)};
  if(window.ROOM3D){go();return}if(window.ROOM3D_FAILED)return fail(el);
  el.innerHTML=photoHTML(" wait","Connecting to the camera…");
  load3d().then(()=>{if(el.isConnected){el.innerHTML="";go()}},()=>{if(el.isConnected)fail(el,window.ROOM3D_FAILED?"":"The 3D camera didn't load. Try again in a moment.")})}
@@ -207,7 +208,7 @@ function floorTab(){const r=rid(),mo=moment(r);
    return id=="dining"?`<text x="${x+w/2}" y="${y+14}" text-anchor="middle">${t}</text>`:up?`<text x="${x+16}" y="${y+h-8}" transform="rotate(-90 ${x+16} ${y+h-8})">${t}</text>`:`<text x="${x+6}" y="${y+h-6}">${t}</text>`};
   let g=M.ROOMS[r].map(([id,n,x,y,w,h])=>`<g class="g-room ${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>${lab(id,n,x,y,w,h)}</g>`).join("");
   g+=planFx(r);
-  if(M.unlockOn(st,r,"orca")){const P=M.PLAN[r],[x,y,w,h]=r=="pizza"?P.box([7.2,-6.4,9.2,6.2]):P.box([-3.4,-2.4,0.4,1.4]);g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#2a8fbf" opacity=".8"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" fill="#fff" font-size="11">Orca</text>`}
+  if(M.unlockOn(st,r,"orca")){const P=M.PLAN[r],[x,y,w,h]=r=="pizza"?P.box([6.75,-5.95,9.65,6.05]):P.box([-4.25,-2.95,4.2,-0.75]);g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#2a8fbf" opacity=".8"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" fill="#fff" font-size="11">Orca</text>`}
   for(const x of fl.tabs){const c=STC[x.stage],on=sel===x.id,cx=x.x+x.w/2,cy=x.y+x.h/2;
    g+=`<g class="g-tab${on?" on":""}" data-id="${x.id}" role="button" tabindex="0" aria-label="Table ${x.id}, ${x.seats} seats, ${M.STAGES.find(s=>s[0]==x.stage)[1]}">${x.shape=="c"?`<circle cx="${cx}" cy="${cy}" r="${x.w/2}" fill="${c}"/>`:`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="5" fill="${c}"/>`}
     <text x="${cx}" y="${cy-(x.p?1:-4)}" text-anchor="middle" class="g-tno">${x.id}</text>${x.p&&x.stage!="reset"?`<text x="${cx}" y="${cy+9}" text-anchor="middle" class="g-tmin">${x.w>=50?`${x.p.n} guests · `:""}${x.mins}m</text>`:""}</g>`}
