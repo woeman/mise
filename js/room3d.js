@@ -16,6 +16,11 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
+import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
+import { pronto } from "./detail-pronto.js";
+import { margine } from "./detail-margine.js";
+import { prontoKitchen, margineKitchen } from "./detail-kitchens.js";
+import { street, terrace } from "./detail-outside.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -302,7 +307,7 @@ wallGroup(P_WALLS, "front", () => {
 // shopfronts across the road (repainted for day, dusk and night). The far side hides when a camera sits beyond it.
 const SC = { pave: mat(0xb9ad98, { roughness: 0.95 }), road: mat(0x2b2a2c, { roughness: 0.9 }), kerb: mat(0xd6ccba, { roughness: 0.9 }), line: mat(0xe8e2cf, { roughness: 0.8 }),
   awnR: mat(0xb2432b, { roughness: 0.85 }), awnC: mat(0xf1e4cc, { roughness: 0.85 }), iron: mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 }), glass: mat(0x1d2730, { roughness: 0.1 }),
-  car: [mat(0x8a2a22, { roughness: 0.35, metalness: 0.4 }), mat(0x2e4a5a, { roughness: 0.35, metalness: 0.4 }), mat(0xd8cfb8, { roughness: 0.35, metalness: 0.4 })], tyre: mat(0x111111, { roughness: 0.8 }) };
+  car: [mat(0x8a2a22, { roughness: 0.35, metalness: 0.4 }), mat(0x2e4a5a, { roughness: 0.35, metalness: 0.4 }), mat(0xd8cfb8, { roughness: 0.35, metalness: 0.4 })], tyre: mat(0x111111, { roughness: 0.8 }), head: glow(0xfff0cc), tail: glow(0xa81c14) };
 photo(SC.pave, "terracotta-tile.jpg", 0.6, 0.6, 0xcfc4b2);
 // everything outside is one group, shown only while the front wall is: a camera that looks in over a cut-away front wall never sees the street floating there
 flush(); const outKeep = target; P_WALLS.out = new THREE.Group(); target.add(P_WALLS.out); target = P_WALLS.out;
@@ -327,9 +332,9 @@ const lampHeads = [];
 for (const x of [-13, -4, 10.5]) { part(SC.iron, CYL, x, 2.0, 9.95, 0, 0.08, 4.0, 0.08); part(SC.iron, BOX, x, 4.05, 9.95, 0, 0.3, 0.1, 0.3); lampHeads.push([x, 3.9, 9.95]); }
 // parked cars and a scooter
 function car(x, z, m) {
-  part(m, BOX, x, 0.55, z, 0, 3.6, 0.6, 1.6); part(m, BOX, x - 0.2, 1.08, z, 0, 2.0, 0.5, 1.45);
-  part(SC.glass, BOX, x - 0.2, 1.08, z, 0, 2.02, 0.4, 1.47);
-  for (const [dx, dz] of [[-1.15, -0.78], [1.15, -0.78], [-1.15, 0.78], [1.15, 0.78]]) part(SC.tyre, CYL, x + dx, 0.32, z + dz, 0, 0.62, 0.22, 0.62, Math.PI / 2);
+  part(m, DETAIL.CAR, x, 0, z); part(SC.glass, DETAIL.CAR_GLASS, x, 0, z);
+  for (const dx of [-1.68, 1.68]) { part(C.steel, BOX, x + dx, 0.42, z, 0, 0.1, 0.09, 1.4); for (const dz of [-0.52, 0.52]) part(dx > 0 ? SC.head : SC.tail, SPH, x + dx * 0.965, 0.66, z + dz, 0, 0.1, 0.2, 0.2); } // bumpers, lamps
+  for (const [dx, dz] of [[-1.02, -0.7], [1.02, -0.7], [-1.02, 0.7], [1.02, 0.7]]) { part(SC.tyre, CYL, x + dx, 0.3, z + dz, 0, 0.6, 0.2, 0.6, Math.PI / 2); part(C.steel, CYL, x + dx, 0.3, z + dz * 1.15, 0, 0.32, 0.02, 0.32, Math.PI / 2); }
 }
 car(-8.5, 11.2, SC.car[0]); car(10.5, 11.2, SC.car[2]); car(1.5, 15.4, SC.car[1]);
 part(SC.car[1], BOX, -1.4, 0.45, 10.9, 0.2, 1.2, 0.35, 0.35); part(SC.tyre, CYL, -1.95, 0.22, 10.8, 0.2, 0.4, 0.1, 0.4, Math.PI / 2); part(SC.tyre, CYL, -0.85, 0.22, 11.0, 0.2, 0.4, 0.1, 0.4, Math.PI / 2);
@@ -492,9 +497,9 @@ for (let z = -4.6; z <= 3.4; z += 1.0) {
 {
   const spots = [];
   for (let s = 0; s < 3; s++) for (let z = -4.9; z <= 3.7; z += 0.125) if (Math.random() < 0.88) spots.push([-9.85 + rand(-0.1, 0.1), 1.52 + s * 0.55, z, pick([[0, 0, 1, 2], [0, 1, 2, 4], [3, 3, 2, 4]][s])]);
-  for (let z = -4.7; z <= 3.6; z += 0.9) spots.push([-9.8, 1.0, z, pick([3, 3, 4])]);
+  for (let z = -4.7; z <= 3.6; z += 0.9) if (Math.abs(z + 0.45) > 0.8) spots.push([-9.8, 1.0, z, pick([3, 3, 4])]);
   target.add(PROPS.bottles(spots));
-  const row = []; for (let z = -4.4; z <= 3.4; z += 0.115) if (Math.abs((z + 4.7) % 0.9 - 0.45) < 0.3) row.push([-9.72, 1.0, z]);
+  const row = []; for (let z = -4.4; z <= 3.4; z += 0.115) if (Math.abs((z + 4.7) % 0.9 - 0.45) < 0.3 && Math.abs(z + 0.45) > 0.75) row.push([-9.72, 1.0, z]);
   target.add(PROPS.glassRow(row));
 }
 
@@ -504,9 +509,13 @@ plant(9.4, -6.5, 1.1); plant(9.4, 6.6, 1.0); plant(-9.4, 5.9, 1.0); plant(-2.9, 
 /* ---------- tables and seats ---------- */
 let tables = [];
 function seatAt(x, z, faceX, faceZ) { return { x, z, ry: Math.atan2(faceX - x, faceZ - z), taken: null }; }
+const rushM = mat(0xc9a36a, { map: TEX.linen, roughness: 0.95 }); // rush seats
 function chair(x, z, ry) {
   part(C.wood, BOX, x, 0.45, z, ry, 0.44, 0.06, 0.44);
-  part(C.wood, BOX, x - Math.sin(ry) * 0.2, 0.75, z - Math.cos(ry) * 0.2, ry, 0.44, 0.55, 0.05);
+  const bx = x - Math.sin(ry) * 0.2, bz = z - Math.cos(ry) * 0.2, c = Math.cos(ry), s = -Math.sin(ry); // a ladder back: two posts, three slats
+  for (const d of [-0.2, 0.2]) part(C.woodDark, BOX, bx + c * d, 0.74, bz + s * d, ry, 0.04, 0.6, 0.045);
+  for (const y of [0.63, 0.79, 0.96]) part(C.wood, BOX, bx, y, bz, ry, 0.37, 0.085, 0.022);
+  part(rushM, BOX, x, 0.487, z, ry, 0.37, 0.02, 0.37);
   for (const [a, b] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) part(C.woodDark, BOX, x + a, 0.22, z + b, 0, 0.04, 0.44, 0.04);
 }
 let candleSpots = [];
@@ -532,17 +541,17 @@ for (const tb of PLAN_OF("pizza")) {
   const t = newTable(tb, tx, tz);
   if (tb.shape === "c") {
     part(C.cloth, ROUND, tx, 0.76, tz, 0, 1.0, 0.04, 1.0);
-    part(C.cloth, CYL, tx, 0.5, tz, 0, 0.98, 0.5, 0.98);
+    part(C.cloth, DETAIL.drape(0.5, 0.5, true, 0.77, 0.38), tx, 0, tz);
     t.seats = [seatAt(tx, tz - 0.72, tx, tz), seatAt(tx, tz + 0.72, tx, tz)];
     t.reach = 0.405;
   } else if (tb.seats === 6) {
     part(C.cloth, BOX, tx, 0.76, tz, 0, 1.9, 0.04, 1.0);
-    part(C.cloth, BOX, tx, 0.5, tz, 0, 1.86, 0.5, 0.96);
+    part(C.cloth, DETAIL.drape(0.95, 0.5, false, 0.77, 0.38), tx, 0, tz);
     for (const dx of [-0.48, 0.48]) t.seats.push(seatAt(tx + dx, tz - 0.75, tx + dx, tz), seatAt(tx + dx, tz + 0.75, tx + dx, tz));
     t.seats.push(seatAt(tx - 1.3, tz, tx, tz), seatAt(tx + 1.3, tz, tx, tz)); t.reach = 0.435; t.seats.slice(4).forEach(s => s.reach = 0.535);
   } else {
     part(C.cloth, BOX, tx, 0.76, tz, 0, 1.15, 0.04, 1.15);
-    part(C.cloth, BOX, tx, 0.5, tz, 0, 1.12, 0.5, 1.12);
+    part(C.cloth, DETAIL.drape(0.575, 0.575, false, 0.77, 0.38), tx, 0, tz);
     t.seats = [seatAt(tx - 0.8, tz, tx, tz), seatAt(tx + 0.8, tz, tx, tz), seatAt(tx, tz - 0.8, tx, tz), seatAt(tx, tz + 0.8, tx, tz)];
   }
   t.seats.forEach(s => chair(s.x, s.z, s.ry));
@@ -551,7 +560,8 @@ for (const tb of PLAN_OF("pizza")) {
 }
 // the long table's cloth runs the length of all three
 part(C.cloth, BOX, LX, 0.76, 0.1, 0, 1.2, 0.04, 12.1);
-part(C.cloth, BOX, LX, 0.5, 0.1, 0, 1.16, 0.5, 12.0);
+part(C.cloth, DETAIL.drape(0.6, 6.05, false, 0.77, 0.3), LX, 0, 0.1);
+for (let z = -5.4; z <= 5.7; z += 2.2) for (const dx of [-0.42, 0.42]) part(C.woodDark, BOX, LX + dx, 0.36, z, 0, 0.09, 0.72, 0.09);
 const longT = { x: LX, z: 0.1, seats: longSeats, long: true, reach: 0.435 }; // for the staff meal
 // a bottle on some tables, a bowl of bread on others (the bowls come with the props)
 const breads = [];
@@ -566,6 +576,7 @@ const breads = [];
   target.add(PROPS.bottles(spots));
 }
 flush();
+pronto(P_GROUP, P_WALLS, tables, { BX }); prontoKitchen(P_GROUP, { OX, OZ }); street(P_WALLS); DETAIL.finishKits();
 // plates waiting under the heat lamps, and a pizza on the oven's stone
 const prontoPass = new THREE.Group(); target.add(prontoPass);
 [["margherita", -2.05], ["carbonara", -0.2], ["diavola", 1.85], ["garlic-bread", 3.8], ["funghi", 4.2], ["fried-olives", 5.95]].forEach(([d, x], i) => { const m = PROPS.dish(d); m.position.set(x, 1.082, -5.5 - (i % 2) * 0.12); prontoPass.add(m); });
@@ -1060,7 +1071,7 @@ const M_GROUP = new THREE.Group(); M_GROUP.visible = false; scene.add(M_GROUP);
 target = M_GROUP; tables = []; candleSpots = []; guests = []; waiters = []; orders = []; chefs = []; bar = [];
 const MW = {};
 const MC = {
-  panel: mat(0x243d33, { roughness: 0.55 }), panelDark: mat(0x16261f, { roughness: 0.5 }),
+  panel: mat(0x243d33, { roughness: 0.55 }), panelDark: mat(0x16261f, { roughness: 0.5 }), panelTrim: mat(0x3a5a4c, { roughness: 0.5 }),
   velvet: mat(0x6a1428, { roughness: 0.9 }), black: mat(0x0c0c0e, { roughness: 0.12, metalness: 0.3 }),
   stone: mat(0xd9d0c0, { roughness: 0.85 }), rock: mat(0x2a2622, { roughness: 1 }), olive: mat(0x6b7a52, { roughness: 0.9 }),
   glass: new THREE.MeshStandardMaterial({ color: 0xbcd6de, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, depthWrite: false }),
@@ -1196,7 +1207,7 @@ paintView("dusk");
 part(MC.stone, BOX, 0, -0.1, -9.6, 0, 26, 0.2, 5);
 part(MC.rock, BOX, 0, -20.2, -9.8, 0, 26, 40, 5);
 part(MC.stone, BOX, 0, 1.0, -12, 0, 26, 0.12, 0.34); part(MC.stone, BOX, 0, 0.06, -12, 0, 26, 0.12, 0.34);
-for (let x = -12.8; x <= 12.8; x += 0.4) part(MC.stone, CYL, x, 0.53, -12, 0, 0.16, 0.82, 0.16);
+for (let x = -12.8; x <= 12.8; x += 0.4) part(MC.stone, DETAIL.BALUSTER, x, 0.12, -12);
 for (const x of [-8.5, -3, 3, 8.5]) {
   part(MC.stone, BOX, x, 0.35, -10.3, 0, 0.9, 0.7, 0.9);
   oliveTree(x, -10.3, 1.05, 0.7);
@@ -1208,7 +1219,7 @@ const MH = 3.6;
 wallGroup(MW, "back", () => {
   part(MC.stone, BOX, -1.5, 0.12, -7.1, 0, 17.2, 0.24, 0.3); part(MC.panelDark, BOX, -1.5, MH - 0.12, -7.1, 0, 17.2, 0.24, 0.3);
   for (let x = -10; x <= 7.01; x += 2.125) part(C.brass, BOX, x, MH / 2, -7.1, 0, 0.08, MH, 0.12);
-  for (const x of [-9.6, -5.35, -1.1, 3.15, 6.6]) part(MC.velvet, BOX, x, MH / 2 + 0.05, -6.86, 0, 0.5, MH - 0.1, 0.16);
+  for (const x of [-9.6, -5.35, -1.1, 3.15, 6.6]) { part(MC.velvet, DETAIL.curtain(0.72, MH - 0.35, 5, 0.36), x, 0.02, -6.84); part(MC.velvet, DETAIL.curtain(0.72, MH - 0.35, 5, 0.36), x, 0.02, -6.92, Math.PI); part(C.brass, BOX, x, 1.2, -6.88, 0, 0.44, 0.05, 0.12); }
   part(C.brass, CYL, -1.5, MH - 0.32, -6.86, 0, 0.05, 17.2, 0.05, 0, Math.PI / 2);
   part(MC.panel, BOX, 8.6, MH / 2, -7.1, 0, 3.2, MH, 0.2); // the kitchen corner is solid
   for (const x of [-2.15, -1.05]) part(C.brass, BOX, x, 1.25, -7.08, 0, 0.09, 2.5, 0.14); part(C.brass, BOX, -1.6, 2.5, -7.08, 0, 1.2, 0.09, 0.14); // the doors out to the terrace
@@ -1220,6 +1231,9 @@ const panelWall = (x, z, len, alongZ) => {
   part(MC.panel, BOX, x, MH / 2, z, 0, sx, MH, sz);
   const ix = alongZ ? (x < 0 ? 0.12 : -0.12) : 0, iz = alongZ ? 0 : (z < 0 ? 0.12 : -0.12);
   part(MC.panelDark, BOX, x + ix, 0.5, z + iz, 0, alongZ ? 0.04 : len, 1.0, alongZ ? len : 0.04);
+  // raised frames on the panelling above and below the rail
+  const n = Math.max(1, Math.round(len / 1.55)), w = len / n - 0.24, bar = (c, y, l, h) => part(MC.panelTrim, BOX, alongZ ? x + ix * 1.02 : c, y, alongZ ? c : z + iz * 1.02, 0, alongZ ? 0.05 : l, h, alongZ ? l : 0.05);
+  for (let i = 0; i < n; i++) { const c = (alongZ ? z : x) - len / 2 + (i + 0.5) * len / n; if (alongZ && c < (x > 0 ? -1.3 : 0.3)) continue; /* the kitchen's tiles and the wine wall */ for (const [y0, y1] of [[0.2, 0.86], [1.25, MH - 0.42]]) { bar(c, y0, w, 0.035); bar(c, y1, w, 0.035); for (const d of [-w / 2, w / 2]) bar(c + d, (y0 + y1) / 2, 0.035, y1 - y0); } }
   part(C.brass, BOX, x + ix * 1.2, 1.02, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.04, alongZ ? len : 0.04);
   part(C.brass, BOX, x + ix * 1.2, MH - 0.2, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.06, alongZ ? len : 0.04);
 };
@@ -1419,14 +1433,14 @@ for (const [x, z, s] of [[-9.4, 6.4, 1.3], [4.6, 6.5, 1.1], [-9.4, -0.1, 1.1]]) 
 // tables: round, cloths to the floor, velvet chairs on brass legs, a candle and a posy each
 function vchair(x, z, ry) {
   part(MC.velvet, BOX, x, 0.47, z, ry, 0.5, 0.1, 0.5);
-  part(MC.velvet, BOX, x - Math.sin(ry) * 0.23, 0.85, z - Math.cos(ry) * 0.23, ry, 0.5, 0.7, 0.08);
+  part(MC.velvet, DETAIL.CHAIR_BACK, x - Math.sin(ry) * 0.23, 0.48, z - Math.cos(ry) * 0.23, ry);
   for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) part(C.brass, CYL, x + a, 0.21, z + b, 0, 0.035, 0.42, 0.035);
 }
 const vases = []; // where the posies stand; the vases come with the props
 function roundTable(tx, tz, n, r) {
   const t = { x: tx, z: tz, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group(), reach: 0.505 };
   part(C.cloth, ROUND, tx, 0.76, tz, 0, r * 2, 0.04, r * 2);
-  part(C.cloth, CYL, tx, 0.39, tz, 0, r * 2 - 0.04, 0.74, r * 2 - 0.04);
+  part(C.cloth, DETAIL.drape(r, r, true, 0.77, 0.02, 0.05), tx, 0, tz);
   const d = r + 0.32;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (n === 2 ? 0 : Math.PI / n); t.seats.push(seatAt(tx + Math.sin(a) * d, tz + Math.cos(a) * d, tx, tz)); }
   t.seats.forEach(s => vchair(s.x, s.z, s.ry));
@@ -1451,6 +1465,8 @@ for (const tb of PLAN_OF("fine")) {
   if (tb.room === "private") privT = t;
 }
 flush();
+
+margine(M_GROUP, MW, { MBX, PIX, PIZ }); margineKitchen(M_GROUP, { KX }); terrace(M_GROUP); DETAIL.finishKits();
 
 // chandeliers: brass rings of candle bulbs and crystal drops, each with a light
 {
@@ -1579,6 +1595,7 @@ function applyPhase(ph) {
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
   levels();
   renderer.toneMappingExposure = P.exp;
+  DETAIL.windowM.color.setScalar(phase === "closed" ? 0.1 : 0.95); // the windows, from the street
 }
 // the broad fill lights; the title's close view of the kitchen turns them down, so the lamps and the range light it warmly
 function levels() {
