@@ -1423,7 +1423,8 @@ VENUES.fine.cams = {
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
-let camKey = "dining";
+let camKey = "dining", wantCam = "";
+let UN = null, unJob = null, unWant = {}; // the silly unlocks, once one is on (setUnlocks, below)
 /* the "At the tables" camera: at a guest's eye level, a slow drift round one table, then a cut to the next. It goes where something is
    happening (a waiter pouring, plates landing, a toast), and in a quiet room it keeps the staff company instead */
 const close = { at: null, until: 0, from: 0, a: 0, asked: 0 }, _pos = [0, 0, 0];
@@ -1449,6 +1450,7 @@ function newShot(t) {
     else for (const p of at.party) { const w = Math.atan2(p.g.position.x - P.x, p.g.position.z - P.z), k = Math.cos(b - w); score -= k > 0.8 ? 2.2 : k > 0.55 ? 0.6 : -0.25; }
     for (const o of tables) if (o !== at) { const q = Math.hypot(o.x - x, o.z - z); if (q < 1.3) score -= (1.3 - q) * (busyAt(o) ? 4 : 1.5); }
     if (blocked(x, z, P)) score -= 3;
+    if (UN && UN.tank(x, z)) score -= 8; // the orca's side of the glass
     if (F && Math.abs(P.x - 7.6) < 2.6 && P.z > 2.6 && x < 5.2) score -= 5; // the private room has a wall of its own
     if (score > best) { best = score; a = b; }
   }
@@ -1487,8 +1489,9 @@ function frame(t = clock.elapsedTime) {
   if (W.strings) W.strings.visible = !(c.cut || []).includes("strings"); // bulbs strung across the room, in the way up close
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
+  if (UN) UN.frame(camera);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); lite.trim(V.group); }
+function setCam(id) { wantCam = id; camKey = V.cams[id] ? id : "dining"; levels(); frame(); lite.trim(V.group); }
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
@@ -1547,6 +1550,7 @@ function setVenue(id) {
   svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
   V = v; ({ tables, AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar } = v); target = v.group;
   v.group.visible = true; scene.background.setHex(v.bg);
+  if (UN) UN.set(unWant);
   if (v.dressing) v.dressing.arrive(() => { renderer.shadowMap.needsUpdate = true; });
   applyPhase(phase);
   if (!v.cams[camKey]) camKey = "dining";
@@ -1660,6 +1664,7 @@ function loop(ms) {
   V.kitchen.tick(dt, t, chefs);
   if (V.dressing) V.dressing.tick(t);
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
+  if (UN) UN.tick(dt, t);
   film.u.time.value = t % 100; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
   film.render();
 }
@@ -1729,11 +1734,22 @@ function chefTick(c, t, dt, svc) {
   c.mode = "work"; c.until = rand(6, 14);
 }
 scene.add(LIFE.hands);
+/* ---------- the silly unlocks (js/unlocks3d.js, the orca tank and the moon): fetched only once a restaurant has one switched on ---------- */
+function setUnlocks(o) {
+  unWant = o || {}; if (UN) return UN.set(unWant);
+  if (unJob || !Object.values(unWant).some(u => u && (u.orca || u.moon))) return;
+  unJob = import("./unlocks3d.js").then(m => {
+    UN = m.unlocks({ get V() { return V; }, get phase() { return phase; }, get guests() { return guests; }, get camKey() { return camKey; }, everyone, cheer: LIFE.cheer, scene, camera, reframe: () => frame(), dropParty, makeMeal, on: k => UN.on(k),
+      pixels: () => lastH * PR, // the picture's height, for sizing points
+      sync() { ({ tables, AX, AZ } = V); if (V.cams[wantCam]) camKey = wantCam; else if (!V.cams[camKey]) camKey = "dining"; applyPhase(phase); frame(); lite.trim(V.group); }, trim: () => lite.trim(V.group) });
+    UN.set(unWant);
+  }, () => { unJob = null; }); // couldn't load: the room stays as it was
+}
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); resize(); start(); },
   watch: id => { close.asked = id || 0; close.until = 0; }, watching: () => (close.at && close.at.id) || null, // the "At the tables" camera: send it to a table, or ask which one it is on
-  setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
+  setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };

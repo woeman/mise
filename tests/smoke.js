@@ -61,6 +61,8 @@ const { chromium } = require('playwright');
     const s0 = MISE.forecast(st, 'pizza', 5).m.spend; MISE.setPrice(st, 'pizza', 'marg', 40); const s1 = MISE.forecast(st, 'pizza', 5).m.spend;
     if (!(s1 > s0)) out.push('a dearer margherita did not lift spend per head'); MISE.resetMenu(st, 'pizza');
     st.m.unl.pizza.orca = 1; MISE.touch(st); const orca = MISE.forecast(st, 'pizza', 5).m.spend;
+    // the 3D tank stands where the layout clears its tables (TANKS in js/unlocks3d.js), so none may be left inside it
+    for (const [r, x0, x1, z0, z1] of [['pizza', 6.75, 9.65, -5.95, 6.05], ['fine', -4.25, 4.2, -2.95, -0.75]]) { const was = st.m.unl[r].orca; st.m.unl[r].orca = 1; if (MISE.layout(r, st).some(t => t.X > x0 && t.X < x1 && t.Z > z0 && t.Z < z1)) out.push(`a table stands in ${r}'s orca tank`); st.m.unl[r].orca = was; }
     st.m.classMode = true; MISE.touch(st); const cls = MISE.forecast(st, 'pizza', 5).m.spend;
     if (!(orca >= 500) || cls >= 500) out.push('orca minimum spend or class mode is not working');
     if (MISE.layout('pizza', st).filter(t => t.room == 'long').length !== 3) out.push('class mode should put the long table back');
@@ -104,6 +106,30 @@ const { chromium } = require('playwright');
   await page.evaluate(() => { location.hash = 'sam-more'; }); await page.waitForTimeout(60);
   const tiles = await page.evaluate(async () => { const a = [...document.querySelectorAll('.ep-tile img')]; a.forEach(i => { i.loading = 'eager'; }); await Promise.all(a.map(i => i.decode().catch(() => {}))); return [a.length, a.filter(i => !i.naturalWidth).length]; });
   if (tiles[0] !== 10 || tiles[1]) overflow.push(`More has ${tiles[0]} picture tiles, ${tiles[1]} of them broken`);
+
+  // The floor plan: a tap on a table glides in and shows its card, and Whole room comes back out. The flat screens' pictures all load.
+  for (const r of ['pizza', 'fine']) {
+    await page.evaluate(v => { SAMUI.st.m.venue = v; location.hash = 'sam-more'; }, r); await page.waitForTimeout(60);
+    await page.evaluate(() => { location.hash = 'sam-floor'; }); await page.waitForTimeout(150);
+    const full = await page.getAttribute('#fSvg', 'viewBox'), tables = await page.evaluate(() => [document.querySelectorAll('.g-tab').length, MISE.layout(SAMUI.st.m.venue, SAMUI.st).length]);
+    if (tables[0] !== tables[1]) overflow.push(`${r}'s floor plan shows ${tables[0]} of ${tables[1]} tables`);
+    await page.click('.g-tab[data-id="7"]'); await page.waitForTimeout(100);
+    if (await page.getAttribute('#fSvg', 'viewBox') === full || !/Table 7/.test(await page.textContent('#fCard'))) overflow.push(`${r}'s floor plan did not open table 7`);
+    await page.click('#fOut'); await page.waitForTimeout(60);
+    if (await page.getAttribute('#fSvg', 'viewBox') !== full) overflow.push(`${r}'s floor plan did not zoom back out`);
+    const gone = [];
+    for (const t of ['menu', 'staff', 'decor']) {
+      await page.evaluate(h => { location.hash = h; }, 'sam-' + t); await page.waitForTimeout(60);
+      gone.push(...await page.evaluate(async menu => {
+        const bad = new Set(), look = async () => { const a = [...document.querySelectorAll('.g-body img')]; a.forEach(i => { i.loading = 'eager'; }); await Promise.all(a.map(i => i.decode().catch(() => {}))); a.filter(i => !i.naturalWidth).forEach(i => bad.add(i.getAttribute('src'))); };
+        if (!menu) await look();
+        else for (const c of ['ent', 'main', 'side', 'des', 'drink', 'wine']) { document.querySelector(`[data-c="${c}"]`).click(); for (let i = 0; i < document.querySelectorAll('.mn-tile').length; i++) { document.querySelectorAll('.mn-tile')[i].click(); await look(); } }
+        return [...bad];
+      }, t === 'menu'));
+      const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 390) overflow.push(`${r} ${t} (${w}px)`);
+    }
+    if (gone.length) overflow.push(`${r} is missing pictures: ${gone.join(', ')}`);
+  }
 
   // The two quick games show their one button without a scroll, even on a short phone screen.
   await page.setViewportSize({ width: 390, height: 664 });

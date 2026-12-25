@@ -186,6 +186,8 @@ export function sat(p, table) {
   const w = PROPS.place(table, s); s.spot = PROPS.glassSpot(w); p.plate = local(p, v0.set(w.x, w.y, w.z), new V3()); p.cup = local(p, v0.set(...s.spot), new V3()); p.top = p.plate.y;
 }
 const start = (p, k, t, dur, o) => { p.act = Object.assign({ k, t, dur }, o); };
+// something worth cheering, at a point in the room (the orca's leap): both arms up, unless their hands are full
+export function cheer(p, t, at) { if (p.act && (p.act.k === "eat" || p.act.k === "drink" || p.act.k === "toast")) return; start(p, "cheer", t, 3.2, { at }); p.gazeAt = null; p.next = t + rand(3.4, 6); }
 // the next thing a guest does, when nothing at the table has already decided it
 function choose(p, t) {
   const tb = p.table, wine = !!p.wine, r = Math.random();
@@ -231,14 +233,16 @@ export function seated(p, t, dt) {
     } else if (a.k === "menu") {
       const o = hump(0, 0.08, 0.92, 1, u); reach(p, 0, 0.13, top + 0.17, 0.36, o); reach(p, 1, -0.13, top + 0.17, 0.36, o); if (!p.gazeAt || u % 0.4 < 0.3) gazeTo(p, Math.sin(t * 0.6 + k) * 0.08, top + 0.2, 0.4, dt); a.o = o;
     } else if (a.k === "phone" && P) { const o = hump(0, 0.15, 0.85, 1, u); reach(p, 1, -0.05, top + 0.26, 0.34, o); gazeTo(p, -0.05, top + 0.25, 0.4, dt); a.o = o; }
-    else if (a.k === "wave") reach(p, 1, -0.24 + Math.sin(t * 8) * 0.04, 1.72, 0.2, hump(0, 0.2, 0.8, 1, u), 1);
+    else if (a.k === "cheer") {
+      const o = hump(0, 0.14, 0.72, 1, u), b = Math.sin(t * 9 + k) * 0.04; reach(p, 0, 0.3, 1.86 + b, 0.2, o, 0.9); reach(p, 1, -0.3, 1.86 - b, 0.2, o, 0.9); const L = local(p, a.at, v4); gazeTo(p, L.x, L.y, L.z, dt);
+    } else if (a.k === "wave") reach(p, 1, -0.24 + Math.sin(t * 8) * 0.04, 1.72, 0.2, hump(0, 0.2, 0.8, 1, u), 1);
     else if (a.k === "dab") { const o = hump(0, 0.3, 0.7, 1, u); reach(p, 1, -0.02 + Math.sin(t * 9) * 0.012, my - 0.03, mz + 0.11, o, 0.7); a.o = o; }
     else if (a.k === "hold") { const o = hump(0, 0.15, 0.85, 1, u); reach(p, 1, -0.05, top + 0.05, 0.62, o); reach(p, 0, 0.06, top + 0.04, 0.6, o); }
     else if (a.k === "clap") { const o = hump(0, 0.12, 0.88, 1, u), c = Math.abs(Math.sin(t * 9 + k)) * 0.09; reach(p, 0, 0.02 + c, top + 0.36, 0.34, o, 0.9); reach(p, 1, -0.02 - c, top + 0.36, 0.34, o, 0.9); }
     else if (a.k === "cards") { reach(p, 0, 0.06, top + 0.14, 0.32); reach(p, 1, -0.08, top + 0.12 - hump(0.3, 0.5, 0.6, 0.8, u) * 0.08, 0.34 + hump(0.3, 0.5, 0.6, 0.8, u) * 0.2); }
   }
   look(p, dt, w, nod); G[HD].multiply(turn(q3, -laugh * 0.22, 0, Math.sin(t * 0.37 + k) * 0.05)); settle(p, dt, a || talk ? 11 : 6);
-  p.g.position.y = p.seatY;
+  p.g.position.y = p.seatY + (p.lift || 0);
   if (p.seat) { glass(p, gw, tilt); fork(p, fw, fx, fy, fz); }
   if (a && a.o > 0.5) {
     if (a.k === "menu") { palm(p, 0, W); palm(p, 1, W2); W.add(W2).multiplyScalar(0.5); W.y += 0.05; put("menu", W, qb.copy(p.g.quaternion).multiply(turn(q3, 0.95, Math.PI, 0))); }
@@ -379,7 +383,7 @@ export function pianist(p, t, dt) { // two hands wander the keys, the body leans
   const G = p.G, ph = Math.sin(t * 0.45), y = (0.8 - p.g.position.y) / p.scale; clear(p); G[TL].copy(turn(q3, -Math.PI / 2, 0.08)); G[TR].copy(turn(q3, -Math.PI / 2 + 0.12, -0.05)); G[SL].copy(turn(q3, 1.45)); G[SR].copy(turn(q3, 1.2 + Math.max(0, Math.sin(t * 1.9)) * 0.05));
   G[SP].copy(turn(q3, 0.1 + ph * 0.05, Math.sin(t * 0.31) * 0.08, Math.sin(t * 0.6) * 0.04)); G[CH].copy(turn(q3, 0.05 + ph * 0.03));
   reach(p, 0, 0.26 + Math.sin(t * 0.7) * 0.13, y + 0.03 + Math.max(0, Math.sin(t * 6.3)) * 0.025, 0.47, 1, 0.8); reach(p, 1, -0.24 + Math.sin(t * 0.9 + 1) * 0.15, y + 0.03 + Math.max(0, Math.sin(t * 9.4)) * 0.03, 0.47, 1, 0.8);
-  gazeTo(p, Math.sin(t * 0.4) * 0.3, 1.1, 0.7, dt); look(p, dt, 1, Math.sin(t * 1.9) * 0.05); settle(p, dt, 16); p.g.position.y = p.seatY;
+  gazeTo(p, Math.sin(t * 0.4) * 0.3, 1.1, 0.7, dt); look(p, dt, 1, Math.sin(t * 1.9) * 0.05); settle(p, dt, 16); p.g.position.y = p.seatY + (p.lift || 0);
 }
 export function smoker(p, t, dt) { // a long look at the harbour, a drag, a breath out
   stance(p, t, 0.03); const d = hump(0.1, 0.35, 0.5, 0.7, (t * 0.09 + p.k) % 1); reach(p, 0, 0.16, 0.96, 0.2, 1, 0.9); reach(p, 1, -0.16 + d * 0.12, 1.0 + d * 0.44, 0.24 - d * 0.01, 1, 0.8); gazeTo(p, Math.sin(t * 0.2 + p.k) * 1.5, 1.5, 4, dt); look(p, dt, 1, -d * 0.1); settle(p, dt, 5);
