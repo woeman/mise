@@ -951,7 +951,7 @@ const MOODS = {
   dusk: { sky: ["#232a5e", "#b0607a", "#f6ad6c"], far: "#6c5679", near: "#392f4c", sea: ["#c98c80", "#2a2c50"], town: ["#3a3048", "#2e2840"], lights: 0.5, bg: 0x232a5e, seaHex: 0x2a2c50 },
   night: { sky: ["#03060f", "#0b1531", "#1d2a50"], far: "#141c33", near: "#0a0f1e", sea: ["#122142", "#04091a"], town: ["#121828", "#0e1322"], lights: 1, bg: 0x03060f, seaHex: 0x04091a }
 };
-let viewMood = "", hourNow = 20, weather = "clear", extras = {};
+let viewMood = "", hourNow = 20, weatherNow = "clear", extras = {};
 function paintView(mood) {
   if (mood === viewMood) return; viewMood = mood;
   const m = MOODS[mood], x = viewCanvas.getContext("2d"), W = VIEW_W, H = VIEW_H, L = VIEW_R * VIEW_TH;
@@ -992,7 +992,7 @@ function paintView(mood) {
   sea.material.color.setHex(m.seaHex);
   VENUES.fine && (VENUES.fine.bg = m.bg);
   if (V && V.id === "fine") frame();
-  harbour.set(hourNow, weather);
+  harbour.set(hourNow, weatherNow);
 }
 
 // Gemini's photographs (js/harbour3d.js) take the painted harbour's place once they load. Their horizon is set a little below
@@ -1000,7 +1000,7 @@ function paintView(mood) {
 const harbour = makeHarbour({ R: VIEW_R - 1, spread: VIEW_TH, photo: 0.5 * Math.PI, shore: SHORE - 8.5, time: TIME, onColours(seaC, sky, bottom) {
   sea.material.color.copy(seaC); sea.position.y = bottom; viewMesh.visible = false; VENUES.fine && (VENUES.fine.bg = sky.getHex()); if (V && V.id === "fine") frame();
 } });
-M_GROUP.add(harbour.mesh);
+const seaView = new THREE.Group(); seaView.add(harbour.mesh); M_GROUP.add(seaView);
 const setView = id => harbour.choose(id);
 paintView("dusk");
 
@@ -1285,7 +1285,8 @@ VENUES.fine.cams = {
   hero: { orbit: { c: [0, 1.2, -1], r: 24, h: 8, a0: 0, swing: 0.75, speed: 0.05 }, width: 22 },
   title: { orbit: { c: [8.6, 1.3, -4.1], r: 7.2, h: 2.75, a0: -Math.PI / 2 + 0.3, swing: 0.3, speed: 0.08 }, width: 5, fov: 48 }
 };
-let camKey = "dining";
+let camKey = "dining", wantCam = "";
+let UN = null, unJob = null, unWant = {}; // the silly unlocks, once one is on (setUnlocks, below)
 const clock = new THREE.Clock();
 const _look = new THREE.Vector3(), _dir = new THREE.Vector3();
 function frame(t = clock.elapsedTime) {
@@ -1312,8 +1313,9 @@ if (W.street) W.street.visible = false;
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   (c.drop || []).forEach(k => { if (W[k]) W[k].visible = false; }); // the glass the camera is pressed against
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
+  if (UN) UN.frame(camera);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); lite.trim(V.group); if (camKey === "street") needPeople("guest"); }
+function setCam(id) { wantCam = id; camKey = V.cams[id] ? id : "dining"; levels(); frame(); lite.trim(V.group); if (camKey === "street") needPeople("guest"); }
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
@@ -1352,18 +1354,20 @@ function applyPhase(ph) {
 const OUTDOORS = { street: 1, terrace: 1 };
 
 // how wet the ground is: soaked in the rain, damp in mist, and always a little shine after dark
-const wetness = () => weather === "rain" ? 1 : weather === "mist" ? 0.5 : hourNow > 19 || hourNow < 6 ? 0.3 : 0.06;
+const wetness = weather => weather === "rain" ? 1 : weather === "mist" ? 0.5 : hourNow > 19 || hourNow < 6 ? 0.3 : 0.06;
 function levels() {
   if (!V) return;
+  const away = !!(UN && UN.on("moon")), weather = away ? "clear" : weatherNow; // no weather on the moon, and no street, sea or gulls (js/unlocks3d.js clears what stands still)
   const L = rig.set({ V, hour: hourNow, k: lightK, exp: PHASES[phase].exp, out: !!OUTDOORS[camKey], low: camKey === "title", weather });
   const up = Math.max(0.25, Math.min(1.5, L.lamps)) * (phase === "closed" ? 0.35 : 1);
   for (const [k, m] of matCache) if (k.startsWith && k.startsWith("glow")) LIGHT.burn(m, 0.6 + 1.5 * up);
   C.window.emissive.setHex(hourNow >= 6.5 && hourNow < 17 ? 0x8fb4d0 : hourNow >= 17 && hourNow < 19.6 ? 0x9a5a4a : 0x0e1a2c); C.window.emissiveIntensity = weather === "rain" ? 0.4 : 0.8; // what the panes show of the hour
   if (V.dressing) V.dressing.dim(lightK, phase, up);
-  const dark = 1 - Math.max(0, Math.min(1, L.day)), wetNow = weather === "rain"; (V.id === "pizza" ? rainP : rainM).set(weather, dark); pane.visible = wetNow; birds.visible = !wetNow && hourNow > 6.3 && hourNow < 19.4; birds.material.uniforms.tone.value.setScalar(0.35 + 0.65 * L.day);
+  const dark = 1 - Math.max(0, Math.min(1, L.day)), wetNow = weather === "rain"; (V.id === "pizza" ? rainP : rainM).set(weather, dark); pane.visible = wetNow; birds.visible = !away && !wetNow && hourNow > 6.3 && hourNow < 19.4; birds.material.uniforms.tone.value.setScalar(0.35 + 0.65 * L.day);
   const shade = wetNow || weather === "heat"; parasols.open.visible = shade; parasols.shut.visible = !shade;
+  seaView.visible = !away; town.show(!away);
   if (V.id === "fine") harbour.set(hourNow, weather);
-  if (V.id === "pizza") town.set({ hour: hourNow, weather, L, sun: rig.sun, wet: wetness(), fest: extras.fest, december: extras.december });
+  if (V.id === "pizza") town.set({ hour: hourNow, weather, L, sun: rig.sun, wet: wetness(weather), fest: extras.fest, december: extras.december });
   LIGHT.burn(DETAIL.glowM, 0.6 + 1.3 * up); LIGHT.burn(flameMat, 2.6); LIGHT.burn(domeIn, 0.5 + 1.2 * up);
 }
 function setVenue(id) {
@@ -1376,6 +1380,7 @@ function setVenue(id) {
   svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
   V = v; ({ tables, AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar } = v); target = v.group;
   v.group.visible = true; scene.background.setHex(v.bg);
+  if (UN) UN.set(unWant);
   if (v.dressing) v.dressing.arrive(() => { renderer.shadowMap.needsUpdate = true; });
   applyPhase(phase);
   if (!v.cams[camKey]) camKey = "dining";
@@ -1386,7 +1391,7 @@ function moodOf(hour) { return hour >= 6.5 && hour < 17.5 ? "day" : hour >= 17.5
 // the game's service setting, with the day's phase and the Sydney hour (for the view out of Il Margine's windows)
 function setServiceAll(o) {
   if (o.venue) setVenue(o.venue);
-  if (typeof o.hour === "number") { hourNow = o.hour; weather = o.weather || "clear"; extras = { fest: !!o.fest, december: !!o.december }; paintView(moodOf(o.hour)); }
+  if (typeof o.hour === "number") { hourNow = o.hour; weatherNow = o.weather || "clear"; extras = { fest: !!o.fest, december: !!o.december }; paintView(moodOf(o.hour)); }
   const ph = o.phase || (o.open ? "service" : "closed");
   setService(o);
   if (ph !== "closed") { needPeople(V.id === "fine" ? "butler" : "waiter"); needPeople("chef"); }
@@ -1457,7 +1462,7 @@ function loop(ms) {
     else { bartender.g.position.z = bartender.home.z + Math.sin(t * 0.35 * pace) * bartender.sway; bartender.armR.rotation.x = -0.8 + Math.sin(t * 5 * pace) * 0.5; }
   }
   if (V.smokers) for (const p of V.smokers) { // off, out to the rail, a smoke looking at the view, back in (not in the rain)
-    const on = svc && svcOpen && weather !== "rain"; if (!on && p.st !== "off") { p.st = "off"; p.g.visible = false; p.path = []; }
+    const on = svc && svcOpen && weatherNow !== "rain"; if (!on && p.st !== "off") { p.st = "off"; p.g.visible = false; p.path = []; }
     if (!on) continue;
     p.timer -= dt;
     if (p.st === "off" && p.timer <= 0) { p.st = "out"; p.g.visible = true; p.g.position.set(-1.6, 0, -6.6); p.path = [{ x: -1.6, z: -8.3 }, { x: p.spot.x, z: -8.3 }, { x: p.spot.x, z: p.spot.z }]; }
@@ -1470,7 +1475,7 @@ function loop(ms) {
   }
   if (V.id === "pizza" && camKey === "street") {
     town.tick(t);
-    const n = !readyKinds.has("guest") || hourNow < 6.5 ? 0 : hourNow < 11 ? 3 : hourNow < 23 ? 6 : 1, wetNow = weather === "rain";
+    const n = (UN && UN.on("moon")) || !readyKinds.has("guest") || hourNow < 6.5 ? 0 : hourNow < 11 ? 3 : hourNow < 23 ? 6 : 1, wetNow = weatherNow === "rain";
     strollers.forEach((p, i) => {
       p.g.visible = i < n; p.umbrella.visible = wetNow; if (i >= n) return;
       if (step(p, dt * (wetNow ? 1.25 : 1))) { p.way = -p.way; p.g.position.x = p.way > 0 ? -38 : 12.5; p.path = [{ x: p.way > 0 ? 12.5 : -38, z: p.z }]; }
@@ -1491,6 +1496,7 @@ function loop(ms) {
   V.kitchen.tick(dt, t, chefs);
   if (V.dressing) V.dressing.tick(t);
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
+  if (UN) UN.tick(dt, t);
   film.u.time.value = t % 100; TIME.value = t; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
   film.render();
 }
@@ -1532,10 +1538,21 @@ function chefTick(c, t, dt, svc) {
   }
   c.mode = "work"; c.until = rand(6, 14);
 }
+/* ---------- the silly unlocks (js/unlocks3d.js, the orca tank and the moon): fetched only once a restaurant has one switched on ---------- */
+function setUnlocks(o) {
+  unWant = o || {}; if (UN) return UN.set(unWant);
+  if (unJob || !Object.values(unWant).some(u => u && (u.orca || u.moon))) return;
+  unJob = import("./unlocks3d.js").then(m => {
+    UN = m.unlocks({ get V() { return V; }, get phase() { return phase; }, get guests() { return guests; }, get camKey() { return camKey; }, everyone, scene, camera, reframe: () => frame(), dropParty, makeMeal, on: k => UN.on(k),
+      pixels: () => lastH * PR, // the picture's height, for sizing points
+      sync() { ({ tables, AX, AZ } = V); if (V.cams[wantCam]) camKey = wantCam; else if (!V.cams[camKey]) camKey = "dining"; applyPhase(phase); frame(); lite.trim(V.group); }, trim: () => lite.trim(V.group) });
+    UN.set(unWant);
+  }, () => { unJob = null; }); // couldn't load: the room stays as it was
+}
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); resize(); start(); },
-  setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
+  setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };

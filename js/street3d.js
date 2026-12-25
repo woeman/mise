@@ -277,28 +277,30 @@ export function buildStreet(walls, POOL) {
   party.visible = xmas.visible = false;
 
   for (const [g, by] of lists) for (const [m, l] of by) { const o = new THREE.Mesh(mergeGeometries(l), m); o.receiveShadow = m !== sheetM; o.castShadow = g === near && m === plasterM; g.add(o); if (m === sheetM) o.userData.mirror = true; } lists.clear();
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), skyM); sky.position.set(0, -4, 12); sky.renderOrder = -5; near.add(sky);
+  const air = new THREE.Group(); near.add(air); // what isn't brick: the sky, shine and moving things, hidden in one go on the moon
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), skyM); sky.position.set(0, -4, 12); sky.renderOrder = -5; air.add(sky);
   // light spilling on the ground, and thin veils of distance down the street
-  const pools = new THREE.Mesh(mergeGeometries(spill.map(([a, z, r]) => new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2).translate(a, 0.075, z))), new THREE.MeshBasicMaterial({ map: POOL, color: 0xff9a48, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pools.renderOrder = 3; near.add(pools);
-  const veilM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), veils = new THREE.Mesh(mergeGeometries([-14, -23, -32, -40].map(a => new THREE.PlaneGeometry(30, 34).rotateY(Math.PI / 2).translate(a, 10, 12))), veilM); veils.renderOrder = 6; near.add(veils);
-  const sheen = new THREE.Mesh(mergeGeometries([road, pave, pave2].map(o => o.geometry)), sheenM); sheen.renderOrder = 2; near.add(sheen);
+  const pools = new THREE.Mesh(mergeGeometries(spill.map(([a, z, r]) => new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2).translate(a, 0.075, z))), new THREE.MeshBasicMaterial({ map: POOL, color: 0xff9a48, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pools.renderOrder = 3; air.add(pools);
+  const veilM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), veils = new THREE.Mesh(mergeGeometries([-14, -23, -32, -40].map(a => new THREE.PlaneGeometry(30, 34).rotateY(Math.PI / 2).translate(a, 10, 12))), veilM); veils.renderOrder = 6; air.add(veils);
+  const sheen = new THREE.Mesh(mergeGeometries([road, pave, pave2].map(o => o.geometry)), sheenM); sheen.renderOrder = 2; air.add(sheen);
 
   // lamps on wet stone smear into long streaks towards the camera
   const streakM = new THREE.ShaderMaterial({ ...under, uniforms: { stone: { value: cobbles }, wet: WET, k: { value: 1 } }, vertexShader: `attribute vec4 lamp; varying vec2 q; varying vec3 w; void main(){ q = position.xy * 2.0; vec2 c = cameraPosition.xz, d = lamp.xz - c; float f = cameraPosition.y / (cameraPosition.y + lamp.y), L = length(d); vec2 a = d / L;
       w = vec3(c + d * f + a * position.y * (0.8 + L * 0.13) * lamp.w + vec2(-a.y, a.x) * position.x * (0.16 + L * 0.012), 0.08).xzy; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
     fragmentShader: `uniform float k; varying vec2 q; varying vec3 w; ${WETMASK} void main(){ float a = exp(-q.x * q.x * 5.0) * (1.0 - q.y * q.y); a *= 0.45 + 0.9 * n2(w.xz * vec2(7.0, 5.0)); gl_FragColor = vec4(vec3(1.0, 0.68, 0.32) * a * k * wetAt(w.xz) * 0.9, 1.0); }` });
-  { const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1), L = [...[-13, -4, 10.5, -22, -31].map(a => [a, 3.85, 9.95, 1.3]), ...spill.filter(q => q[2] === 1.5).map(([a, z]) => [a, 2.8, z > 12 ? z + 0.5 : z - 0.5, 1])]; g.index = p.index; g.setAttribute("position", p.attributes.position); g.setAttribute("lamp", new THREE.InstancedBufferAttribute(new Float32Array(L.flat()), 4)); g.instanceCount = L.length; const o = new THREE.Mesh(g, streakM); o.frustumCulled = false; o.renderOrder = 3; near.add(o); }
+  { const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1), L = [...[-13, -4, 10.5, -22, -31].map(a => [a, 3.85, 9.95, 1.3]), ...spill.filter(q => q[2] === 1.5).map(([a, z]) => [a, 2.8, z > 12 ? z + 0.5 : z - 0.5, 1])]; g.index = p.index; g.setAttribute("position", p.attributes.position); g.setAttribute("lamp", new THREE.InstancedBufferAttribute(new Float32Array(L.flat()), 4)); g.instanceCount = L.length; const o = new THREE.Mesh(g, streakM); o.frustumCulled = false; o.renderOrder = 3; air.add(o); }
   // one car that comes by now and then
   const driver = new THREE.Mesh(car(0x8a9a5a, 0, 0), carM), beamG = new THREE.PlaneGeometry(7, 3.4).rotateX(-Math.PI / 2).translate(4.6, 0.09, 0), beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ map: POOL, color: 0xffe0a8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 })), eyes = new THREE.Mesh(mergeGeometries([-0.47, 0.47].map(z => new THREE.CircleGeometry(0.11, 12).rotateY(Math.PI / 2).translate(1.72, 0.65, z))), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7, 4.4) })); driver.castShadow = true; driver.add(beam, eyes); beam.renderOrder = 3; driver.visible = false; out.add(driver);
   let mirrors = null;
   let quiet = 1, plain = false;
   return {
     // for a slow phone: the shine on wet stone goes, the light stays
-    ease() { if (plain) return false; plain = true; for (const o of [sheen, veils, ...near.children.filter(c => c.userData.mirrored)]) o.visible = false; return near.visible; },
+    ease() { if (plain) return false; plain = true; for (const o of [sheen, veils, ...air.children.filter(c => c.userData.mirrored)]) o.visible = false; return near.visible; },
     party, xmas,
-    tick(t) { const every = 34 * quiet, a = (t + 20) % every, x = -44 + a * 5.2; driver.visible = x < 24; driver.position.set(x, 0, 13.3); },
+    show(on) { air.visible = on; if (!on) driver.visible = party.visible = xmas.visible = false; }, // call before set
+    tick(t) { const every = 34 * quiet, a = (t + 20) % every, x = -44 + a * 5.2; driver.visible = air.visible && x < 24; driver.position.set(x, 0, 13.3); },
     // after finishKits: the lit things, drawn again below ground
-    reflect() { mirrors = [mirrorM(sheet.lit, 1.5)]; for (const g of [far, near, out]) for (const o of [...g.children]) { const m = o.userData.mirror ? mirrors[0] : null; if (m) { const r = new THREE.Mesh(o.geometry, m); r.scale.y = -1; r.renderOrder = 2; r.frustumCulled = false; r.userData.mirrored = true; near.add(r); } } },
+    reflect() { mirrors = [mirrorM(sheet.lit, 1.5)]; for (const g of [far, near, out]) for (const o of [...g.children]) { const m = o.userData.mirror ? mirrors[0] : null; if (m) { const r = new THREE.Mesh(o.geometry, m); r.scale.y = -1; r.renderOrder = 2; r.frustumCulled = false; r.userData.mirrored = true; air.add(r); } } },
     // L is the light for the hour (js/light3d.js), sun its key light; wet runs from 0 to 1
     set({ hour, weather, L, sun, wet, fest, december }) {
       const u = skyAt(hour, weather), night = Math.max(0, Math.min(1, 1 - L.day)); u.dir.value.copy(sun.position).sub(sun.target.position).normalize();
@@ -309,7 +311,7 @@ export function buildStreet(walls, POOL) {
       if (mirrors) { mirrors[0].uniforms.k.value = 1.7 * lit; }
       veilM.color.copy(u.low.value).lerp(u.mid.value, 0.4); veilM.opacity = { mist: 0.34, rain: 0.2, heat: 0.12, cloud: 0.1 }[weather] || 0.075;
       streakM.uniforms.k.value = 1.6 * Math.min(1, lit) * wet; beam.visible = eyes.visible = night > 0.3 || weather === "rain" || weather === "mist"; quiet = hour < 6 ? 3 : 1;
-      party.visible = !!fest; xmas.visible = !!december;
+      party.visible = air.visible && !!fest; xmas.visible = air.visible && !!december;
     }
   };
 }
