@@ -16,7 +16,8 @@ const clamp01 = v => Math.max(0, Math.min(1, v)), mix = (a, b, t) => a + (b - a)
 export function makeFilm(renderer, scene, camera) {
   const target = (samples = 0, depth = false) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthBuffer: depth });
   const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-  let room = target(4, true);
+  const depth = t => { t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); t.resolveDepthBuffer = false; return t; }; // read only by the soft focus of a close shot (js/cine3d.js)
+  let room = depth(target(4, true));
   const near = [target(), target()], far = [target(), target()]; // the glow at a quarter and a sixteenth of the size
   const bright = pass(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
     vec3 s(vec2 o){ vec3 c = min(texture2D(t, vUv + o * px).rgb, vec3(12.0)); float m = max(c.r, max(c.g, c.b)); return c * smoothstep(0.85, 2.2, m); }
@@ -26,7 +27,12 @@ export function makeFilm(renderer, scene, camera) {
       c += (texture2D(t, vUv + dir * 1.384615).rgb + texture2D(t, vUv - dir * 1.384615).rgb) * 0.316216;
       c += (texture2D(t, vUv + dir * 3.230769).rgb + texture2D(t, vUv - dir * 3.230769).rgb) * 0.070270;
       gl_FragColor = vec4(c, 1.0); }`, { t: { value: null }, dir: { value: new THREE.Vector2() } });
+  // a close shot sets its own exposure, as a camera does: the vertex shader reads the blurred picture on a coarse grid, so it costs next to nothing
+  const METER = `uniform sampler2D lb; uniform float lens; varying vec2 vUv; varying float ex;
+    void main(){ vUv = uv; ex = 1.0; gl_Position = vec4(position.xy, 0.0, 1.0);
+      if (lens > 0.0) { float s = 0.0; for (int i = 0; i < 48; i++) { vec2 p = vec2(mod(float(i), 8.0) + 0.5, floor(float(i) / 8.0) + 0.5) / vec2(8.0, 6.0); s += min(dot(texture2D(lb, p * 0.84 + 0.08).rgb, vec3(0.3, 0.5, 0.2)), 4.0); } ex = clamp(0.24 / max(s / 48.0, 0.01), 0.3, 1.25); } }`;
   const last = pass(`uniform sampler2D t, g1, g2; uniform vec2 px; uniform vec3 gain, shade; uniform float glow, sat, time, soft; varying vec2 vUv;
+    uniform sampler2D lb; uniform float lens; uniform vec3 tint; varying float ex;
     void main(){
       float k = smoothstep(0.34, 0.5, abs(vUv.y - 0.5)) * soft;
       vec3 c = texture2D(t, vUv).rgb;
@@ -35,9 +41,10 @@ export function makeFilm(renderer, scene, camera) {
         for (int i = 0; i < 12; i++) { float r = sqrt((float(i) + 0.5) / 12.0), th = float(i) * 2.39996 + a; s += min(texture2D(t, vUv + vec2(cos(th), sin(th)) * r * k * px).rgb, vec3(6.0)); }
         c = s / 13.0;
       }
-      c += (texture2D(g1, vUv).rgb * 0.5 + texture2D(g2, vUv).rgb * vec3(1.05, 0.8, 0.62)) * glow; // the wide glow leans red, as it does on film
+      if (lens > 0.0) { vec4 b = texture2D(lb, vUv); c = mix(c, b.rgb, b.a); } // a close shot, soft before and behind its subject
+      c += (texture2D(g1, vUv).rgb * 0.5 + texture2D(g2, vUv).rgb * vec3(1.05, 0.8, 0.62)) * glow; c *= ex; // the wide glow leans red, as it does on film
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l), c, sat) * gain;
+      c = mix(vec3(l), c, sat) * gain * tint;
       c += shade * exp(-l * 9.0); // colour in the shadows, which never go quite black
       vec3 cc = clamp(c, 0.0, 1.0); c = mix(c, cc * cc * (3.0 - 2.0 * cc), 0.3);
       vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.6;
@@ -47,7 +54,8 @@ export function makeFilm(renderer, scene, camera) {
       float n = fract(sin(dot(vUv * 913.7 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
       gl_FragColor.rgb += n * 0.035 * (1.0 - 0.6 * gl_FragColor.g);
     }`, { t: { value: null }, g1: { value: near[0].texture }, g2: { value: far[0].texture }, px: { value: new THREE.Vector2() }, gain: { value: new THREE.Vector3(1, 1, 1) },
-    shade: { value: new THREE.Vector3() }, glow: { value: 0.5 }, sat: { value: 0.9 }, time: { value: 0 }, soft: { value: 1 } });
+    shade: { value: new THREE.Vector3() }, glow: { value: 0.5 }, sat: { value: 0.9 }, time: { value: 0 }, soft: { value: 1 }, lb: { value: null }, lens: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } });
+  last.vertexShader = METER;
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)).setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)));
   quad.frustumCulled = false; const flat = new THREE.Scene(), eye = new THREE.Camera(); flat.add(quad);
   const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(flat, eye); };
@@ -59,18 +67,30 @@ export function makeFilm(renderer, scene, camera) {
   const size = () => {
     room.setSize(W, H); for (const [set, d] of [[near, 4], [far, 16]]) set.forEach(t => t.setSize(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d))));
     bright.uniforms.px.value.set(1 / W, 1 / H); last.uniforms.px.value.set(H * 0.0085 / W, 0.0085);
+    if (film.lens) film.lens.setSize(W, H);
   };
-  return {
+  const film = {
+    lens: null, // the soft focus, from js/cine3d.js
     u: last.uniforms, info: { calls: 0, triangles: 0 },
     setSize(w, h, ratio) { W = Math.max(2, Math.round(w * ratio)); H = Math.max(2, Math.round(h * ratio)); size(); },
-    // a phone that can't keep up loses the smoothed edges first. Returns false once there's nothing left to drop
-    ease() { if (!room.samples) return false; room.dispose(); room = target(0, true); size(); return true; },
+    // a phone that can't keep up loses the smoothed edges first, then the soft focus. Returns false once there's nothing left to drop
+    ease() {
+      if (room.samples) { room.dispose(); room = depth(target(0, true)); size(); return true; }
+      if (film.lens && film.lens.on) { film.lens.on = false; film.lens.off = true; return true; }
+      return false;
+    },
+    // build a venue's shaders ahead of the first close shot, in the background where the phone can
+    warm(group) { renderer.setRenderTarget(room); renderer.compileAsync(group, camera, scene).catch(() => {}); renderer.setRenderTarget(null); },
     render() {
+      const lens = film.lens && film.lens.on; room.resolveDepthBuffer = !!lens;
       renderer.setRenderTarget(room); renderer.render(scene, camera); this.info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
       bright.uniforms.t.value = room.texture; draw(bright, near[0]); spread(near[0], near[0], near[1]); spread(near[0], far[0], far[1]);
-      last.uniforms.t.value = room.texture; draw(last, null);
+      if (lens) { film.lens.draw(room, draw); last.uniforms.lb.value = film.lens.texture; } last.uniforms.lens.value = lens ? 1 : 0;
+      const soft = last.uniforms.soft.value; if (film.close) last.uniforms.soft.value = 0; // the bands top and bottom belong to the fixed view
+      last.uniforms.t.value = room.texture; draw(last, null); last.uniforms.soft.value = soft;
     }
   };
+  return film;
 }
 
 /* ---------- the light by the hour ---------- */

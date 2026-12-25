@@ -11,6 +11,7 @@ import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometr
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import * as LIGHT from "./light3d.js"; // how the rooms are lit through the day, and how they are filmed
+import * as CINE from "./cine3d.js"; // the camera operator: drifts, zooms and close shots
 import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
 import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
 import { pronto, prontoPhase } from "./detail-pronto.js";
@@ -47,6 +48,7 @@ let target = P_GROUP;
 function wallGroup(walls, name, build) { flush(); const g = new THREE.Group(), keep = target; target.add(g); target = g; build(); flush(); target = keep; walls[name] = g; }
 
 const film = LIGHT.makeFilm(renderer, scene, camera), rig = LIGHT.makeRig(renderer, scene, film);
+film.lens = CINE.makeLens();
 
 /* ---------- materials ---------- */
 const matCache = new Map();
@@ -1499,7 +1501,7 @@ VENUES.fine.cams = {
 let camKey = "dining";
 const clock = new THREE.Clock();
 const _look = new THREE.Vector3(), _dir = new THREE.Vector3();
-function frame(t = clock.elapsedTime) {
+function frame(t = clock.elapsedTime, dt = 0) {
   const cams = V.cams, c = cams[camKey] || cams.dining, w = stage.clientWidth || 360, h = stage.clientHeight || 240, aspect = w / h;
   camera.aspect = aspect; camera.fov = c.fov || 20; // the title's camera is a wider lens, close in; the CCTV boxes are long lenses
   let pos = c.pos;
@@ -1511,18 +1513,25 @@ function frame(t = clock.elapsedTime) {
   const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * aspect);
   const need = (c.width * (aspect < 1 ? 0.6 : 1)) / (2 * Math.tan(hfov / 2));
   camera.position.copy(_look).add(_dir.normalize().multiplyScalar(Math.max(base, need)));
-  camera.lookAt(_look); camera.far = Math.max(base, need) + (V.id === "fine" ? 200 : 60); camera.updateProjectionMatrix();
+  camera.lookAt(_look); camera.far = Math.max(base, need) + (V.id === "fine" ? 200 : 60);
+  const close = !c.orbit && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
+  film.close = close; camera.updateProjectionMatrix();
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
   if (W.left) W.left.visible = p.x > -10.1; if (W.right) W.right.visible = p.x < 10.1;
   if (W.out) W.out.visible = W.front.visible;
+  if (close && W.out && camera.getWorldDirection(_dir).z < -0.35) W.out.visible = false; // a close shot looking away from the street doesn't draw it
   if (V.id === "fine") scene.background.setHex(p.z < -7.1 ? 0x0b0907 : V.bg); // looking in from the harbour, there's only the dark beyond the room
   if (W.street) W.street.visible = !!(W.out && W.out.visible) && p.z < 18.4;
   if (W.upper) W.upper.visible = false;
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
 }
-function setCam(id) { camKey = V.cams[id] ? id : "dining"; levels(); frame(); renderer.shadowMap.needsUpdate = true; }
+function setCam(id) { camKey = V.cams[id] ? id : "dining"; cine.wide(); levels(); frame(); renderer.shadowMap.needsUpdate = true; }
+// the operator (js/cine3d.js) sees the room through this
+const OUTDOORS = { street: 1, terrace: 1 };
+const cine = CINE.makeCine({ lens: film.lens, film, warm: () => film.warm(V.group), room: () => ({ V, camKey, phase, open: svcOpen, cutTo: () => { renderer.shadowMap.needsUpdate = true; } }) });
+const overlay = CINE.makeOverlay(stage, cine);
 let lastW = 0, lastH = 0;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return; lastW = w; lastH = h;
@@ -1557,7 +1566,6 @@ function applyPhase(ph) {
   DETAIL.windowM.color.setScalar(phase === "closed" ? 0.1 : 0.95); // the windows, from the street
 }
 // the light for the hour, the part of the day and the camera (js/light3d.js)
-const OUTDOORS = { street: 1, terrace: 1 };
 let hourNow = 20, weather = "clear";
 function levels() {
   if (!V) return;
@@ -1574,7 +1582,7 @@ function setVenue(id) {
     for (let k = guests.length - 1; k >= 0; k--) if (!guests[k].bar) { removePerson(guests[k]); guests.splice(k, 1); }
     V.group.visible = false;
   }
-  svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
+  if (V) cine.wide(); svcOpen = false; svcLevel = 0; v.synced = false; v.tables.forEach(t => t.key = "");
   V = v; ({ tables, AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar } = v); target = v.group;
   v.group.visible = true; scene.background.setHex(v.bg);
   applyPhase(phase);
@@ -1618,7 +1626,6 @@ function loop(ms) {
   if (frames++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  if ((V.cams[camKey] || {}).orbit) frame(t);
   serviceTick(dt);
   for (let i = guests.length - 1; i >= 0; i--) {
     const p = guests[i];
@@ -1681,6 +1688,7 @@ function loop(ms) {
     V.fire.color.setScalar((0.85 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23.3) * 0.05) * (phase === "closed" ? 0.45 : 1));
   }
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
+  cine.tick(dt); frame(t, dt);
   film.u.time.value = t % 100; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
   film.render();
 }
@@ -1724,8 +1732,9 @@ function chefTick(c, t, dt, svc) {
 }
 /* ---------- the game's handle: mount the one canvas into a box, pick a venue and a camera, set the service ---------- */
 window.ROOM3D = {
-  mount(el) { if (stage.parentNode !== el) el.appendChild(stage); resize(); start(); },
+  mount(el) { if (stage.parentNode !== el) el.appendChild(stage); overlay.mount(); resize(); start(); },
   setVenue, setCam, setService: setServiceAll, setView, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
+  shot: () => cine.shot(), hear: id => cine.hear(id), look: () => cine.tap(), follow: on => on === undefined ? cine.following : cine.setFollow(on), // js/cine3d.js: the close shot on now, the table being overheard
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };

@@ -74,6 +74,7 @@ function planFx(r){const P=M.PLAN[r];return P.fx.map(([kind,...rest])=>{const b=
    fetches the code, and nothing else, while the title page sits idle. Without WebGL the box keeps the photo. */
 const ROOM_PHOTO={fine:"art/batch-2/web/il-margine-dining.jpg",pizza:"art/3d/web/pronto-room.jpg"};
 const photoHTML=(cls,note)=>`<img class="cc3d-photo${cls}" src="${ROOM_PHOTO[rid()]}" alt=""><span class="cc3d-note">${note}</span>`;
+const camStill=()=>{try{return localStorage.getItem("mise-camera")=="still"}catch(e){return false}}; // js/cine3d.js reads the same key
 function camPhoto(el,why){el.innerHTML=photoHTML("",why||"This browser can't show the 3D cameras.")}
 let room3dJob=null;
 const load3d=()=>room3dJob||(room3dJob=import("./room3d.js").catch(e=>{room3dJob=null;throw e})); // forget a failed load, so the next camera tries again
@@ -98,7 +99,7 @@ function cams(){const r=rid(),list=M.CAMS[r];cam=Math.min(cam,list.length-1);con
  const v=V(),box=v.querySelector("#cc3d"),ct=v.querySelector("#ccTime"),cm=v.querySelector("#ccMode"),sub=v.querySelector("#ccSub");let fl=null,lt=0,light=lightOf(mo),svcKey="",fed3d=null;
  const camId=()=>roomOf(list[cam]);mount3d(box,list[cam][0]);
  const frame=()=>{const mo=moment(r),now=Date.now();if(!fl||now-lt>(mo.live?3000:400)){fl=M.floor(st,r,mo.svc,mo.vt);lt=now;light=lightOf(mo)}
-  const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
+  const heard=overheard(r,camId(),fl,!!(mo.live||mo.replay));talk=heard&&heard.id;window.ROOM3D&&ROOM3D.hear&&ROOM3D.hear(talk);sub.textContent=heard?heard.text:"";sub.classList.toggle("on",!!heard);
   const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key0=open+":"+Math.round(lvl*10);
   const sh=SAM.syd(Date.now()),hr=sh.h+sh.m/60;const key=key0+":"+light+":"+Math.floor(hr*4);
   if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr})}
@@ -119,7 +120,7 @@ function overheard(r,camId,fl,live){if(!live||!hasBank()||!fl)return null;const 
  const G=r=="fine"?BANK.margine:BANK.pronto,sell=()=>({id:null,text:`${r=="fine"?"Sommelier":"Waiter"}: “${G.upsell[SAM.h32("up"+slot)%G.upsell.length]}”`});
  if(G&&(camId=="cellar"||(camId=="bar"&&SAM.h32("ub"+slot)%2)))return sell();
  const tabs=fl.tabs.filter(x=>x.room==camId&&x.p&&x.stage!="empty"&&x.stage!="reset");if(!tabs.length)return null;
- const tb=tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,reg=regularAt(r,tb),kids=type=="family"&&BANK.overheard.kids&&SAM.h32("kd"+slot+tb.id)%2==0,L=kids?BANK.overheard.kids:BANK.overheard[type]||BANK.overheard.regular;
+ const near=window.ROOM3D&&ROOM3D.shot&&ROOM3D.shot(),tb=near&&near.table&&tabs.find(x=>x.id===near.table)||tabs[SAM.h32("ov"+slot+camId)%tabs.length],type=tb.p.type,reg=regularAt(r,tb),kids=type=="family"&&BANK.overheard.kids&&SAM.h32("kd"+slot+tb.id)%2==0,L=kids?BANK.overheard.kids:BANK.overheard[type]||BANK.overheard.regular;
  if(reg)return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${reg.name.replace(/ \(.*\)$/,"")}: “${reg.chat[SAM.h32("rc"+slot+tb.id)%reg.chat.length]}”`};
  return{id:camId=="bar"?null:tb.id,text:`T${tb.id} · ${kids?"Kids' table":M.TYPES[type]?M.TYPES[type].n:"Diners"}: “${L[SAM.h32("ol"+slot+tb.id)%L.length]}”`}}
 const kbOf=()=>st.m.kb||(st.m.kb={cp:{},won:0,lost:0});
@@ -329,11 +330,12 @@ function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
  ${cellarCard()}${boardCard()}${reviewsCard()}
  <section class="w-card"><h4>Settings</h4>
  <div class="w-row"><b>Open on</b>${U.seg("home",[["cams","Cameras"],["floor","Floor plan"]],st.m.home)}</div>
+ <div class="w-row"><b>Cameras</b>${U.seg("camera",[["follow","Follow"],["still","Fixed"]],camStill()?"still":"follow")}</div>
  <div class="w-row"><div><b>Class mode</b><span class="small mute g-blk">Switches off the fantasy unlocks so the numbers stay realistic.</span></div><button class="w-toggle ${cls?"on":""}" id="oCls" aria-pressed="${cls}" aria-label="Class mode"><i></i></button></div>
  <p class="small"><a class="w-link" href="#sam-blake">Blake's office</a> · <a class="w-link" href="#play">Sim Hub</a> · <a class="w-link" href="https://woeman.github.io/margin/">Margin</a></p>
  <button class="w-btn ghost full" id="oReset">Start over</button></section>
  <p class="w-foot">Mise trades on Sydney time, Tuesday to Sunday from 5 pm. Every price, cost, rate and effect in it is a made-up game number. The restaurants and people are invented.</p></div>`);
- const v=V();U.bindSeg(v,"home",x=>{st.m.home=x;save()});
+ const v=V();U.bindSeg(v,"home",x=>{st.m.home=x;save()});U.bindSeg(v,"camera",x=>{if(window.ROOM3D&&ROOM3D.follow)ROOM3D.follow(x=="follow");else try{localStorage.setItem("mise-camera",x)}catch(e){}});
  v.querySelector("#oCls").onclick=()=>{st.m.classMode=!st.m.classMode;M.touch(st);save();moreTab();toast(st.m.classMode?"Class mode on: fantasy unlocks are off.":"Class mode off.")};
  twoTap(v.querySelector("#oReset"),"Tap again to wipe the save",()=>{U.reset();st=U.st;welcome={first:true};location.hash="#sam-cams"})}
 
