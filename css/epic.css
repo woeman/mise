@@ -1,0 +1,110 @@
+/* Mise — the big pictures: the title page's film still, Karen Battle's oil paintings (.kx-*) and the unlock reveal (.ep-*).
+   Text sits over the dark top and bottom of each picture. The stage itself is js/epic.js. */
+.epic{overflow:hidden}
+.epic>img,.epic>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+
+/* ---------- the title page ---------- */
+.tp-scene{position:fixed;inset:0;background:#0c0907}
+.tp-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,5,8,.5),transparent 30%,transparent 48%,rgba(8,6,6,.78) 74%,rgba(8,6,6,.94))}
+.tp-act{margin-top:auto;padding-top:180px}
+.tp-name{text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.tp-tag{color:#fbf1de;text-shadow:0 1px 12px #000}
+.tp-nw,.tp-h,.tp-ven{text-shadow:0 1px 8px rgba(0,0,0,.7)}
+@media (max-height:700px) and (max-width:899px){.tp-act{padding-top:120px}}
+@media (min-width:900px){
+ .tp-scene{left:min(40%,560px)}
+ .tp-scene::after{background:linear-gradient(90deg,#0c0907 0%,rgba(12,9,7,0) 24%),linear-gradient(180deg,rgba(12,9,7,.35),transparent 20%,transparent 80%,rgba(12,9,7,.4))}
+ .tp-act{margin-top:28px;padding-top:0}
+ .tp-head .g-ask{position:fixed;top:26px;right:80px;margin:0}
+}
+
+/* ---------- Karen Battle ---------- */
+body:has(.kx),body:has(.ep-rev){overflow:hidden}
+.kx,.ep-rev{position:fixed;inset:0;background:#0b0706;color:#fbf1de;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.kx-art{position:absolute;inset:0;transition:filter 1.2s}
+.kx-pic{position:absolute;inset:0;animation:kxIn .8s ease-out}
+.kx-art.lost{filter:saturate(.25) brightness(.55)}
+.kx::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(8,5,4,.86),rgba(8,5,4,.35) 17%,transparent 27%,transparent 48%,rgba(8,5,4,.82) 68%,rgba(8,5,4,.95))}
+.kx:has(.kx-who[open])::before{background:rgba(8,5,4,.8)}
+.kx-ui{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;overflow:hidden auto;padding:max(10px,env(safe-area-inset-top,0px)) 20px max(18px,env(safe-area-inset-bottom,0px))}
+.kx-grow{flex:1 0 24px}
+.kx-top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.kx-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding-right:14px;margin-left:-6px;color:#f3dfb6;text-decoration:none;font-size:15px}
+.kx-back svg,.kx-go svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kx-score{font-size:14px;color:#d9c8a8}
+.kx-kick{margin:0 0 6px;font-size:14px;color:#ecc98c;text-shadow:0 1px 6px #000}
+.kx-name{margin:0;font:400 clamp(32px,9.4vw,44px)/1.05 "IM Fell English","Cormorant Garamond",Georgia,serif;letter-spacing:0;text-transform:none;color:#fdf3df;text-shadow:0 2px 16px #000;text-wrap:balance}
+.kx-foe{font-size:clamp(26px,7.4vw,36px);margin:0 0 8px}
+.kx-blurb{margin:8px 0 0;font-size:16px;line-height:1.45;color:#eadbc0;text-shadow:0 1px 6px #000}
+.kx-go{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;margin-top:18px;padding:0 20px;border:0;border-radius:10px;background:linear-gradient(180deg,#ecc98c,#d8b06c);color:#20160d;font:600 18px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;text-decoration:none;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.kx-go:active{transform:scale(.985)}
+.kx :focus-visible,.ep-rev :focus-visible{outline:2px solid #f3d79c;outline-offset:3px}
+.kx-who{margin-top:4px;font-size:15px}
+.kx-who summary{display:flex;align-items:center;justify-content:center;min-height:44px;color:#f3dfb6;font:500 15px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;text-transform:none;opacity:1;cursor:pointer;list-style:none}
+.kx-who summary::-webkit-details-marker{display:none}
+.kx-who div{display:grid;gap:8px}
+.kx-who button,.kx-move{border:1px solid rgba(236,201,140,.5);border-radius:10px;background:rgba(18,11,7,.82);color:#fbf1de;font:500 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;cursor:pointer}
+.kx-who button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;min-height:48px;align-items:center;padding:8px 14px}
+.kx-who button span{font-size:13.5px;color:#d9c8a8}
+.kx-who p{margin:10px 0 0;font-size:13.5px;line-height:1.4;color:#d9c8a8}
+/* the two bars */
+.kx-meters{display:grid;gap:8px}
+.kx-meter{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:14px;line-height:1.2;color:#f3e6cc;text-shadow:0 1px 4px #000}
+.kx-meter>div{grid-area:2/1/auto/-1;height:10px;border-radius:5px;background:rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(255,240,210,.28);overflow:hidden}
+.kx-meter i{display:block;height:100%;border-radius:5px;transition:width .6s cubic-bezier(.2,.9,.3,1)}
+.kx-meter.hot i{background:linear-gradient(90deg,#ecb04c,#d23a22)}.kx-meter.cool i{background:linear-gradient(90deg,#6fae8f,#a9d9b4)}
+.kx-meter b{font-variant-numeric:tabular-nums}
+/* what was just said */
+.kx-log{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.kx-log{position:relative}
+.kx-log::before{content:"";position:absolute;z-index:-1;inset:-36px -20px -12px;background:linear-gradient(180deg,transparent,rgba(8,5,4,.72) 40px)}
+.kx-foot{position:relative;z-index:0}
+.kx-log .sam{flex:none}
+.kx-log p{margin:0 0 6px;font-size:15px;line-height:1.35;color:#eadbc0;text-shadow:0 1px 6px #000,0 0 2px #000;animation:kxUp .35s ease-out}
+.kx-log p:last-child{margin:0}
+.kx q{quotes:"“" "”";font:italic 400 19px/1.25 "IM Fell English","Cormorant Garamond",Georgia,serif;color:#fff6e2}
+.kx-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;transition:opacity .25s}
+.kx-act.wait{opacity:.28}
+.kx-move{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:88px;padding:9px 12px}
+.kx-move b{font-size:16px}.kx-move>span:last-child{font-size:13px;color:#d9c8a8}
+.kx-move:active{background:#ecc98c;color:#20140a}.kx-move:active span{color:#20140a!important}
+.kx-tree{font-size:13px;font-weight:600;color:#ecc98c}
+.t-charm .kx-tree{color:#f0a27a}.t-knowledge .kx-tree{color:#c9d08a}.t-comp .kx-tree{color:#f28d7c}.t-manager .kx-tree{color:#9fd6b0}.t-counter .kx-tree{color:#fff}
+.kx-move.t-counter{border-style:dashed;border-color:#fff}
+/* hits */
+.kx-hit{position:absolute;z-index:3;left:58%;top:36%;font:600 76px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums;color:#ffe3a0;text-shadow:0 0 26px #ff5a1f,0 3px 0 #7d1808;pointer-events:none;animation:kxHit 1s ease-out forwards}
+.kx-hit.big{font-size:112px;left:46%}
+.kx-hit.us{left:auto;right:22px;top:168px;font-size:46px;color:#ffc2b0;text-shadow:0 0 18px #c0200e,0 2px 0 #4d0d06}
+.kx-art.shake{animation:kxShake .42s}
+.kx-art::after{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;box-shadow:inset 0 0 120px 40px #b3180a}
+.kx-art.sting::after{animation:kxSting .7s ease-out}
+@keyframes kxIn{from{opacity:0}}
+@keyframes kxUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes kxHit{0%{transform:scale(.3);opacity:0}22%{transform:scale(1.2);opacity:1}60%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
+@keyframes kxShake{20%{transform:translate(-9px,5px) rotate(-.7deg)}40%{transform:translate(8px,-6px) rotate(.6deg)}60%{transform:translate(-6px,3px)}80%{transform:translate(4px,-2px)}}
+@keyframes kxSting{0%{opacity:.9}100%{opacity:0}}
+@media (max-height:700px) and (max-width:899px){.kx-foe{margin-bottom:4px}.kx-move{min-height:72px;padding:7px 10px}}
+
+/* ---------- buying an unlock: its picture comes up out of the dark ---------- */
+.ep-rev{z-index:80;display:flex;flex-direction:column;justify-content:flex-end;overflow-y:auto}
+.ep-art{position:absolute;inset:0;animation:epLit 2.4s ease-out both}
+.ep-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,rgba(8,5,4,.8) 72%,rgba(8,5,4,.95))}
+.ep-txt{position:relative;padding:20px 20px max(12px,env(safe-area-inset-bottom,0px));animation:kxUp .8s 1.2s ease-out both}
+.ep-x{display:block;width:100%;min-height:48px;margin-top:4px;border:0;background:none;color:#f3dfb6;font:500 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+@keyframes epLit{from{filter:brightness(.05) saturate(.3) blur(8px);transform:scale(1.12)}}
+.g-unlart{position:relative;display:block;width:100%;height:170px;margin-bottom:12px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#07131c;cursor:pointer}
+.g-unlart img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
+.g-unl.moon .g-unlart img{object-position:50% 32%}
+.g-unlart:disabled{cursor:default}.g-unlart:disabled img{filter:brightness(.6) saturate(.7)}
+
+/* desktop: words in a left column over dark, the picture on the right, like the title page */
+@media (min-width:900px){
+ .kx-art,.ep-art{left:min(42%,600px)}
+ .kx::before{background:linear-gradient(90deg,#0b0706 min(42%,600px),rgba(11,7,6,0) calc(min(42%,600px) + 220px))}
+ .ep-art::after{background:linear-gradient(90deg,#0b0706,transparent 25%)}
+ .kx-ui{right:auto;width:min(42%,600px);padding:24px 36px 36px 5vw}
+ .kx-foot{margin-bottom:auto}
+ .ep-rev{justify-content:center}.ep-txt{width:min(42%,600px);padding:24px 36px 24px 5vw}
+ .kx-hit{left:68%}.kx-hit.big{left:62%}.kx-hit.us{right:auto;left:min(36%,510px)}
+}
+@media (prefers-reduced-motion:reduce){.kx-pic,.kx-log p,.kx-art.shake,.kx-art.sting::after,.ep-art,.ep-txt{animation:none}.kx-hit{animation:none}.kx-art,.kx-act,.kx-meter i{transition:none}}

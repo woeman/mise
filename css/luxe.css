@@ -108,9 +108,9 @@ body.warm .app{background:radial-gradient(120% 60% at 50% -10%,rgba(201,163,95,.
 .w-samrow .sam.face-photo,.w-hero .sam.face-photo{filter:none}
 
 /* buttons that hold a sentence read as sentences, not engraved capitals */
-.g-cmpo .w-btn,.kb-staff .w-btn,.kb-move{font:500 16.5px/1.3 var(--body);letter-spacing:0;text-transform:none;color:var(--w-ink);justify-content:space-between}
-.g-cmpo .w-btn span,.g-cmpo .w-btn small,.kb-staff .w-btn span{font:500 13.5px/1.3 var(--body);letter-spacing:.02em;text-transform:none;color:var(--w-mute)}
-.g-cmpo .w-btn:hover,.kb-staff .w-btn:hover{box-shadow:inset 0 0 0 1px var(--w-brass)}
+.g-cmpo .w-btn{font:500 16.5px/1.3 var(--body);letter-spacing:0;text-transform:none;color:var(--w-ink);justify-content:space-between}
+.g-cmpo .w-btn span,.g-cmpo .w-btn small{font:500 13.5px/1.3 var(--body);letter-spacing:.02em;text-transform:none;color:var(--w-mute)}
+.g-cmpo .w-btn:hover{box-shadow:inset 0 0 0 1px var(--w-brass)}
 
 
 /* ---------- The Pass: the weekly trade paper (js/pass.js, #sam-pass) ---------- */
@@ -154,8 +154,8 @@ body.warm .app{background:radial-gradient(120% 60% at 50% -10%,rgba(201,163,95,.
 .g-awimg{display:block;width:calc(100% + 32px);max-width:none;margin:-16px -16px 12px;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .g-shelf{display:flex;gap:2px;overflow:hidden;margin:-4px 0 10px;border-radius:8px;background:#1a110b}.g-shelf img{flex:1 1 0;min-width:0;height:80px;object-fit:cover}
 
-/* ---------- the title page (#sam): the name on dark, the 3D kitchen beside it, one gold button, the two restaurants ----------
-   Phone: name, then the kitchen as a band, then the button and the rows. Desktop: a left column over dark, the kitchen filling the right. */
+/* ---------- the title page (#sam): the name, one gold button and the two restaurants over a film still ----------
+   Phone: the picture fills the screen. Desktop: a left column over dark, the picture filling the right. The picture's own rules are in css/epic.css. */
 body.tp-on{overflow:hidden}
 .tp{position:fixed;inset:0;display:flex;flex-direction:column;background:#0c0907;color:#f6ecda;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .tp-col{display:flex;flex-direction:column;flex:1 0 auto;padding:max(14px,env(safe-area-inset-top,0px)) 22px max(18px,env(safe-area-inset-bottom,0px))}
@@ -170,13 +170,6 @@ body.tp-on{overflow:hidden}
 .tp-i{position:relative;display:inline-block}
 .tp-i::before{content:"";position:absolute;left:50%;top:.17em;width:.11em;height:.12em;background:#d8b25f;transform:translate(-50%,0) rotate(45deg);box-shadow:0 0 12px rgba(216,178,95,.6)}
 .tp-tag{margin:6px 0 0;font:italic 500 20px/1.3 "Cormorant Garamond","EB Garamond",Georgia,serif;color:#e8d8ba}
-/* the kitchen: a band on phones, behind the column on desktop. The photo shows first and stays if there's no 3D. */
-.tp-scene{position:relative;flex:1 1 auto;min-height:220px;margin:16px -22px 18px;overflow:hidden;background:#140d08}
-.tp-poster,.tp-3d{position:absolute;inset:0;width:100%;height:100%}
-.tp-poster{object-fit:cover;object-position:50% 45%;transition:opacity .8s}
-.tp-scene.live .tp-poster{opacity:0}
-.tp-3d .r3d-stage{position:absolute;inset:0}.tp-3d canvas{display:block;width:100%;height:100%}
-.tp-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0c0907 0%,rgba(12,9,7,0) 18%,rgba(12,9,7,0) 78%,#0c0907 100%)}
 .tp-act{animation:tpUp .9s .2s ease-out both}
 .tp-go{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 20px;border-radius:10px;background:linear-gradient(180deg,#ecc98c,#d8b06c);color:#20160d;text-decoration:none;font:600 18px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .tp-go svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -193,13 +186,11 @@ body.tp-on{overflow:hidden}
 .tp-ven svg{width:20px;height:20px;fill:none;stroke:#cbb58a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @keyframes tpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes tpUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.tp-mid,.tp-act{animation:none}.tp-poster{transition:none}}
+@media (prefers-reduced-motion:reduce){.tp-mid,.tp-act{animation:none}}
 /* short phones: a smaller name and a shorter band; the page scrolls rather than squeezing the buttons */
-@media (max-height:700px) and (max-width:899px){.tp-name{font-size:clamp(60px,18vw,96px)}.tp-tag{font-size:17px}.tp-scene{min-height:150px;margin-top:8px;margin-bottom:12px}.tp-ven{min-height:56px}.tp-h{margin-top:14px}}
-/* desktop: the column on the left over dark, the kitchen filling the right, the name and actions grouped together */
+@media (max-height:700px) and (max-width:899px){.tp-name{font-size:clamp(60px,18vw,96px)}.tp-tag{font-size:17px}.tp-ven{min-height:56px}.tp-h{margin-top:14px}}
+/* desktop: the column on the left over dark, the picture filling the right, the name and actions grouped together */
 @media (min-width:900px){
- .tp-scene{position:absolute;top:0;bottom:0;left:min(40%,560px);right:0;margin:0;min-height:0}
- .tp-scene::after{background:linear-gradient(90deg,#0c0907 0%,rgba(12,9,7,0) 22%),linear-gradient(180deg,rgba(12,9,7,.35),rgba(12,9,7,0) 20%,rgba(12,9,7,0) 80%,rgba(12,9,7,.5))}
  .tp-col{width:min(40%,560px);padding:28px 56px 32px 7vw;justify-content:center}
  .tp-head{position:absolute;top:24px;left:7vw;right:24px}
  .tp-head .g-mus{position:fixed;top:24px;right:24px}

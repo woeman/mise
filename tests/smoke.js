@@ -81,6 +81,12 @@ const { chromium } = require('playwright');
   const titleOk = await page.evaluate(() => !!document.querySelector('.tp .tp-go') && document.querySelectorAll('.tp a.tp-go').length === 1 && document.querySelectorAll('.tp a.tp-ven').length === 2);
   if (!titleOk) overflow.push('the title page is missing its one Enter button');
 
+  // Karen Battle: a painting behind the fight, one button to start, and a move that lands and gets an answer.
+  await page.evaluate(() => { location.hash = 'sam-karen'; }); await page.waitForTimeout(120);
+  await page.click('.kx-go'); await page.click('.kx-act .kx-move'); await page.waitForTimeout(1700); // the diner answers 1.5 s later
+  const karenOk = await page.evaluate(() => !!document.querySelector('.kx-art img[src^="art/epic/web/"]') && [...document.querySelectorAll('.kx-meter b')].every(b => +b.textContent < 100) && !document.querySelector('.kx-act.wait'));
+  if (!karenOk) overflow.push('Karen Battle did not play a turn');
+
   // 4. Blake's quick tour: #sam-tour opens it on the title page, each step shows its card without sideways scroll, the two decisions
   //    wait for a pick and then explain it, and Done closes it.
   //    The Mise wordmark goes back to the title page, and Ask Blake answers a chip and a typed question.
