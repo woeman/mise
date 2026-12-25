@@ -54,6 +54,7 @@ const artM = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide });
 })();
 const matteM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), metalM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.27, metalness: 0.88, envMapIntensity: 1.3 }), glowM = new THREE.MeshBasicMaterial({ vertexColors: true });
+export { glowM }; // js/light3d.js burns it brighter after dark
 // the lit windows seen from the street: their own copy, dimmed when the restaurant is shut
 export const windowM = new THREE.MeshBasicMaterial({ map: artM.map });
 
