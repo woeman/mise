@@ -13,3 +13,12 @@ NODE_PATH=/tmp/gltf/node_modules node scripts/build-props.mjs <dir>
 ```
 
 ![Before and after](before-after.jpg)
+
+
+## Il Margine's furniture
+
+`margine.glb` holds 15 pieces placed by `js/detail-margine.js`: a tufted dining chair (its leather recoloured as burgundy velvet), settee, armchair, commode, console, tall side table, longcase clock, mantel clock, arched mirror (its glass darkened), picture frame, marble bust, horse, and three vases. All from [Poly Haven](https://polyhaven.com/models), CC0 1.0, 220 to about 1,900 triangles each, 0.4 MB in all. It loads the first time Il Margine is shown.
+
+Rebuild it like the props above, with `margine` at the end: `node scripts/build-props.mjs --list margine`, then `node scripts/build-props.mjs <dir> margine`.
+
+![Il Margine before and after](margine-before-after.jpg)

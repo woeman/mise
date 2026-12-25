@@ -183,8 +183,8 @@ const MARGINE = () => {
   add("brass_pot_02", 9.45, 0.956, -3.8, Math.PI / 2, 0.85);
   // the bar: citrus, and a cake on the marble
   const T = 1.14, X = -8.3;
-  add("wooden_bowl_01", X, T, 3.75, 0, 0.9); for (const [x, z, y] of [[-0.05, 0, 0.05], [0.05, 0.03, 0.05], [0, 0, 0.1]]) add("lemon", X + x, T + y + 0.04, 3.75 + z, z * 40, 1, 1.4, x * 9);
-  add("food_lime_01", X + 0.03, T + 0.07, 3.69, 0, 1); add("carrot_cake", X, T, 5.9, 0, 1.1);
+  add("wooden_bowl_01", X, T, 2.45, 0, 0.9); for (const [x, z, y] of [[-0.05, 0, 0.05], [0.05, 0.03, 0.05], [0, 0, 0.1]]) add("lemon", X + x, T + y + 0.04, 2.45 + z, z * 40, 1, 1.4, x * 9);
+  add("food_lime_01", X + 0.03, T + 0.07, 2.39, 0, 1); add("carrot_cake", X, T, 5.05, 0, 1.1);
   return L;
 };
 export function dressRooms({ pizza, fine, vases, breads }) {
