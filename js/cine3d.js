@@ -35,7 +35,9 @@ export function makeLens() {
       }
       gl_FragColor = vec4(sum / n, clamp(max(smoothstep(0.03, 0.22, abs(c.a)), front / 13.0), 0.0, 1.0)); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
   return {
-    on: false, off: false, texture: soft.texture, u: measure.uniforms,
+    on: false, off: false,
+    drop() { if (this.off) return false; this.off = true; this.on = false; return true; }, // for a phone that can't keep up
+    texture: soft.texture, u: measure.uniforms,
     setSize(W, H) { for (const t of [sharp, soft]) t.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); gather.uniforms.px.value.set(0.026 * H / W, 0.026); },
     draw(room, draw) { measure.uniforms.t.value = room.texture; measure.uniforms.z.value = room.depthTexture; draw(measure, sharp); gather.uniforms.t.value = sharp.texture; draw(gather, soft); }
   };
@@ -48,7 +50,7 @@ export function makeMap(group, skip) {
   const list = [];
   group.updateMatrixWorld(true);
   (function walk(o) {
-    if (skip.has(o)) return;
+    if (skip.has(o) || o.userData.person || o.userData.batch) return;
     if (o.isMesh && !o.isSkinnedMesh && o.geometry.attributes.position) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m.transparent || m.opacity > 0.6 && m.blending === THREE.NormalBlending && m.depthWrite) list.push(o); }
     o.children.forEach(walk);
   })(group);
@@ -83,13 +85,14 @@ export function makeMap(group, skip) {
    in: which cameras; look: what's in focus; w: how many metres of the picture's width it fills; when: which parts of the day (any if left out) */
 const STILLS = {
   pizza: [
-    { id: "fire", in: ["oven", "kitchen"], label: "The oven", from: [-3.6, 1.65, -2.5], to: [-3.8, 1.55, -2.9], look: [-4.9, 1.2, -5.1], w: 1.8, tint: [0.62, 0.6, 0.58], score: 1.6 },
+    { id: "fire", in: ["oven", "kitchen"], label: "The oven", from: [-2.75, 1.7, -3.0], to: [-3.05, 1.6, -3.3], look: [-4.95, 1.2, -5.05], w: 1.8, tint: [0.78, 0.76, 0.74], score: 1.6 },
     { id: "bottles", in: ["bar"], label: "The back bar", from: [-7.0, 1.75, 1.2], to: [-7.0, 1.7, -0.6], look: [-9.7, 1.55, -0.3], w: 2.2, score: 0.8, slide: true },
     { id: "table", in: ["dining", "dining2"], label: "Laid and waiting", still: "table", w: 0.95, when: ["closed", "prep", "meal"], score: 1.2 },
+    { id: "corner", in: ["cellar"], label: "The wine corner", from: [-7.3, 1.75, -4.1], to: [-7.35, 1.6, -4.6], look: [-8.3, 1.0, -6.4], w: 1.7, score: 1.4 },
     { id: "longt", in: ["long"], label: "The long table", from: [8.1, 1.5, 6.5], to: [8.1, 1.32, 5.9], look: [8.1, 0.85, 3.0], w: 1.7, score: 1.1 }
   ],
   fine: [
-    { id: "wine", in: ["cellar"], label: "The wine wall", from: [-7.6, 1.6, -4.9], to: [-7.6, 1.5, -2.6], look: [-9.8, 1.4, -3.6], w: 1.9, score: 1.4, slide: true },
+    { id: "wine", in: ["cellar"], label: "The wine wall", from: [-7.6, 1.6, -4.9], to: [-7.6, 1.5, -2.6], look: [-9.8, 1.4, -3.6], w: 1.9, score: 2.8, slide: true },
     { id: "keys", in: ["dining", "dining2", "bar"], label: "The piano", from: [-3.6, 1.7, 3.0], to: [-3.9, 1.55, 3.4], look: [-5.4, 1.0, 4.8], w: 1.9, score: 1.0 },
     { id: "bottles", in: ["bar"], label: "The back bar", from: [-6.6, 1.75, 4.8], to: [-6.6, 1.65, 3.2], look: [-9.7, 1.5, 3.7], w: 2.2, score: 0.8, slide: true },
     { id: "table", in: ["dining", "dining2"], label: "Laid and waiting", still: "table", w: 0.95, when: ["closed", "prep", "meal"], score: 1.2 },
@@ -111,10 +114,11 @@ export function makeCine({ room, lens, film, warm }) {
 
   const R = () => room(), V = () => R().V;
   function mapFor() {
-    const v = V(), old = maps[v.id]; if (old && clock - old.looked < 5) return old.map; let n = 0; v.group.traverse(() => n++);
-    // plates, wine and people come and go; the furniture hardly does, so it's read again only when a good deal has changed
-    if (old && Math.abs(old.n - n) < 260 && clock - old.at < 600) { old.looked = clock; return old.map; }
-    const skip = new Set([v.laid, v.meal.group, v.walls.out, v.walls.street, v.walls.upper, v.candles.flames, v.candles.halos, ...v.tables.map(t => t.plates)]);
+    const v = V(), old = maps[v.id]; if (old && clock - old.looked < 5) return old.map; 
+    const skip = new Set([v.laid, v.meal.group, v.walls.out, v.walls.street, v.walls.upper, v.candles.flames, v.candles.halos, ...v.tables.map(t => t.plates)]); let n = 0;
+    (function count(o) { if (skip.has(o) || o.userData.person || o.userData.batch) return; if (o.isMesh) n++; o.children.forEach(count); })(v.group);
+    // plates, wine and people come and go and don't count; the room is read again when its own things have changed (props that load late, an unlock)
+    if (old && old.n === n) { old.looked = clock; return old.map; }
     maps[v.id] = { map: makeMap(v.group, skip), n, at: clock, looked: clock }; return maps[v.id].map;
   }
   const people = () => { const r = R(), v = r.V; return [...v.guests, ...v.waiters, ...v.chefs, v.bartender, ...(v.pianist ? [v.pianist] : []), ...(v.smokers || [])].filter(p => p && p.g.visible && !(p.wait > 0 && !p.seated && p.path.length && p.seat)); };
@@ -126,16 +130,16 @@ export function makeCine({ room, lens, film, warm }) {
     const add = m => { const i = seen.lastIndexOf(m.id); m.score += Math.random() * 0.8 - (i < 0 ? 0 : 0.8 + 0.7 * (i + 6 - seen.length)); out.push(m); };
     const name = t => /^\d/.test(t.id) ? "Table " + t.id : /^B/.test(t.id) ? "At the bar" : /^L/.test(t.id) ? "The long table" : /^T/.test(t.id) ? "On the terrace" : "The private room";
     for (const t of v.tables) {
-      if (t.room !== area && !(area === "cellar" && t.room === "dining" && t.x < -5)) continue;
+      if (t.room !== area && !(area === "cellar" && v.id === "fine" && t.room === "dining" && t.x < -5)) continue;
       const sat = t.party.filter(p => p.seated); if (!sat.length) continue;
       const near = sat.length > 4 ? sat.slice(0, 4) : sat, top = t.top ? 0.35 : 0;
       const cx = near.reduce((s, p) => s + p.g.position.x, t.x) / (near.length + 1), cz = near.reduce((s, p) => s + p.g.position.z, t.z) / (near.length + 1);
       const say = heard === t.id && !seen.slice(-2).some(i => i.slice(1) === t.id); // not the table it has just left
-      add({ id: "t" + t.id, table: t.id, label: name(t), score: 1.6 + (say ? 5 : 0) + (sat.length > 1 ? 0.4 : 0), w: near.length > 2 ? 2.5 : 2.0, at: o => o.set(cx, 1.0 + top, cz), party: near, dur: 8, away: 0.9 });
+      add({ id: "t" + t.id, table: t.id, label: name(t), score: 1.9 + (say ? 5 : 0) + (sat.length > 1 ? 0.4 : 0), w: near.length > 2 ? 2.5 : 2.0, at: o => o.set(cx, 1.0 + top, cz), party: near, dur: 8, away: 0.9 });
       const plates = t.plates.children.filter(m => m.userData.food); // the plates themselves, best when they have just landed
       if (plates.length && t.course !== 4) {
         const n = Math.floor(Math.random() * plates.length), p = plates[n].position, fresh = t.servedAt && now - t.servedAt < 25;
-        add({ id: "p" + t.id, table: t.id, label: name(t) + (fresh ? ", just served" : ", the plates"), score: 1.5 + (fresh ? 1.6 : 0), w: 1.25, at: o => o.set(p.x, p.y + 0.02, p.z), over: true, across: [t.x - p.x, t.z - p.z], party: sat, dur: 6.5, away: 0.42, open: 0.8 });
+        add({ id: "p" + t.id, table: t.id, label: name(t) + (fresh ? ", just served" : ", the plates"), score: 1.5 + (fresh ? 1.0 : 0), w: 1.25, at: o => o.set(p.x, p.y + 0.02, p.z), over: true, across: [t.x - p.x, t.z - p.z], party: sat, dur: 6.5, away: 0.42, open: 0.8 });
       }
     }
     const inside = p => area === "dining" ? Math.abs(p.x) < 7 && p.z > -5 && p.z < 7 : area === "long" ? p.x > 6.4 : area === "bar" ? p.x < -6 : area === "private" ? p.x > 5.2 && p.z > 2.6 : area === "terrace" ? p.z < -7.2 : false;
@@ -145,7 +149,7 @@ export function makeCine({ room, lens, film, warm }) {
     if (r.phase === "prep" || r.phase === "close") for (const w of v.waiters) if (w.g.visible && w.busy && !w.path.length && w.last && w.last.room === area) add({ id: "lay" + w.last.id, label: r.phase === "prep" ? "Setting table " + w.last.id : "Wiping down table " + w.last.id, score: 1.6, w: 2.7, side: 1, at: o => o.set((w.g.position.x + w.last.x) / 2, 1.2, (w.g.position.z + w.last.z) / 2), party: [w], dur: 6, away: 0.7 });
     if (area === "kitchen" || area === "oven") {
       v.chefs.forEach((p, i) => { if (!p.g.visible || p.seated || (area === "oven" && i)) return;
-        add({ id: "chef" + i, label: v.id === "pizza" && !i ? "The pizza chef" : p.style === "stir" ? "At the range" : "At the pass", score: 2, w: 2.1, at: o => o.set(p.g.position.x + Math.sin(p.home.ry) * 0.25, 1.36, p.g.position.z + Math.cos(p.home.ry) * 0.25), party: [p], dur: 8, away: 0.6, side: p.style === "stir" ? 1 : 0, tint: v.oven && !i ? [0.36, 0.35, 0.35] : null }); });
+        add({ id: "chef" + i, label: v.id === "pizza" && !i ? "The pizza chef" : p.style === "stir" ? "At the range" : "At the pass", score: 2, w: 2.1, at: o => o.set(p.g.position.x + Math.sin(p.home.ry) * 0.25, 1.36, p.g.position.z + Math.cos(p.home.ry) * 0.25), party: [p], dur: 8, away: 0.6, side: p.style === "stir" ? 1 : 0, tint: v.oven && !i ? [0.5, 0.49, 0.48] : null }); });
       if (v.passFood && v.passFood.visible && area === "kitchen") { const f = v.passFood.children.filter(m => m.isMesh && m.position.y > 0.5); if (f.length) { const p = f[Math.floor(Math.random() * f.length)].getWorldPosition(new THREE.Vector3()); add({ id: "pass", label: "On the pass", score: 1.9, w: 0.95, at: o => o.copy(p), over: true, dur: 6, away: 0.4 }); } }
     }
     if (area === "bar" && v.bartender.g.visible && !v.bartender.seated) { const p = v.bartender; add({ id: "bartender", label: "Behind the bar", score: 1.9, w: 1.8, at: o => o.set(p.g.position.x + 0.2, 1.3, p.g.position.z), party: [p], dur: 8, away: 0.7 }); }

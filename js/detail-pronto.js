@@ -109,7 +109,8 @@ export function pronto(group, walls, tables, { BX }) {
     k.metal(0xc9a24f, CYL, xc, 1.68, 6.94, 0, 0.025, 3, 0.025, 0, Math.PI / 2); for (const dx of [-0.74, 0.74]) k.matte(0xf3ead8, curtain(1.4, 0.75, 7), xc + dx, 0.92, 6.95, Math.PI);
   }
   k = kit(group);
-  for (const z of [-4.7, -1.6, 1.6, 4.7]) festoon(k, [-9.8, 3.02, z], [9.9, 3.02, z], 0.3, 24); // strings of bulbs across the room
+  walls.strings = new THREE.Group(); group.add(walls.strings); const sk = kit(walls.strings); // their own group: the close cameras on the kitchen and oven hide them
+  for (const z of [-4.7, -1.6, 1.6, 4.7]) festoon(sk, [-9.8, 3.02, z], [9.9, 3.02, z], 0.3, 24); // strings of bulbs across the room
   for (let i = 0; i < 5; i++) hang(group, CELL.tiles, -7.44, 0.006, -4.35 + i * 1.86, Math.PI / 2, 1.86, 1.0, picM, true); // tiles under the stools
 
   // tables: a red check over the white cloth, a pedestal under it, oil and vinegar, salt and pepper, a menu standing up

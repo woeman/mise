@@ -73,10 +73,9 @@ export function makeFilm(renderer, scene, camera) {
     lens: null, // the soft focus, from js/cine3d.js
     u: last.uniforms, info: { calls: 0, triangles: 0 },
     setSize(w, h, ratio) { W = Math.max(2, Math.round(w * ratio)); H = Math.max(2, Math.round(h * ratio)); size(); },
-    // a phone that can't keep up loses the smoothed edges first, then the soft focus. Returns false once there's nothing left to drop
+    // a phone that can't keep up loses the smoothed edges first. Returns false once there's nothing left to drop
     ease() {
       if (room.samples) { room.dispose(); room = depth(target(0, true)); size(); return true; }
-      if (film.lens && film.lens.on) { film.lens.on = false; film.lens.off = true; return true; }
       return false;
     },
     // build a venue's shaders ahead of the first close shot, in the background where the phone can
