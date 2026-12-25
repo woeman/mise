@@ -17,7 +17,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
 import * as DETAIL from "./detail3d.js"; // the kit for mouldings, draped cloths, boards, rugs and the other small things, then one file an area
-import { pronto } from "./detail-pronto.js";
+import { pronto, prontoPhase } from "./detail-pronto.js";
 import { margine } from "./detail-margine.js";
 import { prontoKitchen, margineKitchen } from "./detail-kitchens.js";
 import { prontoCellar, margineCellar } from "./detail-cellar.js";
@@ -301,8 +301,8 @@ wallGroup(P_WALLS, "right", () => {
 wallGroup(P_WALLS, "front", () => {
   for (const [x0, x1] of [[-10.2, -7.2], [-4.2, -1.2], [1.8, 4.6], [6.4, 10.2]]) part(C.plaster, BOX, (x0 + x1) / 2, 1.6, 7.1, 0, x1 - x0, 3.2, 0.2);
   for (const xc of [-5.7, 0.3]) { part(C.plaster, BOX, xc, 0.45, 7.1, 0, 3, 0.9, 0.2); part(C.plaster, BOX, xc, 3.0, 7.1, 0, 3, 0.4, 0.2); part(C.window, BOX, xc, 1.85, 7.12, 0, 3, 1.9, 0.06); part(C.woodDark, BOX, xc, 1.85, 7.1, 0, 0.12, 1.9, 0.24); }
-  part(C.plaster, BOX, 5.5, 2.85, 7.1, 0, 1.8, 0.7, 0.2); part(C.woodDark, BOX, 5.5, 1.25, 7.16, 0, 1.6, 2.5, 0.06);
-  part(C.brass, BOX, 5.9, 1.2, 7.22, 0, 0.05, 0.4, 0.05); part(C.plasterDark, BOX, 0, 0.45, 7.0, 0, 20, 0.9, 0.1);
+  part(C.plaster, BOX, 5.5, 2.85, 7.1, 0, 1.8, 0.7, 0.2); part(C.woodDark, BOX, 5.5, 1.25, 7.16, 0, 1.84, 2.5, 0.06);
+  part(C.brass, BOX, 5.9, 1.2, 7.22, 0, 0.05, 0.4, 0.05); part(C.plasterDark, BOX, -2.7, 0.45, 7.0, 0, 14.6, 0.9, 0.1); part(C.plasterDark, BOX, 8.2, 0.45, 7.0, 0, 3.6, 0.9, 0.1); // either side of the door
 });
 
 // out the front: the pavement with two café tables under a striped awning, the street, parked cars, lamps, and a painted row of
@@ -1571,6 +1571,7 @@ function applyPhase(ph) {
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
   levels();
   renderer.toneMappingExposure = P.exp;
+  prontoPhase(phase);
   DETAIL.windowM.color.setScalar(phase === "closed" ? 0.1 : 0.95); // the windows, from the street
 }
 // the broad fill lights; the title's close view of the kitchen turns them down, so the lamps and the range light it warmly
