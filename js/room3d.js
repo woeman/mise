@@ -15,6 +15,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import * as PROPS from "./props3d.js"; // the food, tableware, bottles and kitchen props
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -276,13 +277,6 @@ photo(C.brass, "aged-brass.jpg", 1);
 // ChatGPT's kitchen textures (art/textures/kitchen/web)
 const KART = new URL("../art/textures/kitchen/web/", import.meta.url).href;
 photo(C.steel, KART + "steel-brushed.jpg", 1, 1, 0xffffff); photo(C.copper, KART + "copper-pot.jpg", 1.5, 1.5, 0xffffff);
-// dishes seen from above, laid on the plates once loaded; the crumbs plate shows a table near the end of its meal
-const DISHES = ["margherita", "diavola", "funghi", "carbonara", "prawn-linguine", "agnolotti", "garlic-bread", "fried-olives", "market-fish", "steak", "tiramisu"];
-const dishMats = [], DISH_GEO = new THREE.PlaneGeometry(0.33, 0.33).rotateX(-Math.PI / 2);
-let crumbsMat = null;
-const dishMat = (name, done) => loader.load(ART + "plate-" + name + ".webp", t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; done(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, roughness: 0.55 })); }, undefined, () => {});
-DISHES.forEach(n => dishMat(n, m => dishMats.push(m)));
-dishMat("crumbs", m => { crumbsMat = m; });
 
 // walls: four sides, each its own group so the cameras can see in from any side (a dolls' house)
 const P_WALLS = {};
@@ -461,8 +455,16 @@ const fireTex = canvasTex(128, (x, n) => { // dark chamber, embers along the flo
 fireTex.wrapS = fireTex.wrapT = THREE.ClampToEdgeWrapping;
 let fireMat = new THREE.MeshBasicMaterial({ map: fireTex });
 const mouth = new THREE.Mesh(arch(0.58, 0.42), fireMat); mouth.position.set(OX, 1.05, MOUTH_Z + 0.004); target.add(mouth);
-part(C.wood, BOX, OX + 1.6, 0.55, OZ + 0.2, 0, 0.6, 1.1, 1.2); // wood store
-for (let i = 0; i < 6; i++) part(C.woodDark, CYL, OX + 1.6, 0.25 + i * 0.13, OZ + 0.2, 0, 0.12, 1.0, 0.12, Math.PI / 2);
+// the wood store: an open-fronted box stacked with split logs, their pale ends to the room
+for (const dx of [-0.33, 0.33]) part(C.wood, BOX, OX + 1.6 + dx, 0.55, OZ + 0.2, 0, 0.05, 1.1, 1.2);
+part(C.wood, BOX, OX + 1.6, 1.1, OZ + 0.2, 0, 0.71, 0.05, 1.24); part(C.wood, BOX, OX + 1.6, 0.06, OZ + 0.2, 0, 0.62, 0.08, 1.2); part(C.woodDark, BOX, OX + 1.6, 0.55, OZ - 0.38, 0, 0.62, 1.1, 0.04);
+{
+  const bark = mat(0x4a3424, { map: TEX.wood, roughness: 1 }), cut = mat(0xc99f68, { map: TEX.wood, roughness: 0.9 }), LOG = new THREE.CylinderGeometry(0.5, 0.5, 1, 9);
+  for (let r = 0; r < 7; r++) for (let i = 0; i < 5 - r % 2; i++) {
+    const d = rand(0.105, 0.128), x = OX + 1.6 - 0.24 + i * 0.12 + (r % 2) * 0.06, y = 0.165 + r * 0.112, z = OZ + 0.24 + rand(-0.04, 0.04);
+    part(bark, LOG, x, y, z, 0, d, 1.0, d, Math.PI / 2); part(cut, LOG, x, y, z + 0.502, 0, d * 0.86, 0.006, d * 0.86, Math.PI / 2);
+  }
+}
 
 // kitchen pass: steel counter, heat lamps, shelves and copper pans behind
 part(C.wood, BOX, 2, 0.5, -5.6, 0, 9, 1.0, 0.7);
@@ -475,7 +477,6 @@ for (let x = -2; x <= 6; x += 2) {
 }
 part(C.steel, BOX, 2, 0.45, -6.75, 0, 9, 0.9, 0.6);
 part(C.woodDark, BOX, 2, 2.1, -6.95, 0, 9, 0.06, 0.4);
-for (let x = -2.3; x <= 6.3; x += 0.7) part(C.copper, CYL, x, 1.85, -6.95, 0, 0.32, 0.18, 0.32);
 
 // bar: counter along the left wall, stools, bottle shelves (one instanced mesh)
 const BX = -8.4;
@@ -489,14 +490,12 @@ for (let z = -4.6; z <= 3.4; z += 1.0) {
   part(C.leather, ROUND, BX + 0.9, 0.74, z, 0, 0.42, 0.1, 0.42);
 }
 {
-  const bottleGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.3, 6);
-  const glass = [0x24502f, 0x5a2e14, 0x8a5a1c, 0x2f3a22, 0x6b1c22, 0xd7c08a];
   const spots = [];
-  for (let s = 0; s < 3; s++) for (let z = -4.9; z <= 3.7; z += 0.14) if (Math.random() < 0.85) spots.push([-9.85, 1.68 + s * 0.55, z]);
-  const inst = new THREE.InstancedMesh(bottleGeo, new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.1 }), spots.length);
-  const m = new THREE.Matrix4(), col = new THREE.Color();
-  spots.forEach((p, i) => { m.makeTranslation(p[0] + rand(-0.12, 0.12), p[1], p[2]); inst.setMatrixAt(i, m); inst.setColorAt(i, col.setHex(pick(glass))); });
-  target.add(inst);
+  for (let s = 0; s < 3; s++) for (let z = -4.9; z <= 3.7; z += 0.125) if (Math.random() < 0.88) spots.push([-9.85 + rand(-0.1, 0.1), 1.52 + s * 0.55, z, pick([[0, 0, 1, 2], [0, 1, 2, 4], [3, 3, 2, 4]][s])]);
+  for (let z = -4.7; z <= 3.6; z += 0.9) spots.push([-9.8, 1.0, z, pick([3, 3, 4])]);
+  target.add(PROPS.bottles(spots));
+  const row = []; for (let z = -4.4; z <= 3.4; z += 0.115) if (Math.abs((z + 4.7) % 0.9 - 0.45) < 0.3) row.push([-9.72, 1.0, z]);
+  target.add(PROPS.glassRow(row));
 }
 
 function plant(x, z, s = 1) { pottedTree(x, z, s, "lemon"); }
@@ -511,7 +510,9 @@ function chair(x, z, ry) {
   for (const [a, b] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) part(C.woodDark, BOX, x + a, 0.22, z + b, 0, 0.04, 0.44, 0.04);
 }
 let candleSpots = [];
-function candle(x, z) { part(C.brass, CYL, x, 0.8, z, 0, 0.08, 0.1, 0.08); part(C.cloth, CYL, x, 0.87, z, 0, 0.045, 0.06, 0.045); candleSpots.push([x, z]); }
+// a pillar candle on a brass saucer, its top glowing a little from the flame
+const waxM = mat(0xf6e7c8, { roughness: 0.6, emissive: 0x6a3a10 });
+function candle(x, z) { part(C.brass, ROUND, x, 0.787, z, 0, 0.12, 0.01, 0.12); part(waxM, CYL, x, 0.84, z, 0, 0.055, 0.1, 0.055); candleSpots.push([x, z]); }
 // the tables come from the game's plan (MISE.layout in js/mise.js), so the floor plan and the cameras show the same tables and seats
 const PLAN_OF = id => (typeof MISE !== "undefined" && MISE.layout ? MISE.layout(id) : []); // MISE is a classic script's const: a global binding, not a window property
 function newTable(tb, x, z, extra) { return Object.assign({ id: tb.id, room: tb.room, x, z, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group(), key: "" }, extra); }
@@ -519,11 +520,11 @@ const LX = 8.1, longSeats = [];
 for (const tb of PLAN_OF("pizza")) {
   const tx = tb.X, tz = tb.Z;
   if (tb.room === "bar") { // a pair of stools at the counter; plates and glasses go on the counter top
-    const t = newTable(tb, BX, tz, { top: 1.16 }); t.seats = [-0.5, 0.5].map(dz => ({ x: BX + 0.9, z: tz + dz, ry: -Math.PI / 2, y: -0.05, taken: null }));
+    const t = newTable(tb, BX, tz, { top: 1.165, reach: 0.585 }); t.seats = [-0.5, 0.5].map(dz => ({ x: BX + 0.9, z: tz + dz, ry: -Math.PI / 2, y: -0.05, taken: null }));
     target.add(t.plates); tables.push(t); continue;
   }
   if (tb.room === "long") { // one of three ten-seat lengths of the long function table
-    const t = newTable(tb, LX, tz, { long: true });
+    const t = newTable(tb, LX, tz, { long: true, reach: 0.435 });
     for (let i = 0; i < 5; i++) { const z = tz - 1.56 + i * 0.78; t.seats.push(seatAt(LX - 0.85, z, LX, z), seatAt(LX + 0.85, z, LX, z)); if (i % 2 === 0) candle(LX, z + 0.39); }
     t.seats.forEach(s => { chair(s.x, s.z, s.ry); longSeats.push(s); });
     target.add(t.plates); tables.push(t); continue;
@@ -533,11 +534,12 @@ for (const tb of PLAN_OF("pizza")) {
     part(C.cloth, ROUND, tx, 0.76, tz, 0, 1.0, 0.04, 1.0);
     part(C.cloth, CYL, tx, 0.5, tz, 0, 0.98, 0.5, 0.98);
     t.seats = [seatAt(tx, tz - 0.72, tx, tz), seatAt(tx, tz + 0.72, tx, tz)];
+    t.reach = 0.405;
   } else if (tb.seats === 6) {
     part(C.cloth, BOX, tx, 0.76, tz, 0, 1.9, 0.04, 1.0);
     part(C.cloth, BOX, tx, 0.5, tz, 0, 1.86, 0.5, 0.96);
     for (const dx of [-0.48, 0.48]) t.seats.push(seatAt(tx + dx, tz - 0.75, tx + dx, tz), seatAt(tx + dx, tz + 0.75, tx + dx, tz));
-    t.seats.push(seatAt(tx - 1.3, tz, tx, tz), seatAt(tx + 1.3, tz, tx, tz));
+    t.seats.push(seatAt(tx - 1.3, tz, tx, tz), seatAt(tx + 1.3, tz, tx, tz)); t.reach = 0.435; t.seats.slice(4).forEach(s => s.reach = 0.535);
   } else {
     part(C.cloth, BOX, tx, 0.76, tz, 0, 1.15, 0.04, 1.15);
     part(C.cloth, BOX, tx, 0.5, tz, 0, 1.12, 0.5, 1.12);
@@ -550,8 +552,24 @@ for (const tb of PLAN_OF("pizza")) {
 // the long table's cloth runs the length of all three
 part(C.cloth, BOX, LX, 0.76, 0.1, 0, 1.2, 0.04, 12.1);
 part(C.cloth, BOX, LX, 0.5, 0.1, 0, 1.16, 0.5, 12.0);
-const longT = { x: LX, z: 0.1, seats: longSeats, long: true }; // for the staff meal
+const longT = { x: LX, z: 0.1, seats: longSeats, long: true, reach: 0.435 }; // for the staff meal
+// a bottle on some tables, a bowl of bread on others (the bowls come with the props)
+const breads = [];
+{
+  const spots = [];
+  tables.forEach((t, i) => {
+    if (t.room === "bar") return;
+    const [dx, dz] = t.long ? [0, 0.78] : t.seats.length === 2 ? [0.27, 0] : t.seats.length === 6 ? [0.2, 0] : [0.27, 0.27];
+    if (i % 3 !== 1) spots.push([t.x + dx, 0.785, t.z + dz, pick([0, 0, 1, 2])]);
+    if (i % 2 === 0) breads.push([t.x - dx, 0.785, t.z - dz, i * 0.7]);
+  });
+  target.add(PROPS.bottles(spots));
+}
 flush();
+// plates waiting under the heat lamps, and a pizza on the oven's stone
+const prontoPass = new THREE.Group(); target.add(prontoPass);
+[["margherita", -2.05], ["carbonara", -0.2], ["diavola", 1.85], ["garlic-bread", 3.8], ["funghi", 4.2], ["fried-olives", 5.95]].forEach(([d, x], i) => { const m = PROPS.dish(d); m.position.set(x, 1.082, -5.5 - (i % 2) * 0.12); prontoPass.add(m); });
+{ const m = PROPS.dish("margherita"); m.position.set(OX + 0.36, 1.046, MOUTH_Z + 0.08); prontoPass.add(m); }
 
 /* ---------- lights ---------- */
 const hemi = new THREE.HemisphereLight(0xffe0b0, 0x3a2412, 0.85); scene.add(hemi);
@@ -649,13 +667,8 @@ const G = {
   hatCrown: new THREE.CylinderGeometry(0.085, 0.1, 0.11, 14),
   hatBrim: new THREE.CylinderGeometry(0.17, 0.17, 0.012, 18),
   glasses: new THREE.BoxGeometry(0.15, 0.03, 0.012),
-  skirt: new THREE.LatheGeometry([[0.165, 0.06], [0.19, -0.08], [0.25, -0.36]].map(([r, y]) => new THREE.Vector2(r, y)), 14),
-  plate: new THREE.CylinderGeometry(0.15, 0.11, 0.03, 12),
-  food: new THREE.SphereGeometry(0.08, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2),
-  glass: new THREE.CylinderGeometry(0.035, 0.025, 0.14, 6)
+  skirt: new THREE.LatheGeometry([[0.165, 0.06], [0.19, -0.08], [0.25, -0.36]].map(([r, y]) => new THREE.Vector2(r, y)), 14)
 };
-const FOOD = [0xd8532a, 0xe8c26a, 0x7a9a3a, 0xc23a2a, 0xe0d2b0];
-const plateMat = mat(0xfaf6ee, { roughness: 0.3 }), wineMat = mat(0x6a0f1e, { roughness: 0.2 });
 
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, map: ATLAS });
 const skirtMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, map: ATLAS, side: THREE.DoubleSide });
@@ -735,7 +748,7 @@ function drawnPerson(kind = "guest") {
   let tray = null;
   if (kind === "waiter" || kind === "butler") {
     tray = new THREE.Group();
-    for (const dx of [-0.12, 0.16]) { const p = new THREE.Mesh(G.plate, plateMat); p.position.x = dx; const f = new THREE.Mesh(G.food, mat(pick(FOOD))); f.position.set(dx, 0.02, 0); tray.add(p, f); }
+    for (const dx of [-0.16, 0.18]) { const p = PROPS.dish(pick(kind === "butler" ? PROPS.FINE : PROPS.MAINS)); p.position.x = dx; tray.add(p); }
     tray.position.set(0.1, 1.2, 0.36); tray.visible = false; g.add(tray);
   }
   const p = { g, body, hip, legL, legR, armL, armR, skirt, tray, kind, scale: o.scale, path: [], speed: kind === "guest" ? rand(1.0, 1.3) : rand(1.5, 1.8), phase: rand(0, 6), seated: false, seatY: -0.36, wait: 0 };
@@ -764,7 +777,7 @@ function dress(p) {
   const src = pick(list), m = cloneSkinned(src.scene), bone = {};
   m.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.boundingSphere = PERSON_SPHERE; } }); // a roomy sphere, so people out of shot aren't drawn
   const held = p.armR.children.slice(); held.forEach(h => h.removeFromParent()); // anything in the drawn right hand (a cigarette) moves to the real one
-  p.drawn.forEach(o => { o.removeFromParent(); o.traverse(x => { if (x.isMesh && x.geometry !== G.plate && x.geometry !== G.food) x.geometry.dispose(); }); });
+  p.drawn.forEach(o => { o.removeFromParent(); o.traverse(x => { if (x.isMesh) x.geometry.dispose(); }); });
   p.drawn = []; p.g.add(m); p.g.scale.setScalar(1); p.scale = 1; p.skirt = null;
   Object.assign(p, { real: true, model: m, hipH: src.hipH, body: bone.spine, hip: bone.hips, legL: bone.thigh_L, legR: bone.thigh_R, kneeL: bone.shin_L, kneeR: bone.shin_R, armL: bone.upperarm_L, armR: bone.upperarm_R, elbowL: bone.forearm_L, elbowR: bone.forearm_R });
   held.forEach(h => { h.position.y += 0.36; bone.forearm_R.add(h); });
@@ -856,14 +869,10 @@ let guests = [], waiters = [], orders = [];
 function setPlates(t, on) {
   t.plates.clear(); t.servedAt = on ? performance.now() / 1000 : 0; t.crumbed = false;
   if (!on) return;
+  const menu = V && V.id === "fine" ? PROPS.FINE : PROPS.MAINS;
   for (const p of t.party) {
-    const s = p.seat, k = 0.42;
-    const px = s.x + (t.x - s.x) * k + (t.long ? 0 : 0), pz = s.z + (t.z - s.z) * k;
-    const top = t.top || 0.8, pl = new THREE.Mesh(G.plate, plateMat); pl.position.set(t.long ? (s.x + t.x) / 2 : px, top, t.long ? s.z : pz);
-    const f = dishMats.length ? new THREE.Mesh(DISH_GEO, pick(dishMats)) : new THREE.Mesh(G.food, mat(pick(FOOD)));
-    f.userData.food = true; f.position.copy(pl.position); f.position.y += dishMats.length ? 0.017 : 0.02; if (dishMats.length) f.rotation.y = rand(0, 6.3);
-    const gl = new THREE.Mesh(G.glass, wineMat); gl.position.set(pl.position.x + 0.18, top + 0.08, pl.position.z + 0.12);
-    [pl, f, gl].forEach(m => { m.castShadow = true; t.plates.add(m); });
+    const w = PROPS.place(t, p.seat), d = PROPS.dish(t.course === 3 ? "tiramisu" : t.course === 1 ? pick(PROPS.STARTERS) : pick(menu)), g = PROPS.wine();
+    d.userData.food = true; d.position.set(w.x, w.y, w.z); g.position.set(...PROPS.glassSpot(w)); t.plates.add(d, g);
   }
 }
 function seatParty(t, n, instant) {
@@ -954,7 +963,7 @@ function serviceTick(dt) {
     t.timer -= dt;
     if (t.state === "empty" && t.timer <= 0 && svcOpen && busyFrac() < svcLevel) { seatParty(t, partySize(t), false); t.state = "arriving"; }
     else if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "ordered"; t.timer = rand(4, 10); orders.push(t); }
-    else if (t.state === "eating" && t.timer < 7 && !t.crumbed && crumbsMat) { t.crumbed = true; t.plates.children.forEach(m => { if (m.userData.food && m.geometry === DISH_GEO) m.material = crumbsMat; }); }
+    else if (t.state === "eating" && t.timer < 7 && !t.crumbed) { t.crumbed = true; t.plates.children.forEach(m => { if (m.userData.food) PROPS.setDish(m, "crumbs"); }); }
     if (t.state === "eating" && t.timer <= 0) { clearParty(t); t.state = "empty"; t.timer = rand(6, 20); }
   }
   for (const w of waiters) {
@@ -1022,9 +1031,7 @@ function makeMeal(table, n, group) {
   const g = new THREE.Group(), seats = table.seats.slice(0, n);
   let cx = 0, cz = 0;
   seats.forEach(s => {
-    const px = s.x + (table.x - s.x) * 0.42, pz = s.z + (table.z - s.z) * 0.42;
-    const pl = new THREE.Mesh(G.plate, plateMat); pl.position.set(table.long ? (s.x + table.x) / 2 : px, 0.8, table.long ? s.z : pz); g.add(pl);
-    const f = new THREE.Mesh(G.food, mat(pick(FOOD))); f.position.copy(pl.position); f.position.y += 0.02; g.add(f);
+    const w = PROPS.place(table, s), d = PROPS.dish(pick(PROPS.MAINS)); d.position.set(w.x, w.y, w.z); g.add(d);
     cx += s.x; cz += s.z;
   });
   cx = table.long ? table.x : cx / n; cz /= n;
@@ -1041,10 +1048,11 @@ function makeMeal(table, n, group) {
 const VENUES = {};
 let V = null;
 function pack(id, group, walls, extra) {
+  const laid = PROPS.lay(tables, id === "fine"); group.add(laid);
   const lights = []; group.traverse(o => { if (o.isPointLight || o.isSpotLight) { o.userData.base = o.intensity; lights.push(o); } });
-  VENUES[id] = Object.assign({ id, group, walls, tables, candles: makeCandles(candleSpots, group), AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar, lights }, extra);
+  VENUES[id] = Object.assign({ id, group, walls, tables, candles: makeCandles(candleSpots, group), AX, AZ, DOOR, PASS, guests, waiters, orders, chefs, bartender, bar, lights, laid }, extra);
 }
-pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenLight, fire: fireMat, bg: 0x140d08 });
+pack("pizza", P_GROUP, P_WALLS, { meal: makeMeal(longT, 7, P_GROUP), oven: ovenLight, fire: fireMat, passFood: prontoPass, bg: 0x140d08 });
 
 /* ---------- Il Margine: marble, velvet and glass on a cliff over the harbour ---------- */
 await breathe();
@@ -1056,7 +1064,7 @@ const MC = {
   velvet: mat(0x6a1428, { roughness: 0.9 }), black: mat(0x0c0c0e, { roughness: 0.12, metalness: 0.3 }),
   stone: mat(0xd9d0c0, { roughness: 0.85 }), rock: mat(0x2a2622, { roughness: 1 }), olive: mat(0x6b7a52, { roughness: 0.9 }),
   glass: new THREE.MeshStandardMaterial({ color: 0xbcd6de, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, depthWrite: false }),
-  onyx: glow(0xf0b878), wine: glow(0xc8955a), painting: mat(0x5b4a32, { roughness: 0.8 })
+  onyx: glow(0xf0b878), wine: glow(0xc8955a)
 };
 photo(MC.velvet, "burgundy-velvet.jpg", 2, 2, 0xb04a5a);
 photo(MC.stone, "marble-bar.jpg", 0.4, 0.4, 0xe8e0d2);
@@ -1215,19 +1223,21 @@ const panelWall = (x, z, len, alongZ) => {
   part(C.brass, BOX, x + ix * 1.2, 1.02, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.04, alongZ ? len : 0.04);
   part(C.brass, BOX, x + ix * 1.2, MH - 0.2, z + iz * 1.2, 0, alongZ ? 0.04 : len, 0.06, alongZ ? len : 0.04);
 };
-const paintingAt = (x, z, ry, w, h) => {
+// the paintings: small copies of the game's own view photographs, darkened like old varnish
+const canvasOf = name => { const m = mat(0x5b4a32 + canvasOf.n++, { roughness: 0.7 }); photo(m, new URL("../art/views/web/thumb-" + name + ".jpg", import.meta.url).href, 1, 1, 0xb89a78); return m; }; canvasOf.n = 0;
+const paintingAt = (x, z, ry, w, h, name) => {
   part(C.brass, BOX, x, 2.45, z, ry, w + 0.16, h + 0.16, 0.06);
-  part(MC.painting, BOX, x + Math.sin(ry) * 0.03, 2.45, z + Math.cos(ry) * 0.03, ry, w, h, 0.04);
+  part(canvasOf(name), new THREE.PlaneGeometry(1, 1), x + Math.sin(ry) * 0.052, 2.45, z + Math.cos(ry) * 0.052, ry, w, h, 1);
   part(glow(0xffe8c0), BOX, x + Math.sin(ry) * 0.12, 2.45 + h / 2 + 0.16, z + Math.cos(ry) * 0.12, ry, w * 0.6, 0.04, 0.04);
 };
-wallGroup(MW, "left", () => { panelWall(-10.1, 0, 14.4, true); paintingAt(-9.98, 3.7, Math.PI / 2, 1.6, 0.0001 + 0.6); });
-wallGroup(MW, "right", () => { panelWall(10.1, 0, 14.4, true); paintingAt(9.98, 0.8, -Math.PI / 2, 1.4, 1.0); });
+wallGroup(MW, "left", () => { panelWall(-10.1, 0, 14.4, true); paintingAt(-9.98, 3.7, Math.PI / 2, 1.6, 0.6, "cliffs-sunset"); });
+wallGroup(MW, "right", () => { panelWall(10.1, 0, 14.4, true); paintingAt(9.98, 0.8, -Math.PI / 2, 1.4, 1.0, "vineyard-dusk"); });
 wallGroup(MW, "front", () => {
   for (const [x0, x1] of [[-10.2, -2.8], [-0.4, 10.2]]) panelWall((x0 + x1) / 2, 7.1, x1 - x0, false);
   part(MC.panel, BOX, -1.6, 3.35, 7.1, 0, 2.4, 0.5, 0.2);
   for (const dx of [-0.58, 0.58]) { part(C.woodDark, BOX, -1.6 + dx, 1.55, 7.14, 0, 1.12, 3.1, 0.1); part(C.brass, BOX, -1.6 + dx * 0.15, 1.35, 7.06, 0, 0.04, 0.6, 0.04); }
   part(glow(0xffd9a0), BOX, -1.6, 3.2, 7.0, 0, 2.0, 0.12, 0.04);
-  paintingAt(-6.4, 6.98, Math.PI, 2.0, 1.2); paintingAt(3.2, 6.98, Math.PI, 1.6, 1.0);
+  paintingAt(-6.4, 6.98, Math.PI, 2.0, 1.2, "old-town-rain"); paintingAt(3.2, 6.98, Math.PI, 1.6, 1.0, "vineyard-dusk");
 });
 
 // the cellar wall: back-lit glass case of bottles on the left wall
@@ -1236,13 +1246,9 @@ part(C.brass, BOX, -9.95, 0.12, -3.5, 0, 0.3, 0.24, 5.9); part(C.brass, BOX, -9.
 for (let z = -6.3; z <= -0.6; z += 0.95) part(C.brass, BOX, -9.88, 1.6, z, 0, 0.12, 2.9, 0.05);
 for (let y = 0.55; y <= 2.8; y += 0.45) part(MC.panelDark, BOX, -9.92, y - 0.17, -3.5, 0, 0.2, 0.03, 5.6);
 {
-  const bottleGeo = new THREE.CylinderGeometry(0.04, 0.045, 0.3, 6).rotateZ(Math.PI / 2);
   const spots = [];
-  for (let y = 0.55; y <= 2.8; y += 0.45) for (let z = -6.2; z <= -0.8; z += 0.11) if (Math.random() < 0.9) spots.push([-9.9, y - 0.1, z]);
-  const inst = new THREE.InstancedMesh(bottleGeo, new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.1 }), spots.length);
-  const m = new THREE.Matrix4(), col = new THREE.Color();
-  spots.forEach((p, i) => { m.makeTranslation(p[0], p[1], p[2]); inst.setMatrixAt(i, m); inst.setColorAt(i, col.setHex(pick([0x1d2c18, 0x3a0c14, 0x1d2c18, 0x5a3a12, 0x101010]))); });
-  M_GROUP.add(inst);
+  for (let y = 0.55; y <= 2.8; y += 0.45) for (let z = -6.2; z <= -0.8; z += 0.105) if (Math.random() < 0.92) spots.push([-10.0, y - 0.115, z, pick([0, 0, 0, 1, 1, 2, 4]), true]); // lying down, necks to the room
+  M_GROUP.add(PROPS.bottles(spots));
 }
 // the bar: onyx lit from inside, marble top, velvet stools, a mirrored back bar
 const MBX = -8.2;
@@ -1253,11 +1259,10 @@ part(MC.panelDark, BOX, -9.85, 0.55, 3.7, 0, 0.45, 1.1, 5);
 part(MC.wine, BOX, -9.97, 1.85, 3.7, 0, 0.04, 1.3, 4.6);
 for (let k = 0; k < 2; k++) part(C.brass, BOX, -9.85, 1.4 + k * 0.6, 3.7, 0, 0.36, 0.03, 4.8);
 {
-  const spots = []; for (let k = 0; k < 2; k++) for (let z = 1.5; z <= 5.9; z += 0.16) if (Math.random() < 0.8) spots.push([-9.85, 1.56 + k * 0.6, z]);
-  const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.28, 6), new THREE.MeshStandardMaterial({ roughness: 0.2 }), spots.length);
-  const m = new THREE.Matrix4(), col = new THREE.Color();
-  spots.forEach((p, i) => { m.makeTranslation(...p); inst.setMatrixAt(i, m); inst.setColorAt(i, col.setHex(pick([0xd8c48a, 0x6a3a1a, 0x2a5a3a, 0xe8e4da, 0x8a1a2a]))); });
-  M_GROUP.add(inst);
+  const spots = []; for (let k = 0; k < 2; k++) for (let z = 1.5; z <= 5.9; z += 0.13) if (Math.random() < 0.85) spots.push([-9.85 + rand(-0.05, 0.05), 1.417 + k * 0.6, z, k ? pick([0, 1, 2, 4]) : pick([3, 3, 2, 4])]);
+  M_GROUP.add(PROPS.bottles(spots));
+  const row = []; for (let z = 1.5; z <= 5.9; z += 0.12) row.push([-9.8, 1.1, z]); for (const z of [2.45, 2.57, 2.69, 5.05, 5.17]) row.push([MBX - 0.12, 1.142, z]);
+  M_GROUP.add(PROPS.glassRow(row));
 }
 for (const z of [1.8, 3.1, 4.4, 5.7]) { part(C.brass, CYL, MBX + 0.8, 0.35, z, 0, 0.05, 0.7, 0.05); part(MC.velvet, ROUND, MBX + 0.8, 0.74, z, 0, 0.44, 0.12, 0.44); }
 
@@ -1312,13 +1317,8 @@ for (const [dz, ry] of [[-0.045, 0.3], [0.05, -0.2]]) { part(food.fish, BOX, RAN
 part(food.lemon, SHELL, RANGE_X + 0.07, PAN_Y + 0.012, -2.93, 0, 0.03, 0.022, 0.024);
 // clams opening in white wine
 pan(-2.2, panCopper, C.brass); sauce(-2.2, food.oil, PAN_Y + 0.009); bits(-2.2, food.shell, SHELL, 14, [0.022, 0.012, 0.018], PAN_Y + 0.016, 0.095); bits(-2.2, food.herb, SPH, 6, [0.01, 0.005, 0.01], PAN_Y + 0.03);
-// copper pans hung by their handles from a rail on the tiles
+// the rail on the tiles that the copper pans hang from (js/props3d.js)
 part(C.steel, CYL, 9.93, 2.36, -4.3, 0, 0.02, 4.4, 0.02, Math.PI / 2);
-[0.15, 0.12, 0.14, 0.1, 0.15, 0.12, 0.13].forEach((r, i) => {
-  const z = -6.15 + i * 0.6, top = 2.31 - 0.12, m = i % 3 === 2 ? panSteel : panCopper;
-  part(C.brass, BOX, 9.95, (2.36 + top) / 2, z, 0, 0.01, 2.36 - top, 0.024);
-  part(m, ROUND, 9.955, top - r, z, 0, r * 2, 0.034, r * 2, 0, Math.PI / 2);
-});
 // heat lamps over the pass: an enamel dome lit inside, a bright bulb, a soft cone of light and a real spotlight on the plates
 const domeIn = new THREE.MeshBasicMaterial({ color: 0xffd9a0, side: THREE.BackSide }), domeOut = mat(0x1e2b24, { roughness: 0.4, metalness: 0.35 });
 const shaftTex = canvasTex(64, (x, n) => { const g = x.createLinearGradient(0, 0, 0, n); g.addColorStop(0, "rgba(255,255,255,.5)"); g.addColorStop(0.3, "rgba(255,255,255,.14)"); g.addColorStop(0.75, "rgba(255,255,255,.03)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); });
@@ -1336,12 +1336,10 @@ for (const z of [-6.1, -4.8, -3.5, -2.2]) {
   M_GROUP.add(s, s.target);
 }
 { const s = new THREE.SpotLight(0xfff0dc, 4, 4, 1.05, 0.9, 1.4); s.position.set(9.5, 2.5, -4.4); s.target.position.set(9.5, 0.9, -4.4); M_GROUP.add(s, s.target); } // under the hood, on the pans
-// plates waiting at the pass, ChatGPT's dishes seen from above (Il Margine's menu: no pizza)
+// plates waiting at the pass, from Il Margine's menu: no pizza
 const passFood = new THREE.Group(); M_GROUP.add(passFood);
 [["agnolotti", -6.0], ["prawn-linguine", -5.3], ["market-fish", -4.55], ["steak", -3.8], ["carbonara", -3.05], ["tiramisu", -2.35]].forEach(([d, z], i) => {
-  const x = KX + (i % 2 ? 0.08 : -0.08), pl = new THREE.Mesh(G.plate, plateMat), f = new THREE.Mesh(DISH_GEO, plateMat);
-  pl.position.set(x, 1.095, z); f.position.set(x, 1.112, z); f.rotation.y = rand(0, 6.3); pl.scale.set(1.15, 1, 1.15); f.scale.set(1.15, 1, 1.15); f.visible = false; pl.castShadow = pl.receiveShadow = f.receiveShadow = true;
-  dishMat(d, m => { f.material = m; f.visible = true; }); passFood.add(pl, f);
+  const m = PROPS.dish(d); m.position.set(KX + (i % 2 ? 0.08 : -0.08), 1.082, z); passFood.add(m);
 });
 
 // the private room: a finished wall to the dining room (panelled below, glazed above in brass, a doorway with an architrave),
@@ -1363,7 +1361,7 @@ wallGroup(MW, "privL", () => {
 });
 wallGroup(MW, "privB", () => {
   panelWall(7.65, 2.6, 4.9, false);
-  paintingAt(7.65, 2.72, 0, 1.5, 0.8);
+  paintingAt(7.65, 2.72, 0, 1.5, 0.8, "harbour-golden-hour");
 });
 
 // the piano, played through service: a concert grand in gloss black, lid up on its prop, the bench before the keys.
@@ -1424,22 +1422,22 @@ function vchair(x, z, ry) {
   part(MC.velvet, BOX, x - Math.sin(ry) * 0.23, 0.85, z - Math.cos(ry) * 0.23, ry, 0.5, 0.7, 0.08);
   for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) part(C.brass, CYL, x + a, 0.21, z + b, 0, 0.035, 0.42, 0.035);
 }
-const posyM = [mat(0xf2f0ea, { roughness: 0.8 }), mat(0xd86a7a, { roughness: 0.8 })];
+const vases = []; // where the posies stand; the vases come with the props
 function roundTable(tx, tz, n, r) {
-  const t = { x: tx, z: tz, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group() };
+  const t = { x: tx, z: tz, seats: [], party: [], state: "empty", timer: rand(0, 10), plates: new THREE.Group(), reach: 0.505 };
   part(C.cloth, ROUND, tx, 0.76, tz, 0, r * 2, 0.04, r * 2);
   part(C.cloth, CYL, tx, 0.39, tz, 0, r * 2 - 0.04, 0.74, r * 2 - 0.04);
   const d = r + 0.32;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (n === 2 ? 0 : Math.PI / n); t.seats.push(seatAt(tx + Math.sin(a) * d, tz + Math.cos(a) * d, tx, tz)); }
   t.seats.forEach(s => vchair(s.x, s.z, s.ry));
-  candle(tx - 0.1, tz); part(posyM[0], SPH, tx + 0.12, 0.86, tz, 0, 0.14, 0.12, 0.14); part(posyM[1], SPH, tx + 0.16, 0.9, tz + 0.03, 0, 0.08, 0.07, 0.08);
+  candle(tx - 0.1, tz); PROPS.posy(part, tx + 0.09, 0.78, tz); vases.push([tx + 0.09, 0.78, tz]);
   M_GROUP.add(t.plates); tables.push(t);
   return t;
 }
 // the terrace: marble bistro tables on iron, iron chairs, out in the air over the harbour
 const ironM = mat(0x1c1b1a, { roughness: 0.5, metalness: 0.5 });
 function bistro(tb) {
-  const tx = tb.X, tz = tb.Z, t = newTable(tb, tx, tz);
+  const tx = tb.X, tz = tb.Z, t = newTable(tb, tx, tz, { reach: 0.4 });
   part(ironM, CYL, tx, 0.37, tz, 0, 0.06, 0.74, 0.06); part(ironM, CYL, tx, 0.02, tz, 0, 0.45, 0.04, 0.45); part(C.marble, ROUND, tx, 0.75, tz, 0, 0.78, 0.03, 0.78);
   t.seats = [seatAt(tx - 0.62, tz, tx, tz), seatAt(tx + 0.62, tz, tx, tz)];
   for (const s of t.seats) { part(ironM, BOX, s.x, 0.45, s.z, s.ry, 0.42, 0.04, 0.42); part(ironM, BOX, s.x - Math.sin(s.ry) * 0.2, 0.72, s.z - Math.cos(s.ry) * 0.2, s.ry, 0.42, 0.5, 0.03); for (const [a, b] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) part(ironM, CYL, s.x + a, 0.22, s.z + b, 0, 0.03, 0.44, 0.03); }
@@ -1447,7 +1445,7 @@ function bistro(tb) {
 }
 let privT = null;
 for (const tb of PLAN_OF("fine")) {
-  if (tb.room === "bar") { const t = newTable(tb, MBX, tb.Z, { top: 1.14 }); t.seats = [-0.65, 0.65].map(dz => ({ x: MBX + 0.8, z: tb.Z + dz, ry: -Math.PI / 2, y: -0.05, taken: null })); M_GROUP.add(t.plates); tables.push(t); continue; }
+  if (tb.room === "bar") { const t = newTable(tb, MBX, tb.Z, { top: 1.145, reach: 0.51 }); t.seats = [-0.65, 0.65].map(dz => ({ x: MBX + 0.8, z: tb.Z + dz, ry: -Math.PI / 2, y: -0.05, taken: null })); M_GROUP.add(t.plates); tables.push(t); continue; }
   if (tb.room === "terrace") { bistro(tb); continue; }
   const t = roundTable(tb.X, tb.Z, tb.seats, tb.W / 2); t.id = tb.id; t.room = tb.room; t.key = "";
   if (tb.room === "private") privT = t;
@@ -1577,6 +1575,7 @@ function applyPhase(ph) {
   if (V.pianist) V.pianist.g.visible = phase === "service" && svcOpen;
   V.candles.flames.visible = V.candles.halos.visible = phase === "service" || phase === "meal";
   if (V.passFood) V.passFood.visible = phase !== "closed";
+  V.laid.visible = phase !== "close"; // cleared for the wipe-down, laid again for tomorrow
   lightK = P.k; V.lights.forEach(l => { l.intensity = l.userData.base * lightK; });
   levels();
   renderer.toneMappingExposure = P.exp;
@@ -1747,4 +1746,5 @@ window.ROOM3D = {
   cams: () => Object.keys(V.cams),
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
+PROPS.dressRooms({ pizza: P_GROUP, fine: M_GROUP, vases, breads }).then(() => { renderer.shadowMap.needsUpdate = true; }, () => {}); // the counters stay bare if the models can't load
 dispatchEvent(new Event("room3d-ready"));
