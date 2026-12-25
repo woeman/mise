@@ -292,12 +292,21 @@ function decorTab(){const r=rid(),d=st.m.decor[r],amb=M.ambience(st,r),nw=M.netW
  <section class="w-card"><h4>Upgrades</h4>${M.DECOR.map(([k,n,hint])=>{const lv=d[k]||0,cost=M.decorCost(r,lv);return`<div class="g-dec"><div><b>${n}</b><span>${hint}</span><span class="g-dots5">${[1,2,3,4].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span></div>${lv<4?`<button class="w-btn g-buy" data-k="${k}">${m0(cost)}</button>`:`<span class="g-max">Top level</span>`}</div>`}).join("")}
  <p class="small mute">Paid from cash at bank (${m0(cash)}) and recorded as fit-out, an asset, so it adds to net worth. Costs are game numbers.</p></section>
  ${r=="fine"?viewCard():""}<section class="w-card g-silly"><h4>Big ideas</h4>${cls?`<p class="small">Fantasy unlocks are switched off in class mode, so the classroom version stays realistic. Turn class mode off under More to see them.</p>`:
-  Object.entries(M.UNL).map(([k,u])=>{const own=st.m.unl[r][k],on=own===1,ok=nw>=u.need;return`<div class="g-unl ${k}${on?" on":""}"><div class="g-unlart">${k=="orca"?"🐋":"🌕"}</div><div><b>${u.n}</b><p class="small">${esc(u.d[r])}</p><p class="small mute">Fantasy unlock. Costs ${kf(u.cost[r])}, then ${kf(u.upkeep)} a week to run.</p>
+  Object.entries(M.UNL).map(([k,u])=>{const own=st.m.unl[r][k],on=own===1,ok=nw>=u.need;return`<div class="g-unl ${k}${on?" on":""}"><button class="g-unlart" data-see="${k}" ${own?`aria-label="See ${esc(u.n)}"`:`disabled aria-label="${esc(u.n)}"`}><img src="${EPIC.src(k)}" alt="" loading="lazy"></button><div><b>${u.n}</b><p class="small">${esc(u.d[r])}</p><p class="small mute">Fantasy unlock. Costs ${kf(u.cost[r])}, then ${kf(u.upkeep)} a week to run.</p>
    ${own?`<div class="w-row"><b>${on?"On":"Switched off"}</b><button class="w-toggle ${on?"on":""}" data-tog="${k}" aria-pressed="${on}" aria-label="${u.n}"><i></i></button></div>`:ok?`<button class="w-btn full g-unlb" data-u="${k}">Buy for ${kf(u.cost[r])}</button>`:`<div class="g-bar"><i style="width:${Math.max(2,Math.min(100,nw/u.need*100))}%"></i></div><p class="small mute">Unlocks at ${kf(u.need)} net worth (you have ${kf(nw)}).</p>`}</div></div>`}).join("")}</section></div>`);
  const v=V();v.querySelectorAll(".g-buy").forEach(b=>twoTap(b,"Tap again to buy",()=>{M.buyDecor(st,r,b.dataset.k);save();toast("Done. The room looks better already.");decorTab()}));
- v.querySelectorAll(".g-unlb").forEach(b=>twoTap(b,"Tap again. Really?",()=>{M.buyUnlock(st,r,b.dataset.u);save();toast("It's happening. Check the cameras.");decorTab()}));
+ v.querySelectorAll(".g-unlb").forEach(b=>twoTap(b,"Tap again. Really?",()=>{M.buyUnlock(st,r,b.dataset.u);save();decorTab();reveal(b.dataset.u)}));
+ v.querySelectorAll("[data-see]").forEach(b=>b.onclick=()=>reveal(b.dataset.see));
  v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{M.toggleUnlock(st,r,b.dataset.tog);save();decorTab()});
  v.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{st.m.view=b.dataset.view;save();window.ROOM3D&&ROOM3D.setView&&ROOM3D.setView(st.m.view);toast("The view is changed. Have a look on the cameras.");decorTab()})}
+
+/* the big moment when an unlock is bought (and again from its picture): the film still, full screen, coming up out of the dark */
+function reveal(k){const u=M.UNL[k],r=rid(),el=document.createElement("div"),from=document.activeElement;el.className="ep-rev";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label",u.n);
+ el.innerHTML=`<div class="ep-art" aria-hidden="true"></div><div class="ep-txt"><p class="kx-kick">Now at ${REST[r].name}</p><h2 class="kx-name">${u.n}</h2><p class="kx-blurb">${esc(u.d[r])}</p><a class="kx-go" href="#sam-cams">See the cameras<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><button class="ep-x">Back to decor</button></div>`;
+ document.body.append(el);EPIC.paint(el.querySelector(".ep-art"),k);
+ const key=e=>{if(e.key==="Escape")close();else if(e.key==="Tab"){const f=[...el.querySelectorAll("a,button")],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}};
+ const close=()=>{el.remove();removeEventListener("keydown",key);removeEventListener("hashchange",close);const b=from!==document.body&&from.isConnected?from:V().querySelector(`[data-see="${k}"]`);b&&b.focus({preventScroll:true})};
+ addEventListener("keydown",key);addEventListener("hashchange",close);el.querySelector(".ep-x").onclick=close;el.querySelector(".kx-go").focus({preventScroll:true})}
 
 /* ---------- the More tab: books, lessons, settings ---------- */
 function moreTab(){const w=st.weeks[0],cls=st.m.classMode;
@@ -321,19 +330,17 @@ function passCard(){if(!PASS.isNew(st))return"";const I=PASS.issue();
 function passTab(){shell(`<div class="pad">${PASS.html(st)}</div>`);PASS.markRead(st);save()}
 
 /* ---------- router ---------- */
-/* ---------- the title page (#sam): the name on dark, the 3D kitchen at work beside it, one gold button, the two restaurants ---------- */
-const TP_POSTER="art/title-concepts/web/open-kitchen.jpg";
+/* ---------- the title page (#sam): the name over a film still of the cliffside restaurant (js/epic.js), one gold button, the two restaurants ---------- */
 function title(){stop();tab="title";document.body.classList.add("tp-on");const a=welcome&&!welcome.first&&welcome.away?welcome.away:null;if(a)welcome=null;
  const now=Date.now(),stat=x=>SAM.status(st,x,now),live=RIDS.some(x=>st.r[x].cur&&stat(x).open);
  const soon=RIDS.map(x=>SAM.nextOpen(st,x,now)).filter(Boolean).reduce((m,n)=>!m||n.t<m.t?n:m,null),prep=!live&&soon&&soon.t-now<3*36e5;
  const go=live?"Watch service":prep?"Watch the prep":"Enter";
  const ven=x=>{const s=stat(x),t=s.open?"Open now":s.shut?"Closed tonight":(s.label.split(" · ")[1]||s.label).replace(/^opens (today )?/,(m,t)=>t?"Opens ":"").replace(/^tomorrow/,"Tomorrow");
   return`<a class="tp-ven" href="#sam-${x}"><b>${REST[x].name}</b><span><i class="${s.open?"on":""}" aria-hidden="true"></i>${esc(t)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`};
- V().innerHTML=`<div class="tp">
+ V().innerHTML=`<div class="tp"><div class="tp-scene" aria-hidden="true"></div>
   <div class="tp-col">
    <div class="tp-head"><div class="tp-nw"><span>Net worth</span><b>${kf(M.netWorth(st))}</b></div>${askBtn()}${musicBtn()}</div>
    <div class="tp-mid"><h1 class="tp-name" aria-label="Mise">M<span class="tp-i">ı</span>se</h1><p class="tp-tag">Run two Italian restaurants.</p></div>
-   <div class="tp-scene" aria-hidden="true"><img class="tp-poster" src="${TP_POSTER}" alt="" decoding="async"><div class="tp-3d" id="tp3d"></div></div>
    <div class="tp-act">
     <a class="tp-go" href="#sam-${st.m.home||"cams"}"><span>${go}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
     ${a&&a.services?`<p class="tp-away"><img src="${AWAY_ART}${awayScene(a)}.webp" alt="" width="64" height="36"><span>While you were away: ${n0(a.covers)} guests, ${m0(a.rev)}</span></p>`:""}
@@ -341,12 +348,7 @@ function title(){stop();tab="title";document.body.classList.add("tp-on");const a
     <nav class="tp-vens" aria-label="Your restaurants">${ven("fine")}${ven("pizza")}</nav>
    </div></div></div>`;
  const v=V();bindMusic();MUSIC.start();setMood();
- const box=v.querySelector("#tp3d"),scene=v.querySelector(".tp-scene");
- if(!window.ROOM3D_FAILED)mount3d(box,"title","fine",()=>{}); // without WebGL the photo stays
- const shown=()=>scene.classList.add("live");if(window.ROOM3D)setTimeout(shown,400);else addEventListener("room3d-ready",()=>setTimeout(shown,400),{once:true});
- const tick=()=>{if(!window.ROOM3D)return;const r="fine",R=st.r[r],on=!!(R.cur&&SAM.status(st,r).open),sh=SAM.syd(Date.now());
-  ROOM3D.setService({venue:r,open:on,level:on?.6:0,phase:on?"service":"prep",hour:sh.h+sh.m/60})};
- tick();addEventListener("room3d-ready",tick,{once:true});every(tick,60000);every(()=>U.sync(),15000)}
+ EPIC.paint(v.querySelector(".tp-scene"),"title");every(()=>U.sync(),15000)}
 function show(t){stop();document.body.classList.remove("tp-on");tab=t;({cams,floor:floorTab,menu:menuTab,staff:staffTab,decor:decorTab,more:moreTab,pass:passTab})[t]();MUSIC.start();setMood();every(()=>{U.sync();refreshTop();setMood()},15000)}
 function route(h){const m=h.match(/^sam(?:-(cams|floor|menu|staff|decor|more|pass|fine|pizza|title))?$/);if(!m)return false;
  U.sync();st=U.st;M.ensure(st);const a=U.takeAway();if(a.first||(a.away&&a.away.services))welcome=a;document.body.classList.add("warm");
