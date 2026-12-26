@@ -100,7 +100,8 @@ function start(s) {
   shot = s; since = 0; if (s.do) s.do(); boss.walls = s.walls || null;
   if (s.cap) say(s.cap); const key = s.k || (R.V.id === "fine" ? "dining" : "dining");
   if (s.live) { s.mid = s.live.at(new V3()).clone(); s.hold = s.mid.clone(); }
-  move(0); if (key !== start.key || s.cut) { start.key = key; } ROOM3D.setCam(key); R.film.lens.on = !R.film.lens.off; trimAt = 0;
+  move(0); if (key !== start.key || s.cut) { start.key = key; } ROOM3D.setCam(key); if (s.live && s.live.id === "chef0" && R.V.id === "pizza") R.film.u.glow.value *= 0.3; // up against the fire, the glow would swallow him
+  R.film.lens.on = !R.film.lens.off; trimAt = 0;
   R.film.u.tint.value.set(...(s.tint || s.live && s.live.tint && s.live.tint.map(v => v < 0.6 ? v * 0.72 : v) || [1, 1, 1]));
 }
 let trimAt = 0;
@@ -113,7 +114,8 @@ function move(dt) {
   sway += dt; const h = s.still ? 0 : 1; eye[0] += Math.sin(sway * 0.61) * 0.007 * h; eye[1] += Math.sin(sway * 0.83 + 2) * 0.006 * h; near = s.near || 0.2;
 }
 function lost() { // a found shot whose subject has left, or gone behind something
-  const s = shot, m = s.live; if (!m || since < 2.5 || s.d - since < 3.5) return false;
+  const s = shot, m = s.live; if (!m || since < 1.3 || s.d - since < 0.8) return false;
+  if (!m.over && people().some(p => { if (!p.g.visible || (m.party || []).includes(p)) return false; const x = p.g.position.x - eye[0], z = p.g.position.z - eye[2], d = Math.hypot(x, z), lx = see[0] - eye[0], lz = see[2] - eye[2], L = Math.hypot(lx, lz); return d < Math.min(1.35, L - 0.7) && (x * lx + z * lz) / d / L > 0.94; })) return true; // somebody has stopped in front of the lens
   if (m.party && !m.fixed && !m.party.some(p => p.g.visible && p.g.parent)) return true;
   return m.moving ? !!(m.done && m.done() && (s.gone = (s.gone || 0) + 0.033) > 2.2) : m.at(new V3()).distanceTo(s.hold) > 1.2;
 }
@@ -174,7 +176,7 @@ function step(ms) {
   move(dt); clearLens(); trimAt += dt; if (trimAt > 1.6 && !shot.live) { trimAt = 0; R.lite.trim(R.V.group); }
   if (!cutting && !turning && dipTo === 0) {
     if (since >= shot.d) { if (queue.length) cutting = 1; else endChapter(); }
-    else if (shot.live && lost()) { queue.unshift({ ...shot, live: null, d: shot.d - since, cap: null, do: null }); cutting = 1; }
+    else if (shot.live && lost()) { const more = shot.d - since; if (more > 2.4 || !queue.length) queue.unshift({ ...shot, live: null, d: more, cap: null, do: null }); else queue[0] = { ...queue[0], d: queue[0].d + more }; cutting = 1; }
   }
 }
 
@@ -194,7 +196,7 @@ const kit = { night, moment, say,
   get V() { return R.V; }, get blake() { return R.blake; }, get LIFE() { return R.LIFE; }, get t() { return R.clock.elapsedTime; }, ask: (t, k, w) => R.ask(t, k, w),
   // one waiter fewer on the floor, and one more again
   short() { const w = R.V.waiters; if (w.length > 2) { const p = w.pop(); p.g.visible = false; p.path = []; p.job = p.visit = null; kit.away = p; } },
-  back() { const p = kit.away; if (!p) return; kit.away = null; kit.late = p; p.g.position.set(R.V.DOOR.x, 0, R.V.DOOR.z); p.g.visible = true; p.path = R.route(R.V.DOOR, p.home); R.V.waiters.push(p); },
+  back() { if (!kit.away) kit.short(); const p = kit.away; if (!p) return; kit.away = null; kit.late = p; p.g.position.set(R.V.DOOR.x, 0, R.V.DOOR.z); p.g.visible = true; p.path = R.route(R.V.DOOR, p.home); R.V.waiters.push(p); },
   busy: test => R.V.tables.filter(t => t.party.length > 1 && t.party.every(p => p.seated && p.real) && t.room === "dining" && (!test || test(t))),
   // the table a chapter is about: picked once somebody suitable is sitting there, and kept while they stay
   chosen(test) { let t = null; return () => { if (!t || !t.party.length || !t.party.every(p => p.seated)) t = kit.busy(test)[0] || kit.busy()[0] || null; return t; }; },
