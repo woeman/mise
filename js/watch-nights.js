@@ -4,6 +4,7 @@
    every time. Room positions are in metres: x across, z from the terrace or the kitchen (minus) to the street (plus). */
 window.WATCH_NIGHTS = K => {
 const s = (d, p, l, f, more) => ({ d, p, l, f, ...more }), f = (d, find, more) => ({ d, find, ...more });
+const takings = N => `${SAM.REST[N.rid].name} | ${N.svc.covers} guests, $${Math.round(N.svc.rev).toLocaleString("en-AU")}`; // the night's own books
 const FOOD = "p\\d|p[BTPL]", TABLE = "t\\d", ONE_SHORT = function oneShort(st) { for (const r of SAM.RIDS) MISE.setRoster(st, r, "busy", "waiter", st.m.roster[r].busy.waiter - 1); };
 const out = { k: "terrace" }, town = { k: "street" }, glass = { walls: { back: true } };
 
@@ -23,13 +24,11 @@ const margine = () => {
       s(9, [[5.6, 1.78, 3.1], [5.62, 1.6, 3.7]], [[7.7, 0.95, 4.9]], [50, 46], { o: 0.5 }),
       s(8, [[6.0, 2.35, 6.7], [6.5, 2.1, 6.75]], [[7.7, 0.85, 4.6]], [50, 46], { o: 0.5 }),
       s(10, [[-5.0, 1.5, -6.1], [-4.8, 1.45, -4.2]], [[-1.2, 1.25, 4], [-0.4, 1.15, 4]], [42], { o: 0.4 }) ] },
-    { title: "Doors", night: N, from: 17.02, rate: 17, cap: "5:00 pm | One waiter short", setup: K.short, shots: [
-      s(8, [[-1.3, 1.62, 1.6], [-1.5, 1.55, 2.9]], [[-1.6, 1.35, 7]], [38, 34], { o: 0.6 }),
-      f(9, ["arr", TABLE]),
+    { title: "Doors", night: N, from: 17.25, rate: 17, cap: "5:15 pm | One waiter short", setup: K.short, shots: [
       s(9, [[-5.3, 1.65, 0.5], [-5.55, 1.55, 1.5]], [[-9.1, 1.35, 4.2]], [44, 40], { o: 0.5 }),
       f(8, ["bartender"], { in: ["bar"] }),
       f(8, ["arr", TABLE]),
-      s(10, [[-3.3, 1.5, -3.1], [-2.3, 1.5, -3.7]], [[0.6, 1.5, -14], [1.6, 1.5, -14]], [40, 36], { o: 0.4, z: [0, 1.2, -9.2] }),
+      s(10, [[-3.3, 1.5, -3.1], [-2.3, 1.5, -3.7]], [[0.6, 0.85, -14], [1.6, 0.8, -14]], [36, 33], { o: 0.4, z: [0, 1, -9.2] }),
       f(8, [TABLE]),
       f(8, ["w", "arr", TABLE]),
       s(11, [[0.2, 3.15, 6.7], [-0.4, 2.8, 5.2]], [[0, 1.05, -3.6]], [50, 46], { o: 0.15 }) ] },
@@ -60,6 +59,12 @@ const margine = () => {
       f(4, ["chef0", "chef1"], { in: ["kitchen"] }), f(4.5, ["w", "pass"], { in: ["dining", "kitchen"] }), f(3.5, [FOOD]), f(4, ["tB"], { in: ["bar"] }), f(4, [TABLE]), f(3.5, ["pianist"]),
       f(4, ["pass"], { in: ["kitchen"] }), f(4.5, ["blake"]), f(4, [TABLE]),
       s(9, [[-9.3, 3.0, 0.6], [-8.0, 2.6, -0.2]], [[2.4, 0.7, -1.2]], [48], { o: 0.18 }) ] },
+    { title: "Across town", night: K.night("pizza", "rain", "", ONE_SHORT), from: 20.55, rate: 24, weather: "cloud", cap: "Meanwhile, across town | Trattoria Pronto", shots: [
+      s(8, [[9.8, 1.8, 14.6], [6.6, 1.65, 14.2]], [[-10, 2.4, 11.4], [-10, 2.2, 11]], [44], { ...town, o: 0.2 }),
+      s(7, [[-1.6, 1.62, -2.2], [-2.8, 1.52, -3.0]], [[-5.1, 1.15, -5.7]], [42, 38], { o: 0.5, tint: [0.84, 0.82, 0.8] }),
+      f(5, ["chef0"], { in: ["oven"] }), f(5, [TABLE]), f(4, [FOOD]),
+      s(8, [[6.95, 1.75, 6.3], [6.95, 1.6, 4.4]], [[8.2, 0.95, -1]], [44], { o: 0.4, z: [8.1, 0.9, 2.2] }),
+      f(5, ["w", TABLE]), f(5, ["bartender"], { in: ["bar"] }) ] },
     { title: "Rain", night: N, from: 20.8, rate: 12, weather: "rain", cap: "8:50 pm | Rain", shots: [
       s(11, [[-1.4, 1.5, -3.2], [-1.0, 1.5, -4.2]], [[1.2, 1.35, -9]], [42, 38], { o: 0.5, z: [0.4, 1.4, -7] }),
       s(10, [[-2.4, 1.75, -8.0], [-1.0, 1.7, -8.2]], [[2.6, 0.9, -14], [3.6, 0.9, -14]], [50, 46], { ...out, o: 0.2 }),
@@ -75,7 +80,7 @@ const margine = () => {
       { ...f(8, [FOOD], { mine: () => table }) },
       { ...f(9, [TABLE], { mine: () => table }), do() { K.toast(table); } } ] },
     { title: "The room breathes out", night: N, from: 21.35, rate: 17, weather: "cloud", cap: "9:20 pm | The late shift walks in", setup: K.back, shots: [
-      s(8, [[-1.2, 1.65, 1.8], [-1.4, 1.6, 2.6]], [[-1.6, 1.3, 7]], [38, 35], { o: 0.6 }),
+      f(7, ["late", "blake"]),
       f(8, ["pianist"]),
       { ...f(8, [TABLE]), do() { K.busy().slice(0, 4).forEach(K.toast); } },
       s(10, [[3.5, 1.65, 6.45], [3.75, 1.6, 5.6]], [[7.7, 1.05, 4.7]], [40, 37], { o: 0.4 }),
@@ -95,13 +100,13 @@ const margine = () => {
       s(11, [[-3.0, 1.5, 5.9], [-3.3, 1.42, 4.5]], [[-5.3, 1.05, 4.6], [-5.3, 1.1, 3.9]], [42, 38], { o: 0.6 }),
       s(12, [[1.6, 1.5, 2.2], [0.4, 1.48, -1.0]], [[-1.0, 1.35, -8], [-0.4, 1.4, -10]], [42], { o: 0.3, z: [-0.8, 1, -4] }),
       s(13, [[-4.6, 2.2, -9.4], [-1.4, 2.1, -9.9]], [[1, 0.5, -24], [4, 0.4, -24]], [37, 32], { ...out, o: 0.045, z: [2, 0, -110] }),
-      s(20, [[1.2, 2.0, -12.6], [1.4, 2.6, -15.4], [1.8, 3.6, -19]], [[0, 1.6, -4], [0, 1.9, -4]], [42, 46], { ...glass, o: 0.15, cap: "Il Margine" }) ] }
+      s(20, [[1.2, 2.0, -12.6], [1.4, 2.6, -15.4], [1.8, 3.6, -19]], [[0, 1.6, -4], [0, 1.9, -4]], [42, 46], { ...glass, o: 0.15, cap: takings(N) }) ] }
   ];
 };
 
 /* ---------- Trattoria Pronto: festival Saturday, two hundred through the door ---------- */
 const pronto = () => {
-  const N = K.night("pizza", "fest", "12", ONE_SHORT); let table = null;
+  const N = K.night("pizza", "fest", "12", ONE_SHORT), F = N; let table = null;
   const AISLE = s(5, [[5.6, 1.55, 5.6], [5.5, 1.5, 3.4]], [[-1, 0.95, -2], [-1.6, 0.95, -3]], [44], { o: 0.45 });
   return [
     { title: "The street", night: N, from: 17.1, rate: 10, cap: "Festival Saturday | Trattoria Pronto", shots: [
@@ -109,7 +114,6 @@ const pronto = () => {
       s(8, [[-6.4, 1.6, 15.8], [-3.6, 1.6, 15.2]], [[-0.4, 1.75, 8], [1.6, 1.75, 8]], [44], { ...town, o: 0.35 }),
       s(8, [[8.6, 1.65, 10.4], [7.0, 1.6, 9.9]], [[-6, 1.75, 10.6]], [42, 38], { ...town, o: 0.4 }) ] },
     { title: "Doors", night: N, from: 17.4, rate: 26, cap: "No bookings", shots: [
-      s(7, [[4.6, 1.65, 3.4], [4.9, 1.6, 4.4]], [[5.6, 1.35, 8]], [44], { o: 0.5 }),
       f(6, ["arr", TABLE]),
       s(7, [[-3.0, 1.62, -2.2], [-3.3, 1.56, -3.0]], [[-5.1, 1.2, -5.7]], [44], { o: 0.6, tint: [0.86, 0.85, 0.84] }),
       f(5, [FOOD]), f(6, ["arr", "w", TABLE]),
@@ -138,6 +142,7 @@ const pronto = () => {
       { ...f(9, [TABLE], { mine: () => table }), do() { K.cheer(table); setTimeout(() => K.busy(t => t !== table && Math.hypot(t.x - table.x, t.z - table.z) < 4.5).forEach(K.cheer), 900); } },
       { ...f(7, [TABLE]), do() { K.busy().slice(0, 6).forEach(K.toast); } } ] },
     { title: "Third sitting", night: N, from: 21.2, rate: 26, cap: "The third sitting", setup: K.back, shots: [
+      f(5, ["late", "w"]),
       s(8, [[7.05, 1.7, 6.6], [7.0, 1.6, 4.6]], [[8.2, 0.95, -1]], [42], { o: 0.5, z: [8.1, 0.9, 2.4] }),
       f(6, ["tL"], { in: ["long"] }), f(6, ["w", TABLE]), f(5, [FOOD]),
       s(8, [[-5.8, 1.7, 5.4], [-5.7, 1.6, 3.6]], [[-9, 1.35, -1]], [44], { o: 0.4 }),
@@ -148,7 +153,7 @@ const pronto = () => {
     { title: "The street, late", night: K.night("pizza", "rain", "12"), from: 24.2, phase: "closed", rate: 4, weather: "rain", shots: [
       s(10, [[9.2, 1.6, 12.4], [6.4, 1.55, 12.5]], [[-12, 2.2, 13]], [44], { ...town, o: 0.25 }),
       s(9, [[-4.6, 1.7, 15.6], [-2.2, 1.65, 15.4]], [[0.8, 1.8, 7.4], [2.8, 1.8, 7.4]], [44], { ...town, o: 0.35 }),
-      s(16, [[10.6, 2.2, 15.4], [12.6, 3.4, 16.4]], [[-16, 3.8, 12.6]], [44, 48], { ...town, o: 0.15, cap: "Trattoria Pronto" }) ] }
+      s(16, [[10.6, 2.2, 15.4], [12.6, 3.4, 16.4]], [[-16, 3.8, 12.6]], [44, 48], { ...town, o: 0.15, cap: takings(F) }) ] }
   ];
 };
 
@@ -190,20 +195,26 @@ const after = () => {
 /* ---------- what the profits bought: the orca, and the moon ---------- */
 const dream = () => {
   const N = K.night("fine", "none"), P = K.night("pizza", "none");
+  const whale = (k, y = 1.5) => () => { const w = K.whale; if (!w) return null; return [w.at.x * k, y + (w.at.y - y) * k, -1.85]; }; // the camera turns to it, this much of the way
   return [
-    { title: "The tank", night: N, from: 20.4, rate: 16, unlock: "orca", cap: "What the profits bought", shots: [
+    { title: "The tank", night: N, from: 20.4, rate: 16, unlock: ["orca"], cap: "What the profits bought", shots: [
       s(13, [[-6.6, 1.5, 2.2], [-3.6, 1.55, 2.6]], [[-0.6, 1.45, -2]], [44], { o: 0.3 }),
-      s(15, [[0.6, 1.55, 3.1], [-0.4, 1.5, 1.9]], [[0, 1.45, -2]], [44, 40], { o: 0.35 }),
+      s(16, [[-2.6, 1.5, 2.5], [2.4, 1.5, 2.5]], [[0, 1.45, -2]], [40, 36], { o: 0.4, eye: whale(0.75) }),
       f(8, [TABLE]),
-      s(15, [[3.4, 1.4, 0.9], [-0.6, 1.4, 0.75]], [[1.6, 1.4, -2], [-2.0, 1.4, -2]], [48], { o: 0.4 }),
-      s(12, [[-6.8, 2.2, -5.6], [-5.2, 2.0, -5.2]], [[0.6, 1.3, -1.6]], [46], { o: 0.25 }) ] },
-    { title: "Pronto goes to the moon", night: P, from: 20.6, rate: 16, unlock: "moon", cap: "Then Pronto moved", shots: [
+      s(16, [[0.9, 2.1, 5.6], [0.2, 2.25, 4.9]], [[0, 2.0, -1.9]], [48], { o: 0.18, do() { K.whale && K.whale.soon(); }, eye: whale(0.35, 2.2) }), // the leap
+      s(14, [[3.4, 1.4, 0.95], [-1.4, 1.4, 0.8]], [[1.6, 1.4, -2]], [46], { o: 0.4, eye: whale(0.9) }),
+      s(12, [[-6.8, 2.2, -5.6], [-5.2, 2.0, -5.2]], [[0.6, 1.3, -1.6]], [46], { o: 0.25, do() { K.whale && K.whale.soon(); } }) ] },
+    { title: "Pronto goes to the moon", night: P, from: 20.6, rate: 16, unlock: ["moon"], cap: "Then Pronto moved", shots: [
       s(13, [[9.0, 3.0, 13.6], [6.4, 2.8, 13.2]], [[-4.6, 2.6, 8], [-7.2, 2.4, 7.6]], [50], { ...town, o: 0.15 }),
-      s(11, [[5.6, 1.9, 6.1], [4.2, 1.9, 5.2]], [[-3.4, 1.7, -6], [-4.8, 1.7, -6.9]], [50], { o: 0.25 }),
-      f(8, [TABLE]) ] },
-    { title: "Il Margine, Sea of Tranquillity", night: N, from: 20.8, rate: 14, unlock: "moon", cap: "Il Margine, Sea of Tranquillity", shots: [
-      s(14, [[0.8, 1.9, 6.3], [0.4, 2.0, 3.0]], [[0.4, 2.3, -6], [0, 2.4, -9.3]], [50], { o: 0.18 }),
-      f(8, [TABLE]),
+      s(11, [[5.6, 1.9, 6.1], [4.2, 1.9, 5.2]], [[-3.4, 1.7, -6], [-4.8, 1.7, -6.9]], [50], { o: 0.14 }),
+      f(8, ["w", "chef1"], { in: ["dining", "kitchen"] }),
+      s(13, [[-9.4, 2.4, 14.8], [-6.0, 2.2, 13.8]], [[2.6, 2.0, 8.4], [6, 1.8, 7.4]], [48], { ...town, o: 0.12 }) ] },
+    { title: "One sixth of the splash", night: N, from: 20.9, rate: 14, unlock: ["orca", "moon"], cap: "One sixth of the splash", shots: [
+      s(17, [[1.4, 2.0, 6.0], [0.5, 2.1, 5.2]], [[0.4, 2.3, -1.9], [-0.5, 2.4, -2.7]], [52], { o: 0.12, do() { K.whale && K.whale.soon(); } }),
+      s(14, [[-2.4, 1.5, 2.5], [2.2, 1.5, 2.5]], [[0, 1.5, -2]], [42], { o: 0.4, eye: whale(0.8) }) ] },
+    { title: "Il Margine, Sea of Tranquillity", night: N, from: 20.8, rate: 14, unlock: ["moon"], cap: "Il Margine, Sea of Tranquillity", shots: [
+      s(14, [[0.8, 1.9, 6.3], [0.4, 2.0, 3.0]], [[0.4, 2.3, -6], [0, 2.4, -9.3]], [50], { o: 0.12 }),
+      f(8, ["w", "chef1"], { in: ["dining", "kitchen"] }),
       s(14, [[-9.4, 4.4, -19], [-5.4, 4.0, -18.6]], [[1, 2.4, -4], [5, 2.0, -3.6]], [48], { ...out, ...glass, o: 0.1 }),
       s(18, [[4.0, 3.4, -16.4], [2.4, 6.0, -23], [1.0, 9.0, -30]], [[2.0, 2.8, -4], [0.4, 5.4, -10.6], [-1, 8.4, -17.6]], [48], { ...out, ...glass, o: 0.08, still: true }) ] }
   ];

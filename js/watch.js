@@ -47,6 +47,7 @@ const boss = {
     return true;
   },
   after(dt) { // the room has just been drawn
+    if (held) { if (pic.firstChild) { grab(); pic.dataset.off = 1; pic.firstChild.remove(); } return; }
     if (cutting === 1) { grab(); cutting = 2; next(); }
     if (!begun && shot && ready()) { begun = true; dipTo = 0; tell("ready", { game: "mise", style, seconds: Math.round(left()) }); tell("chapter", { title: now.title }); }
   }
@@ -69,9 +70,10 @@ function along(o, pts, t) { const n = pts.length - 1; if (n < 2) return lerp3(o,
    Found: { d, find: which moments will do, in order of preference, as the operator names them: t table, p plates, w a waiter with a course, arr arrivals, chef, bartender, pianist, pass, smoke, blake } */
 let queue = [], seen = [];
 function pickFound(s) {
-  const C = R.cine.scout, map = C.map(); if (!map.ready) { while (!map.work(20)); }
+  const C = R.cine.scout, map = C.map(); if (!map.ready) { if (dipK < 0.99 && begun) return null; while (!map.work(20)); } // what is solid in this room: read ahead of time, a little each frame (beat)
   const areas = s.in || ["dining"], list = [];
   for (const a of areas) list.push(...C.find(a));
+  const late = kit.late; if (late && late.path.length > 1) list.push({ id: "late", score: 1, w: 2.4, at: o => o.set(late.g.position.x, 1.15, late.g.position.z), party: [late], who: late, dur: 9, away: 0.5, moving: true, goal: late.path[late.path.length - 1], done: () => !late.path.length });
   const b = R.blake; if (b.g.visible && b.real) list.push({ id: "blake", score: 1, w: 2.5, at: o => o.set(b.g.position.x, 1.22, b.g.position.z), party: [b], who: b, dur: 9, away: 0.5, moving: b.path.length > 1, goal: b.path[b.path.length - 1] });
   for (const want of s.find) {
     const mine = s.mine && s.mine(), re = new RegExp("^(" + want + ")"), fit = list.filter(m => re.test(m.id) && (!mine || m.table === mine.id)).sort((a, b) => (seen.includes(a.id) - seen.includes(b.id)) || b.score - a.score);
@@ -81,10 +83,13 @@ function pickFound(s) {
   }
   return null;
 }
-const FALL = { fine: [{ p: [[-3.2, 1.6, 6.3], [-2.2, 1.5, 6.0]], l: [[0, 1.05, -2]], f: [34], o: 0.5 }], pizza: [{ p: [[5.6, 1.7, 6.2], [4.6, 1.6, 6.0]], l: [[-1, 1.0, -1]], f: [36], o: 0.5 }] };
+const FALL = { // if nothing can be filmed just now: the room itself, from somewhere new each time
+  fine: [{ p: [[-3.2, 1.6, 6.3], [-2.2, 1.5, 6.0]], l: [[0, 1.05, -2]], f: [36], o: 0.35 }, { p: [[4.4, 1.6, -5.9], [3.2, 1.5, -6.0]], l: [[-3, 1.0, 1.6]], f: [38], o: 0.35 }, { p: [[-4.8, 1.5, -5.9], [-4.8, 1.42, -4.4]], l: [[0, 1.05, 3.6]], f: [38], o: 0.35 }, { p: [[4.7, 1.6, 2.0], [4.65, 1.5, 0.6]], l: [[-4, 1.0, -2.4]], f: [38], o: 0.35 }],
+  pizza: [{ p: [[5.6, 1.7, 6.2], [4.6, 1.6, 6.0]], l: [[-1, 1.0, -1]], f: [40], o: 0.35 }, { p: [[-6.7, 1.6, 2.6], [-6.6, 1.5, 1.2]], l: [[1, 0.95, -1.6]], f: [40], o: 0.35 }, { p: [[5.5, 1.65, -4.5], [5.4, 1.55, -3.6]], l: [[-2, 0.95, 2.4]], f: [40], o: 0.35 }, { p: [[2.3, 1.55, 6.2], [2.3, 1.45, 4.9]], l: [[0, 0.95, -2]], f: [40], o: 0.35 }] };
+let fell = 0;
 function next() {
   let s = queue.shift(); if (!s) return endChapter();
-  if (s.find) { const f = pickFound(s); s = f || { ...(s.or || FALL[R.V.id][0]), d: s.d, cap: s.cap }; }
+  if (s.find) { const f = pickFound(s); s = f || { ...(s.or || FALL[R.V.id][fell++ % 4]), d: s.d, cap: s.cap }; }
   start(s);
 }
 function start(s) {
@@ -100,7 +105,7 @@ function move(dt) {
   if (s.live) {
     lerp3(eye, s.from, s.to, e); const a = s.live.at(new V3()); s.mid.lerp(a, dt ? 1 - Math.exp(-dt * (s.live.moving ? 4 : 1.6)) : 1); see[0] = s.mid.x; see[1] = s.mid.y - 0.035; see[2] = s.mid.z;
     const d = Math.hypot(eye[0] - see[0], eye[1] - see[1], eye[2] - see[2]); fov = clamp(2 * Math.atan((s.w || s.live.w) / 2 / d / (16 / 9)) * 180 / Math.PI, 9, 44); focus = null; open = (s.o || s.live.open || 1.25) * (s.live.over ? 0.9 : 1.2);
-  } else { along(eye, s.p, e); along(see, s.l, e); fov = mix(s.f[0], s.f[s.f.length - 1], e); focus = s.z || null; open = s.o ?? 0.8; }
+  } else { along(eye, s.p, e); along(see, s.l, e); if (s.eye) { const w = s.eye(since); if (w) { s.at = s.at || see.slice(); for (let i = 0; i < 3; i++) { s.at[i] = mix(s.at[i], w[i], dt ? 1 - Math.exp(-dt * 1.5) : 0); see[i] = s.at[i]; } } } fov = mix(s.f[0], s.f[s.f.length - 1], e); focus = s.z || null; open = (s.o ?? 0.8) * 0.62; }
   sway += dt; const h = s.still ? 0 : 1; eye[0] += Math.sin(sway * 0.61) * 0.007 * h; eye[1] += Math.sin(sway * 0.83 + 2) * 0.006 * h; near = s.near || 0.2;
 }
 function lost() { // a found shot whose subject has left, or gone behind something
@@ -129,14 +134,14 @@ function keepTime(dt, force) {
 const casts = rid => rid === "fine" ? ["butler", "chef-fine", "barfine", "blake", "guest-fine", "pianist"] : ["waiter", "chef-pizza", "barman", "blake", "guest-pizza"];
 let waited = 0;
 const needed = () => { const ph = phaseNow(), all = casts(now.night.rid); return ph === "closed" ? [] : ph === "service" ? all : all.filter(c => !/guest|pianist/.test(c)); };
-function ready() { waited += 0.033; return waited > 25 || (waited > 1.2 && needed().every(R.ready) && !R.dressing && (!now.unlock || !!(R.UN && R.UN.on(now.unlock)))); } // the real figures are in, and the room is as it should be
+function ready() { waited += 0.033; return waited > 25 || (waited > 1.2 && needed().every(R.ready) && !R.dressing && (now.unlock || []).every(k => R.UN && R.UN.on(k))); } // the real figures are in, and the room is as it should be
 
 /* ---------- chapters ---------- */
 let list = [], at = 0;
 const secs = c => c.shots.reduce((n, s) => n + s.d, 0), left = () => list.slice(at).reduce((n, c, i) => n + secs(c) + (i ? 1.75 : 0), 0);
 function openChapter(i) {
   at = i; now = list[i]; now.rate = now.rate ?? 20; vt = moment(now.night.ymd, now.from); queue = now.shots.slice(); seen = []; chapT = 0; start.key = "";
-  boss.noBlake = !!now.noBlake; ROOM3D.setUnlocks(now.unlock ? { [now.night.rid]: { [now.unlock]: true } } : {}); ROOM3D.setView(now.view || "harbour");
+  boss.noBlake = !!now.noBlake; ROOM3D.setUnlocks({ [now.night.rid]: Object.fromEntries((now.unlock || []).map(k => [k, true])) }); ROOM3D.setView(now.view || "harbour");
   if (now.setup) now.setup(); keepTime(0, true); next(); still.style.opacity = fadeK = 0; if (now.cap) say(now.cap);
   if (begun) { dipTo = 0; tell("chapter", { title: now.title }); }
 }
@@ -146,7 +151,11 @@ let turning = false;
 /* ---------- the beat, once a frame ---------- */
 let last = 0;
 function beat(ms) {
-  requestAnimationFrame(beat); const dt = last ? Math.min((ms - last) / 1000, 0.1) : 0; last = ms;
+  requestAnimationFrame(beat); try { step(ms); } catch (e) { if (!slips++) console.error(e); if (slips > 60) fail(e.message); }
+}
+let slips = 0;
+function step(ms) {
+  const dt = last ? Math.min((ms - last) / 1000, 0.1) : 0; last = ms;
   if (!now || !shot || over) return;
   if (held) return;
   // the dip to black between places, and the dissolve between shots
@@ -156,6 +165,7 @@ function beat(ms) {
   if (capAt >= 0) { capAt += dt; cap.style.opacity = capAt < 0.9 ? smooth(capAt / 0.9) : capAt > capFor - 1 ? smooth(clamp(capFor - capAt, 0, 1)) : 1; if (capAt > capFor) { capAt = -1; cap.style.opacity = 0; } }
   if (!begun) { keepTime(0); move(0); return; }
   chapT += dt; since += dt; keepTime(dt); if (now.tick) now.tick(dt, chapT); if (shot.tick) shot.tick(dt, since);
+  { const map = R.cine.scout.map(); if (!map.ready) map.work(3); }
   move(dt); clearLens(); trimAt += dt; if (trimAt > 1.6 && !shot.live) { trimAt = 0; R.lite.trim(R.V.group); }
   if (!cutting && !turning && dipTo === 0) {
     if (since >= shot.d) { if (queue.length) cutting = 1; else endChapter(); }
@@ -164,7 +174,8 @@ function beat(ms) {
 }
 
 /* ---------- play and pause, and leaving ---------- */
-function hold(on) { held = on; if (on) { if (pic.firstChild) hold.stage = pic.firstChild, hold.stage.remove(); if (R) grab(); } else if (hold.stage) { ROOM3D.mount(pic); hold.stage = null; still.style.opacity = fadeK = 0; } last = 0; }
+// pausing keeps the last picture and takes the room off the page, which stops it drawing (js/room3d.js); play puts it back
+function hold(on) { held = on; last = 0; if (!on && pic.dataset.off) { delete pic.dataset.off; ROOM3D.mount(pic); still.style.opacity = fadeK = 0; } }
 addEventListener("message", e => { if (!FRIENDS.has(e.origin) || !e.data || e.data.app !== "watch") return; if (e.data.do === "pause" && !held) hold(true); if (e.data.do === "play" && held) hold(false); });
 if (!TV) {
   const leave = () => { location.href = location.pathname; }; let hint = 0;
@@ -178,10 +189,11 @@ const kit = { night, moment, say,
   get V() { return R.V; }, get blake() { return R.blake; }, get LIFE() { return R.LIFE; }, get t() { return R.clock.elapsedTime; }, ask: (t, k, w) => R.ask(t, k, w),
   // one waiter fewer on the floor, and one more again
   short() { const w = R.V.waiters; if (w.length > 2) { const p = w.pop(); p.g.visible = false; p.path = []; p.job = p.visit = null; kit.away = p; } },
-  back() { const p = kit.away; if (!p) return; kit.away = null; p.g.position.set(R.V.DOOR.x, 0, R.V.DOOR.z); p.g.visible = true; p.path = R.route(R.V.DOOR, p.home); R.V.waiters.push(p); },
+  back() { const p = kit.away; if (!p) return; kit.away = null; kit.late = p; p.g.position.set(R.V.DOOR.x, 0, R.V.DOOR.z); p.g.visible = true; p.path = R.route(R.V.DOOR, p.home); R.V.waiters.push(p); },
   busy: test => R.V.tables.filter(t => t.party.length > 1 && t.party.every(p => p.seated && p.real) && t.room === "dining" && (!test || test(t))),
   // Blake goes over to a table, as he does on his rounds
   send(t) { const b = R.blake; if (!t || !b.g.visible) return; if (b.visit && b.visit.table.visitor === b) b.visit.table.visitor = null; b.visit = { kind: "chat", table: t }; b.st = "go"; b.path = R.route(b.g.position, R.standAt(t)); },
+  get whale() { const p = R.UN && R.UN.part && R.UN.part("orca"); return p && p.whale; },
   toast(t) { if (t) t.toastAt = R.clock.elapsedTime + 0.4; },
   cheer(t) { if (t) t.party.forEach(p => { if (p.real) { p.act = null; R.LIFE.cheer(p, R.clock.elapsedTime, new V3(t.x, 1.3, t.z)); } }); }
 };
@@ -191,9 +203,9 @@ const ids = Object.keys(STYLES);
 style = STYLES[Q.get("style")] ? Q.get("style") : ids[Math.floor(Math.random() * ids.length)];
 addEventListener("room3d-failed", () => fail("no WebGL"));
 import(new URL("js/room3d.js", location.href)).then(async () => {
-  V3 = (await import("three")).Vector3; R = ROOM3D.direct(boss);
+  V3 = (await import("three")).Vector3; R = ROOM3D.direct(boss); R.renderer.domElement.addEventListener("webglcontextlost", () => fail("the picture was lost"));
   window.__watch = { plan: () => { let t = 0; return list.map((c, i) => ({ n: i + 1, title: c.title, from: t, shots: c.shots.map(x => { const r = +t.toFixed(2); t += x.d; return [r, x.d, x.find ? x.find.join() : "set"]; }), end: t += i + 1 < list.length ? 1.75 : 0 })); }, get now() { return { chapter: at + 1, since, key: shot && shot.key, u: +(shot ? since / shot.d : 0).toFixed(2), vt: SAM.clock(SAM.syd(vt)), level: now.level, fov: +fov.toFixed(1), eye: eye.map(v => +v.toFixed(2)), mem: R.renderer.info.memory, calls: R.film.info.calls, stage: R.lite.stage }; }, get over() { return over; } }; // for the tests
-  if (Q.has("scout")) { window.__w = { R, night, moment, set(o) { now = { rate: 0, ...o }; now.night = night(o.rid, o.ev || "none", o.month); vt = moment(now.night.ymd, o.from); boss.noBlake = false; ROOM3D.setUnlocks(o.unlock ? { [o.rid]: { [o.unlock]: true } } : {}); keepTime(0, true); begun = true; dip.style.opacity = 0; shot = shot || { p: [[0, 2, 0]], l: [[0, 1, -3]], f: [30], d: 1e6 }; }, look(s) { start({ d: 1e6, still: true, ...s }); }, found(s) { const f = pickFound(s); if (f) start({ ...f, d: 1e6 }); return f && f.key; } }; dipTo = dipK = 0; ROOM3D.mount(pic); requestAnimationFrame(beat); tell("ready", {}); return; }
+  if (Q.has("scout")) { window.__w = { R, night, moment, set(o) { now = { rate: 0, ...o }; now.night = night(o.rid, o.ev || "none", o.month); vt = moment(now.night.ymd, o.from); boss.noBlake = false; ROOM3D.setUnlocks({ [o.rid]: Object.fromEntries((o.unlock || []).map(k => [k, true])) }); keepTime(0, true); begun = true; dip.style.opacity = 0; shot = shot || { p: [[0, 2, 0]], l: [[0, 1, -3]], f: [30], d: 1e6 }; }, look(s) { start({ d: 1e6, still: true, ...s }); }, found(s) { const f = pickFound(s); if (f) start({ ...f, d: 1e6 }); return f && f.key; } }; dipTo = dipK = 0; ROOM3D.mount(pic); requestAnimationFrame(beat); tell("ready", {}); return; }
   list = STYLES[style].chapters(); ROOM3D.setVenue(list[0].night.rid); ROOM3D.mount(pic);
   openChapter(clamp((+Q.get("chapter") || 1) - 1, 0, list.length - 1)); requestAnimationFrame(beat);
 }).catch(e => { console.error(e); fail(e && e.message || "could not load"); });

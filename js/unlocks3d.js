@@ -114,6 +114,7 @@ export function unlocks(ctx) {
     },
     frame(cam) { for (const p of live()) if (p.frame) p.frame(cam); },
     tank(x, z) { const T = ctx.V && TANKS[ctx.V.id]; return !!T && this.on("orca") && x > T.x0 - 0.5 && x < T.x1 + 0.5 && z > T.z0 - 0.5 && z < T.z1 + 0.5; }, // is this spot in (or right against) the tank?
+    part: k => (ctx.V && parts[ctx.V.id][k]) || null,
     on: k => !!(ctx.V && state[ctx.V.id] && state[ctx.V.id][k])
   };
 }
