@@ -813,6 +813,7 @@ const near2 = (p, t) => { const s = standAt(t); return Math.hypot(p.g.position.x
 function serviceTick(dt) {
   for (const t of tables) {
     if (fed) { // the game's floor decides who sits where and when they go; here a party sits down, then waits for its next course
+      if (boss && t.timer > 0) t.timer -= dt; // watch mode: count down to the waiter setting off with a course. (Without this the wait in setFloor never runs out and nobody carries plates; the ordinary cameras still have that fault)
       if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "seated"; ask(t, "order", rand(4, 9)); if (t.want) { t.want = false; t.timer = rand(1, 3); orders.push(t); } }
       continue;
     }
