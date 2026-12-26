@@ -1349,7 +1349,7 @@ function frame(t = clock.elapsedTime, dt = 0) {
   camera.position.copy(_look).add(_dir.normalize().multiplyScalar(Math.max(base, need)));
   camera.lookAt(_look); camera.far = Math.max(base, need) + (c.far || (V.id === "fine" ? 200 : 60));
   if (ownWay()) camera.near = 1;
-  const filming = !ownWay() && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
+  const filming = boss ? boss.aim(camera, dt, aspect) : !ownWay() && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
   film.close = filming; camera.updateProjectionMatrix();
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
@@ -1363,8 +1363,10 @@ if (W.street) W.street.visible = false;
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   (c.drop || []).forEach(k => { if (W[k]) W[k].visible = false; }); // the glass the camera is pressed against
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
+  if (boss) for (const [k, v] of Object.entries(boss.walls || {})) if (W[k]) W[k].visible = v; // watch mode says what else stands in this shot
   if (UN) UN.frame(camera);
 }
+let boss = null; // js/watch.js, when the game plays itself: { aim(camera, dt, aspect), after(), walls }. It holds the camera instead of the operator
 function setCam(id) { wantCam = id; camKey = V.cams[id] ? id : "dining"; cine.wide(); levels(); frame(); lite.trim(V.group); if (camKey === "street") needPeople("guest-pizza"); }
 // the operator (js/cine3d.js) sees the room through this
 const OUTDOORS = { street: 1, terrace: 1 };
@@ -1479,7 +1481,7 @@ function loop(ms) {
   if (lite.tick(V.group, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  cine.tick(dt); frame(t, dt);
+  if (!boss) cine.tick(dt); frame(t, dt);
   if (cutDue || close.cut) { cutDue = close.cut = false; lite.trim(V.group); } // a new place to stand: see again what is worth drawing
   LIFE.begin(); if (phase === "service" || phase === "meal") LIFE.tables(phase === "meal" ? [V.meal.table] : tables, t, V.pianist && V.pianist.g.visible);
   serviceTick(dt);
@@ -1562,7 +1564,7 @@ function loop(ms) {
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
   if (UN) UN.tick(dt, t);
   film.u.time.value = t % 100; TIME.value = t; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
-  film.render();
+  film.render(); if (boss) boss.after(dt);
 }
 // the bartender works along the bar: a job at one spot, a few steps, the next job
 function barTick(b, t, dt) {
@@ -1574,7 +1576,7 @@ function barTick(b, t, dt) {
    then does the rounds: a word at a table, a nod to the pass, back to his spot. */
 const blake = person("butler", "blake"); blake.g.removeFromParent(); blake.folded = true; blake.speed = 1.25; blake.st = "watch"; blake.timer = 8;
 function blakeTick(t, dt) {
-  const b = blake, fine = V.id === "fine", on = b.real && (phase === "service" || phase === "prep") && Math.floor(Date.now() / 36e5) % 2 === (fine ? 1 : 0);
+  const b = blake, fine = V.id === "fine", on = b.real && (phase === "service" || phase === "prep") && (boss ? !boss.noBlake : Math.floor(Date.now() / 36e5) % 2 === (fine ? 1 : 0));
   if (!on || b.at !== V.id) {
     if (b.visit && b.visit.table.visitor === b) b.visit.table.visitor = null;
     b.g.visible = on; b.visit = null; b.path = []; b.st = "watch"; b.timer = rand(5, 12); b.at = on ? V.id : ""; if (!on) return;
@@ -1647,6 +1649,8 @@ window.ROOM3D = {
   watch: id => { close.asked = id || 0; close.until = 0; }, watching: () => (close.at && close.at.id) || null, // the "At the tables" camera: send it to a table, or ask which one it is on
   setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   shot: () => cine.shot(), hear: id => cine.hear(id), look: () => cine.tap(), follow: on => on === undefined ? cine.following : cine.setFollow(on), // js/cine3d.js: the close shot on now, the table being overheard
+  // for js/watch.js only: take the camera, and see and send the people in the room
+  direct(b) { boss = b; overlay.off(); return { film, lite, cine, LIFE, ask, standAt, route, renderer, get V() { return V; }, get phase() { return phase; }, get blake() { return blake; }, get orders() { return orders; }, get dressing() { return toDress.length; }, get UN() { return UN; }, ready: c => readyCasts.has(c), clock }; },
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };

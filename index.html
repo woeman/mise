@@ -2,6 +2,8 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
+<!-- Watch mode (?watch=1, js/watch.js): the game plays itself on a blank, throwaway save. Nothing is read from or written to this device. -->
+<script>if(/[?&]watch=1(&|$)/.test(location.search)){window.WATCH=1;document.documentElement.className="watching";try{Storage.prototype.getItem=()=>null;for(const k of["setItem","removeItem","clear"])Storage.prototype[k]=()=>{}}catch(e){}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mise · restaurant sim</title>
 <meta name="description" content="Mise: two Italian restaurants trading on Sydney time. Watch a service, read the books, and learn what moves the numbers.">
@@ -24,6 +26,7 @@
 <link rel="stylesheet" href="css/flat.css">
 <link rel="stylesheet" href="css/tutorial.css">
 <link rel="stylesheet" href="css/credit.css">
+<link rel="stylesheet" href="css/watch.css">
 </head>
 <body class="mise warm">
 <div class="app"><main id="view"><div class="pad" style="padding-top:40px"><h1>Mise</h1><p class="mute">Opening the restaurants…</p></div></main></div>

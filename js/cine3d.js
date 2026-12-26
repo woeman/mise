@@ -220,7 +220,7 @@ export function makeCine({ room, lens, film, warm }) {
   function wide() { shot = next = null; run = 0; if (mode !== "wide") { go("wide"); R().cutTo(); } else say(); since = 0; lastLook = 0; }
 
   return {
-    state: c, wide,
+    state: c, wide, scout: { map: mapFor, find, place }, // js/watch.js picks its close shots with the same eyes
     get following() { return follow && !quiet.matches; },
     setFollow(on) { follow = on; try { localStorage.setItem("mise-camera", on ? "follow" : "still"); } catch (e) {} wide(); },
     onShot(f) { tell = f; say(); },
@@ -281,8 +281,8 @@ export function makeOverlay(stage, cine) {
   btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.6"/></svg>';
   btn.onclick = e => { e.stopPropagation(); cine.tap(); };
   stage.addEventListener("click", () => cine.tap());
-  let box = null, now = { close: false, label: "" };
+  let overlayOff = false, box = null, now = { close: false, label: "" };
   const show = () => { if (!box) return; box.classList.toggle("cn-close", now.close); box.classList.toggle("cn-zoom", !!now.zoom); line.textContent = now.label || line.textContent; btn.hidden = !cine.can(); btn.setAttribute("aria-label", now.close ? "Next close shot" : "Closer look"); };
   cine.onShot(s => { now = s; show(); });
-  return { mount() { const b = stage.closest(".cctv"); if (b && (b !== box || !line.isConnected)) { box = b; b.append(line, btn); } show(); } };
+  return { off() { line.remove(); btn.remove(); box = null; overlayOff = true; }, mount() { if (overlayOff) return; const b = stage.closest(".cctv"); if (b && (b !== box || !line.isConnected)) { box = b; b.append(line, btn); } show(); } };
 }

@@ -6,5 +6,6 @@ function route(){SAMUI.stop();MUI.stop();let h=location.hash.slice(1);
  if(h=="sam-tour"&&window.TOUR){history.replaceState(null,"","#sam-title");h="sam-title";setTimeout(()=>TOUR.start(),0)} // Blake's quick tour (js/tutorial.js)
 if(!/^(play|sam)(-[a-z0-9-]+)?$/.test(h))h="sam";
  if(!MUI.route(h))SAMUI.route(h);window.scrollTo(0,0)}
-addEventListener("hashchange",route);route();
+if(window.WATCH)for(const f of["watch-nights","watch"]){const w=document.createElement("script");w.src=`js/${f}.js`;w.async=false;document.body.append(w)} // ?watch=1: the game plays itself (js/watch.js), and none of the screens open
+else{addEventListener("hashchange",route);route()}
 }
