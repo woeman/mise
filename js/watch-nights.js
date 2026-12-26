@@ -1,6 +1,6 @@
 /* Mise: the scripts for watch mode (js/watch.js films them). A style is a list of chapters; a chapter is a time of night at one restaurant and
    a list of shots. s(seconds, camera path, where it looks, lens, more) is a planned shot; f(seconds, what to look for, more) lets the camera
-   operator find one (t a table, p food, w a waiter with a course, arr arrivals, chef, bartender, pianist, pass, smoke, blake), so those differ
+   operator find one (t a table, p food, w a waiter with a course, arr arrivals, chef, bartender, pianist, pass, smoke, blake, crew any waiter), so those differ
    every time. Room positions are in metres: x across, z from the terrace or the kitchen (minus) to the street (plus). */
 window.WATCH_NIGHTS = K => {
 const s = (d, p, l, f, more) => ({ d, p, l, f, ...more }), f = (d, find, more) => ({ d, find, ...more });
@@ -17,7 +17,7 @@ const margine = () => {
       s(11, [[4.4, 1.6, 6.0], [2.4, 1.5, 5.6], [0.6, 1.42, 5.4]], [[-2.4, 1.15, -4], [-3.4, 1.1, -5]], [42, 38], { o: 0.5, z: [0, 1, 0.8] }),
       f(8, ["table"], { o: 1 }),
       s(9, [[-8.05, 1.62, -5.3], [-8.0, 1.5, -2.5]], [[-9.8, 1.45, -4.9], [-9.8, 1.35, -2.9]], [44], { o: 0.7 }),
-      f(8, ["lay"], {}),
+      f(8, ["lay", "crew"], {}),
       s(9, [[8.25, 1.85, -0.9], [8.3, 1.72, -1.7]], [[8.35, 1.1, -5.6]], [42, 38], { o: 0.5, z: [8.8, 1.1, -4.6] }),
       s(8, [[2.4, 1.35, 4.5], [2.38, 1.15, 5.15]], [[2.38, 0.95, 7]], [40], { o: 0.8 }) ] },
     { title: "The staff meal", night: N, from: 16.6, phase: "meal", rate: 6, cap: "Half an hour to doors", shots: [
@@ -94,7 +94,7 @@ const margine = () => {
       f(9, [TABLE]) ] },
     { title: "Close", night: N, from: 23.2, phase: "close", rate: 8, cap: "11:15 pm | Close", shots: [
       s(10, [[4.5, 1.65, 5.7], [2.6, 1.55, 5.3]], [[-2.6, 1.0, -3]], [42], { o: 0.4, z: [0, 1, 0] }),
-      f(8, ["lay"]), f(8, ["lay"]),
+      f(8, ["lay", "crew"]), f(8, ["lay", "crew"]),
       s(9, [[8.3, 1.75, -0.9], [8.3, 1.65, -1.8]], [[8.3, 1.1, -5.6]], [42], { o: 0.5, z: [8.8, 1.1, -4.6] }) ] },
     { title: "After", night: N, from: 24.3, phase: "closed", rate: 4, shots: [
       s(11, [[-3.0, 1.5, 5.9], [-3.3, 1.42, 4.5]], [[-5.3, 1.05, 4.6], [-5.3, 1.1, 3.9]], [42, 38], { o: 0.6 }),
@@ -120,7 +120,7 @@ const pronto = () => {
       s(7, [[-5.7, 1.68, -4.3], [-5.8, 1.6, -3.2]], [[-9, 1.3, 1.4]], [44, 40], { o: 0.4 }),
       f(5, ["bartender"], { in: ["bar"] }) ] },
     { title: "The oven", night: N, from: 18.6, rate: 24, cap: "Four hundred and thirty degrees", shots: [
-      f(7, ["fire"], { in: ["oven"] }), f(7, ["chef0"], { in: ["oven"] }),
+      f(7, ["fire"], { in: ["oven"], tint: [0.62, 0.6, 0.58] }), f(7, ["chef0"], { in: ["oven"] }),
       s(7, [[-4.4, 1.75, -3.0], [-4.7, 1.62, -3.35]], [[-5.3, 1.12, -5.6]], [36, 30], { o: 0.7, tint: [0.8, 0.78, 0.76] }),
       f(5, ["pass"], { in: ["kitchen"] }), f(6, ["w", FOOD]), f(5, [FOOD]) ] },
     { title: "Lights on", night: N, from: 19.45, rate: 12, cap: "7:30 pm | The whole street", shots: [
@@ -147,10 +147,10 @@ const pronto = () => {
       s(8, [[7.05, 1.7, 6.6], [7.0, 1.6, 4.6]], [[8.2, 0.95, -1]], [42], { o: 0.5, z: [8.1, 0.9, 2.4] }),
       f(6, ["tL"], { in: ["long"] }), f(6, ["w", TABLE]), f(5, [FOOD]),
       s(8, [[-5.8, 1.7, 5.4], [-5.7, 1.6, 3.6]], [[-9, 1.35, -1]], [44], { o: 0.4 }),
-      f(6, ["tB"], { in: ["bar"] }), f(6, [TABLE]), f(6, ["fire"], { in: ["oven"] }) ] },
+      f(6, ["tB"], { in: ["bar"] }), f(6, [TABLE]), f(6, ["fire"], { in: ["oven"], tint: [0.62, 0.6, 0.58] }) ] },
     { title: "Close", night: N, from: 23.15, phase: "close", rate: 8, cap: "11:10 pm | Chairs back", shots: [
       s(8, [[5.6, 1.65, 5.6], [4.4, 1.55, 5.3]], [[-1.6, 0.95, -1]], [44], { o: 0.4 }),
-      f(7, ["lay"]), f(7, ["corner", "lay"], { in: ["cellar"] }) ] },
+      f(7, ["lay", "crew"]), f(7, ["corner"], { in: ["cellar"] }) ] },
     { title: "The street, late", night: K.night("pizza", "rain", "12"), from: 24.2, phase: "closed", rate: 4, weather: "rain", shots: [
       s(10, [[9.2, 1.6, 12.4], [6.4, 1.55, 12.5]], [[-12, 2.2, 13]], [44], { ...town, o: 0.25 }),
       s(9, [[-5.6, 1.7, 15.4], [-2.8, 1.65, 15.2]], [[-2.2, 1.8, 7.4], [0.6, 1.8, 7.4]], [42], { ...town, o: 0.35 }),

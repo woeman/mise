@@ -1650,7 +1650,7 @@ window.ROOM3D = {
   setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
   shot: () => cine.shot(), hear: id => cine.hear(id), look: () => cine.tap(), follow: on => on === undefined ? cine.following : cine.setFollow(on), // js/cine3d.js: the close shot on now, the table being overheard
   // for js/watch.js only: take the camera, and see and send the people in the room
-  direct(b) { boss = b; overlay.off(); return { film, lite, cine, LIFE, ask, standAt, route, renderer, get V() { return V; }, get phase() { return phase; }, get blake() { return blake; }, get orders() { return orders; }, get dressing() { return toDress.length; }, get UN() { return UN; }, ready: c => readyCasts.has(c), clock }; },
+  direct(b) { boss = b; overlay.off(); return { film, lite, cine, LIFE, ask, standAt, route, renderer, get V() { return V; }, get phase() { return phase; }, get blake() { return blake; }, get orders() { return orders; }, get dressing() { return toDress.length; }, get UN() { return UN; }, ready: c => readyCasts.has(c), need: needPeople, clock }; },
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };
