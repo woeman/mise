@@ -16,7 +16,7 @@ const $ = (cls, tag = "div") => { const e = document.createElement(tag); e.class
 const wt = $("wt"), pic = $("wt-pic"), still = $("wt-still", "canvas"), dip = $("wt-dip"), cap = $("wt-cap"), out = $("wt-out");
 out.textContent = "Tap or press any key to play"; wt.append(pic, still, dip, cap, out); document.body.append(wt); wt.setAttribute("role", "img"); wt.setAttribute("aria-label", "Mise plays itself: a night at the restaurants");
 const pen = still.getContext("2d");
-function tell(event, more) { const m = { app: "watch", event, ...more }; for (const o of new Set([location.origin, HOME])) try { window.parent.postMessage(m, o); } catch (e) {} }
+function tell(event, more) { const m = { app: "watch", event, ...more }; for (const o of new Set(window.parent === window ? [location.origin] : [location.origin, HOME])) try { window.parent.postMessage(m, o); } catch (e) {} }
 let style = "", failed = false;
 function fail(reason) { if (failed) return; failed = true; tell("failed", { game: "mise", style, reason: String(reason).slice(0, 200) }); if (!TV) cap.textContent = "This browser can't show the 3D rooms.", cap.style.opacity = 1; }
 

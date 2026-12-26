@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push('page error: ' + e.message));
   // Web fonts, three.js (from a CDN) and Margin's optional study-XP script may be blocked offline or in CI; any other failed request counts.
   const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|woeman\.github\.io\/margin\//;
-  page.on('requestfailed', r => { if (!offline.test(r.url())) errors.push('failed request: ' + r.url()); });
+  page.on('requestfailed', r => { if (!offline.test(r.url()) && !/ERR_ABORTED/.test((r.failure() || {}).errorText)) /* leaving a page cancels what it was still fetching */ errors.push('failed request: ' + r.url()); });
   page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   const asked = []; page.on('request', r => asked.push(r.url()));
   await page.goto(url);
