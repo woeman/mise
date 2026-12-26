@@ -54,7 +54,7 @@ let target = P_GROUP;
 function wallGroup(walls, name, build) { flush(); const g = new THREE.Group(), keep = target; target.add(g); target = g; build(); flush(); target = keep; walls[name] = g; }
 
 const film = LIGHT.makeFilm(renderer, scene, camera), rig = LIGHT.makeRig(renderer, scene, film);
-film.lens = CINE.makeLens();
+film.lens = CINE.makeLens(window.WATCH ? innerWidth > 1000 ? 72 : 40 : 26);
 const fewerPixels = to => () => PR > to && (PR = to, renderer.setPixelRatio(PR), lastW = lastH = 0, resize(), true);
 const lite = makeLite(renderer, camera, [1, () => film.ease(), () => town.ease(), fewerPixels(1.2), fewerPixels(1), () => film.lens.drop(), 2, fewerPixels(0.85)]); // what a slow phone gives up, in order
 

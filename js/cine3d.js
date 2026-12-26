@@ -14,7 +14,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- soft focus ---------- */
-export function makeLens() {
+export function makeLens(taps = 26) { // taps: samples in the blur; watch mode (js/watch.js) asks for more, so lamps out of focus are smooth discs
   const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
   const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const target = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -27,13 +27,13 @@ export function makeLens() {
   // a disc of samples; each only spreads as far as its own blur, so a sharp face doesn't smear into the soft wall behind it
   const gather = pass(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
     void main(){ vec4 c = texture2D(t, vUv); vec3 sum = c.rgb; float n = 1.0, front = 0.0;
-      for (int i = 0; i < 26; i++) {
-        float r = sqrt((float(i) + 0.5) / 26.0), a = float(i) * 2.39996; vec4 s = texture2D(t, vUv + vec2(cos(a), sin(a)) * r * px);
+      for (int i = 0; i < ${taps}; i++) {
+        float r = sqrt((float(i) + 0.5) / ${taps}.0), a = float(i) * 2.39996; vec4 s = texture2D(t, vUv + vec2(cos(a), sin(a)) * r * px);
         float k = abs(s.a); if (s.a > c.a) k = min(k, abs(c.a) * 2.0);
         float m = smoothstep(r - 0.12, r + 0.04, k); sum += mix(sum / n, s.rgb, m); n += 1.0;
         if (s.a < c.a - 0.05 && s.a < 0.0) front += m;
       }
-      gl_FragColor = vec4(sum / n, clamp(max(smoothstep(0.03, 0.22, abs(c.a)), front / 13.0), 0.0, 1.0)); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+      gl_FragColor = vec4(sum / n, clamp(max(smoothstep(0.03, 0.22, abs(c.a)), front / ${taps / 2}.0), 0.0, 1.0)); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
   return {
     on: false, off: false,
     drop() { if (this.off) return false; this.off = true; this.on = false; return true; }, // for a phone that can't keep up

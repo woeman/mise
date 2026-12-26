@@ -76,13 +76,19 @@ function pickFound(s) {
   const C = R.cine.scout, map = C.map(); if (!map.ready) { if (dipK < 0.99 && airing) return null; while (!map.work(20)); } // what is solid in this room: read ahead of time, a little each frame (beat)
   const areas = s.in || ["dining"], list = [];
   for (const a of areas) list.push(...C.find(a));
-  const late = kit.late; if (late && late.path.length > 1) list.push({ id: "late", score: 1, w: 2.4, at: o => o.set(late.g.position.x, 1.15, late.g.position.z), party: [late], who: late, dur: 9, away: 0.5, moving: true, goal: late.path[late.path.length - 1], done: () => !late.path.length });
-  for (const w of R.V.waiters) if (w.g.visible && !w.seated && w.real && Math.abs(w.g.position.x) < 6.5 && w.g.position.z > -4.4) list.push({ id: "crew" + R.V.waiters.indexOf(w), score: Math.random(), w: 2.9, at: o => o.set(w.g.position.x, 1.12, w.g.position.z), party: [w], who: w, dur: 9, away: 0.5, moving: w.path.length > 0, goal: w.path[w.path.length - 1] });
-  const b = R.blake; if (b.g.visible && b.real) list.push({ id: "blake", score: 1, w: 3.1, at: o => o.set(b.g.position.x, 1.22, b.g.position.z), party: [b], who: b, dur: 9, away: 0.5, moving: b.path.length > 1, goal: b.path[b.path.length - 1] });
+  const late = kit.late; if (late && late.path.length > 1) list.push({ id: "late", score: 1, w: 2.1, at: o => o.set(late.g.position.x, 1.15, late.g.position.z), party: [late], who: late, dur: 9, away: 0.5, moving: true, goal: late.path[late.path.length - 1], done: () => !late.path.length });
+  for (const w of R.V.waiters) if (w.g.visible && !w.seated && w.real && Math.abs(w.g.position.x) < 6.5 && w.g.position.z > -4.4) list.push({ id: "crew" + R.V.waiters.indexOf(w), score: Math.random(), w: 2.2, at: o => o.set(w.g.position.x, 1.12, w.g.position.z), party: [w], who: w, dur: 9, away: 0.5, moving: w.path.length > 0, goal: w.path[w.path.length - 1] });
+  const b = R.blake; if (b.g.visible && b.real) list.push({ id: "blake", score: 1, w: 2.2, at: o => o.set(b.g.position.x, 1.22, b.g.position.z), party: [b], who: b, dur: 9, away: 0.5, moving: b.path.length > 1, goal: b.path[b.path.length - 1] });
+  for (const m of list) if (!m.over && !m.fixed) m.w *= 1.4; // stand back a little further than the game's operator does: the room is the star
   for (const want of s.find) {
     const mine = s.mine && s.mine(), re = new RegExp("^(" + want + ")"), fit = list.filter(m => re.test(m.id) && (!mine || m.table === mine.id)).sort((a, b) => (seen.includes(a.id) - seen.includes(b.id)) || b.score - a.score);
     for (const m of fit.slice(0, 5)) { const p = C.place(m); if (!p) continue; seen.push(m.id); if (seen.length > 9) seen.shift(); const from = p.from.toArray(), to = p.to.toArray();
-      if (m.over && !m.fixed && m.id !== "pass") { const c = m.at(new V3()); for (const q of [from, to]) { const dx = q[0] - c.x, dz = q[2] - c.z, d = Math.hypot(dx, dz) || 1, r = q === from ? 0.86 : 0.74; q[0] = c.x + dx / d * r; q[2] = c.z + dz / d * r; q[1] = c.y + (q === from ? 0.92 : 0.8); } } // food is filmed from above, the way it is served
+      if (m.over && !m.fixed && m.id !== "pass") { // food is filmed from above and to one side, clear of the candle and the flowers in the middle of the table
+        const c = m.at(new V3()), a0 = m.across ? Math.atan2(m.across[0], m.across[1]) : Math.atan2(from[0] - c.x, from[2] - c.z), r = m.across ? 1.0 : 0.85;
+        const free = a => { const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; return !map.solid(x, c.y + 0.75, z) && !map.solid(x, c.y + 0.4, z) && people().every(p => !p.g.visible || Math.hypot(p.g.position.x - x, p.g.position.z - z) > 0.5); };
+        const a = (m.across ? [1.0, -1.0, 0.8, -0.8, 1.2, -1.2, 0] : [0]).map(o => a0 + o).find(free) ?? a0;
+        [from, to].forEach((q, i) => { const k = a - i * 0.16, d = r * (1 - i * 0.08); q[0] = c.x + Math.sin(k) * d; q[2] = c.z + Math.cos(k) * d; q[1] = c.y + 0.82 - i * 0.12; }); m.w = 1.42; m.open = 1.5;
+      }
       return { ...s, live: m, from, to, key: m.id }; }
   }
   return null;
@@ -109,7 +115,7 @@ function move(dt) {
   const s = shot; if (!s) return; const u = clamp(since / s.d, 0, 1), e = s.even ? u : mix(u, smooth(u), 0.55);
   if (s.live) {
     lerp3(eye, s.from, s.to, e); const a = s.live.at(new V3()); s.mid.lerp(a, dt ? 1 - Math.exp(-dt * (s.live.moving ? 4 : 1.6)) : 1); see[0] = s.mid.x; see[1] = s.mid.y - 0.035; see[2] = s.mid.z;
-    const d = Math.hypot(eye[0] - see[0], eye[1] - see[1], eye[2] - see[2]); fov = clamp(2 * Math.atan((s.w || s.live.w) / 2 / d / (16 / 9)) * 180 / Math.PI, 9, 44); focus = null; open = (s.o || s.live.open || 1.25) * (s.live.over ? 0.9 : 1.2);
+    const d = Math.hypot(eye[0] - see[0], eye[1] - see[1], eye[2] - see[2]); fov = clamp(2 * Math.atan((s.w || s.live.w) / 2 / d / (16 / 9)) * 180 / Math.PI, 9, 46); focus = null; open = (s.o || s.live.open || 1.25) * (s.live.over ? 0.9 : 1.2);
   } else { along(eye, s.p, e); along(see, s.l, e); if (s.eye) { const w = s.eye(since); if (w) { s.at = s.at || see.slice(); for (let i = 0; i < 3; i++) { s.at[i] = mix(s.at[i], w[i], dt ? 1 - Math.exp(-dt * 1.5) : 0); see[i] = s.at[i]; } } } fov = mix(s.f[0], s.f[s.f.length - 1], e); focus = s.z || null; open = (s.o ?? 0.8) * 0.62; }
   sway += dt; const h = s.still ? 0 : 1; eye[0] += Math.sin(sway * 0.61) * 0.007 * h; eye[1] += Math.sin(sway * 0.83 + 2) * 0.006 * h; near = s.near || 0.2;
 }
