@@ -10,7 +10,7 @@ const out = { k: "terrace" }, town = { k: "street" }, glass = { walls: { back: t
 
 /* ---------- Il Margine: one Saturday, from the laid tables to the last light out ---------- */
 const margine = () => {
-  const N = K.night("fine", "rain", "", ONE_SHORT); let table = null;
+  const N = K.night("fine", "rain", "", ONE_SHORT), table = K.chosen(t => t.party.length === 2 && t.x > -5 && t.z < 3);
   return [
     { title: "Before anyone arrives", night: N, from: 16.1, phase: "prep", rate: 6, cap: "Saturday | Il Margine", shots: [
       s(11, [[-4.4, 2.35, -9.6], [-1.6, 2.2, -9.9], [1.2, 2.15, -9.8]], [[1, 0.6, -24], [4, 0.5, -24]], [36, 33], { ...out, o: 0.045, z: [2, 0, -110] }),
@@ -48,7 +48,7 @@ const margine = () => {
     { title: "The pass", night: N, from: 19.95, rate: 16, cap: "The pass", shots: [
       s(9, [[8.3, 1.8, -0.8], [8.32, 1.7, -1.9]], [[8.3, 1.15, -5.6]], [42, 38], { o: 0.5, z: [8.8, 1.1, -4.4] }),
       f(7, ["chef2", "chef"], { in: ["kitchen"] }), f(6, ["pass"], { in: ["kitchen"] }), f(7, ["chef0", "chef1"], { in: ["kitchen"] }),
-      s(8, [[8.45, 1.55, -3.9], [8.45, 1.42, -4.5]], [[9.35, 0.95, -4.7]], [44], { o: 0.8 }),
+      s(8, [[8.5, 1.52, -2.2], [8.62, 1.42, -2.75]], [[9.35, 0.98, -4.3]], [36, 32], { o: 0.7 }),
       f(8, ["w", "pass"], { in: ["dining", "kitchen"] }),
       s(9, [[5.1, 1.65, -6.2], [5.0, 1.55, -3.4]], [[8.0, 1.2, -4.8], [8.0, 1.2, -3.8]], [44], { o: 0.5 }),
       f(7, [FOOD]) ] },
@@ -70,15 +70,15 @@ const margine = () => {
       s(10, [[-2.4, 1.75, -8.0], [-1.0, 1.7, -8.2]], [[2.6, 0.9, -14], [3.6, 0.9, -14]], [50, 46], { ...out, o: 0.2 }),
       f(8, ["tT", "rail"], { ...out, in: ["terrace"] }),
       s(10, [[6.4, 2.4, -14.4], [4.2, 2.2, -14.0]], [[-0.4, 1.5, -4]], [44], { ...glass, o: 0.25 }) ] },
-    { title: "Table for two, forty minutes", night: N, from: 21.0, rate: 5, weather: "rain", cap: "The late main", setup() { const l = K.busy(t => t.party.length === 2 && t.x > -5 && t.z < 3); table = l[0] || K.busy()[0]; },
+    { title: "Table for two, forty minutes", night: N, from: 21.0, rate: 5, weather: "rain", cap: "The late main",
       shots: [
-      f(7, [TABLE], { mine: () => table }),
-      { ...f(9, ["blake"]), do() { K.send(table); } },
-      f(10, [TABLE], { mine: () => table }),
+      f(7, [TABLE], { mine: table }),
+      { ...f(9, ["blake"]), do() { K.send(table()); } },
+      f(10, [TABLE], { mine: table }),
       { ...f(8, ["chef0", "chef1"], { in: ["kitchen"] }) },
       { ...f(8, ["w", "blake"]) },
-      { ...f(8, [FOOD], { mine: () => table }) },
-      { ...f(9, [TABLE], { mine: () => table }), do() { K.toast(table); } } ] },
+      { ...f(8, [FOOD], { mine: table }) },
+      { ...f(9, [TABLE], { mine: table }), do() { K.toast(table()); } } ] },
     { title: "The room breathes out", night: N, from: 21.35, rate: 17, weather: "cloud", cap: "9:20 pm | The late shift walks in", setup: K.back, shots: [
       f(7, ["late", "blake"]),
       f(8, ["pianist"]),
@@ -106,12 +106,12 @@ const margine = () => {
 
 /* ---------- Trattoria Pronto: festival Saturday, two hundred through the door ---------- */
 const pronto = () => {
-  const N = K.night("pizza", "fest", "12", ONE_SHORT), F = N; let table = null;
+  const N = K.night("pizza", "fest", "12", ONE_SHORT), F = N, table = K.chosen(t => t.party.length >= 3 && t.x > -4 && t.z > -3);
   const AISLE = s(5, [[5.6, 1.55, 5.6], [5.5, 1.5, 3.4]], [[-1, 0.95, -2], [-1.6, 0.95, -3]], [44], { o: 0.45 });
   return [
-    { title: "The street", night: N, from: 17.1, rate: 10, cap: "Festival Saturday | Trattoria Pronto", shots: [
+    { title: "The street", night: N, from: 17.1, hour: 18.3, rate: 10, cap: "Festival Saturday | Trattoria Pronto", shots: [
       s(9, [[11.4, 1.9, 15.2], [7.8, 1.75, 14.8]], [[-14, 3.6, 12.8]], [46], { ...town, o: 0.2 }),
-      s(8, [[-6.4, 1.6, 15.8], [-3.6, 1.6, 15.2]], [[-0.4, 1.75, 8], [1.6, 1.75, 8]], [44], { ...town, o: 0.35 }),
+      s(8, [[-7.4, 1.6, 15.6], [-4.2, 1.6, 15.0]], [[-3.2, 1.75, 8], [-0.2, 1.75, 8]], [42], { ...town, o: 0.35 }),
       s(8, [[8.6, 1.65, 10.4], [7.0, 1.6, 9.9]], [[-6, 1.75, 10.6]], [42, 38], { ...town, o: 0.4 }) ] },
     { title: "Doors", night: N, from: 17.4, rate: 26, cap: "No bookings", shots: [
       f(6, ["arr", TABLE]),
@@ -125,21 +125,22 @@ const pronto = () => {
       f(5, ["pass"], { in: ["kitchen"] }), f(6, ["w", FOOD]), f(5, [FOOD]) ] },
     { title: "Lights on", night: N, from: 19.45, rate: 12, cap: "7:30 pm | The whole street", shots: [
       s(10, [[10.4, 1.7, 13.2], [6.0, 1.6, 13.2]], [[-14, 3.3, 13], [-14, 3.0, 13]], [46, 42], { ...town, o: 0.2 }),
-      s(8, [[-10.6, 1.65, 10.2], [-8.4, 1.6, 9.9]], [[4, 2.0, 10.4]], [44], { ...town, o: 0.35 }) ] },
+      s(8, [[4.0, 1.62, 10.3], [2.0, 1.55, 9.95]], [[-10, 1.85, 10.5]], [42, 38], { ...town, o: 0.3 }),
+      s(8, [[-5.4, 1.6, 15.6], [-2.8, 1.6, 15.2]], [[-2.2, 1.8, 8], [0.2, 1.8, 8]], [42], { ...town, o: 0.3 }) ] },
     { title: "Slammed", night: N, from: 19.9, rate: 34, cap: "8:00 pm | One short, two hundred in", setup: K.short, shots: [
-      s(4, [[-6.3, 2.5, 6.2], [-5.2, 2.3, 5.8]], [[3, 0.8, -3]], [50], { o: 0.18 }),
+      s(4, [[-6.6, 1.95, 4.8], [-5.6, 1.9, 4.75]], [[3, 0.85, -2.4]], [48], { o: 0.14 }),
       f(3, ["w", TABLE]), f(3, ["chef1", "chef2"], { in: ["kitchen"] }), f(3, [FOOD]), f(3, ["chef0"], { in: ["oven"] }), f(3.5, [TABLE]), f(3, ["bartender"], { in: ["bar"] }),
-      s(3.5, [[2.3, 0.45, 5.4], [2.3, 0.45, 4.4]], [[1.6, 1.0, -3]], [44], { o: 0.6 }),
+      f(3.5, [TABLE]),
       f(3, ["pass"], { in: ["kitchen"] }), f(3.5, ["w", TABLE]), f(3, [FOOD]),
       s(4, [[6.95, 1.75, 6.2], [6.95, 1.65, 5.0]], [[8.2, 0.95, 0]], [42], { o: 0.5, z: [8.1, 0.9, 2] }),
       f(3, ["tL", TABLE], { in: ["long", "dining"] }), f(3, ["chef1", "chef2"], { in: ["kitchen"] }), f(3, ["blake", "w"]), f(3, [FOOD]), f(3, ["tB"], { in: ["bar"] }), AISLE,
       s(5, [[2.9, 1.75, -3.1], [1.4, 1.7, -3.1]], [[2.4, 1.2, -7], [1.2, 1.2, -7]], [48], { o: 0.4 }) ] },
-    { title: "The forgotten birthday", night: N, from: 20.6, rate: 7, cap: "Nonna's cake never came", setup() { const l = K.busy(t => t.party.length >= 3 && t.x > -4 && t.z > -3); table = l[0] || K.busy()[0]; }, shots: [
-      f(7, [TABLE], { mine: () => table }),
-      { ...f(8, ["blake"]), do() { K.send(table); } },
-      f(8, [TABLE], { mine: () => table }),
+    { title: "The forgotten birthday", night: N, from: 20.6, rate: 7, cap: "Nonna's cake never came", shots: [
+      f(7, [TABLE], { mine: table }),
+      { ...f(8, ["blake"]), do() { K.send(table()); } },
+      f(8, [TABLE], { mine: table }),
       f(5, ["pass"], { in: ["kitchen"] }),
-      { ...f(9, [TABLE], { mine: () => table }), do() { K.cheer(table); setTimeout(() => K.busy(t => t !== table && Math.hypot(t.x - table.x, t.z - table.z) < 4.5).forEach(K.cheer), 900); } },
+      { ...f(9, [TABLE], { mine: table }), do() { const m = table(); if (!m) return; K.cheer(m); setTimeout(() => K.busy(t => t !== m && Math.hypot(t.x - m.x, t.z - m.z) < 4.5).forEach(K.cheer), 900); } },
       { ...f(7, [TABLE]), do() { K.busy().slice(0, 6).forEach(K.toast); } } ] },
     { title: "Third sitting", night: N, from: 21.2, rate: 26, cap: "The third sitting", setup: K.back, shots: [
       f(5, ["late", "w"]),
@@ -152,7 +153,7 @@ const pronto = () => {
       f(7, ["lay"]), f(7, ["corner", "lay"], { in: ["cellar"] }) ] },
     { title: "The street, late", night: K.night("pizza", "rain", "12"), from: 24.2, phase: "closed", rate: 4, weather: "rain", shots: [
       s(10, [[9.2, 1.6, 12.4], [6.4, 1.55, 12.5]], [[-12, 2.2, 13]], [44], { ...town, o: 0.25 }),
-      s(9, [[-4.6, 1.7, 15.6], [-2.2, 1.65, 15.4]], [[0.8, 1.8, 7.4], [2.8, 1.8, 7.4]], [44], { ...town, o: 0.35 }),
+      s(9, [[-5.6, 1.7, 15.4], [-2.8, 1.65, 15.2]], [[-2.2, 1.8, 7.4], [0.6, 1.8, 7.4]], [42], { ...town, o: 0.35 }),
       s(16, [[10.6, 2.2, 15.4], [12.6, 3.4, 16.4]], [[-16, 3.8, 12.6]], [44, 48], { ...town, o: 0.15, cap: takings(F) }) ] }
   ];
 };

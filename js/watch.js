@@ -74,11 +74,11 @@ function pickFound(s) {
   const areas = s.in || ["dining"], list = [];
   for (const a of areas) list.push(...C.find(a));
   const late = kit.late; if (late && late.path.length > 1) list.push({ id: "late", score: 1, w: 2.4, at: o => o.set(late.g.position.x, 1.15, late.g.position.z), party: [late], who: late, dur: 9, away: 0.5, moving: true, goal: late.path[late.path.length - 1], done: () => !late.path.length });
-  const b = R.blake; if (b.g.visible && b.real) list.push({ id: "blake", score: 1, w: 2.5, at: o => o.set(b.g.position.x, 1.22, b.g.position.z), party: [b], who: b, dur: 9, away: 0.5, moving: b.path.length > 1, goal: b.path[b.path.length - 1] });
+  const b = R.blake; if (b.g.visible && b.real) list.push({ id: "blake", score: 1, w: 3.1, at: o => o.set(b.g.position.x, 1.22, b.g.position.z), party: [b], who: b, dur: 9, away: 0.5, moving: b.path.length > 1, goal: b.path[b.path.length - 1] });
   for (const want of s.find) {
     const mine = s.mine && s.mine(), re = new RegExp("^(" + want + ")"), fit = list.filter(m => re.test(m.id) && (!mine || m.table === mine.id)).sort((a, b) => (seen.includes(a.id) - seen.includes(b.id)) || b.score - a.score);
     for (const m of fit.slice(0, 5)) { const p = C.place(m); if (!p) continue; seen.push(m.id); if (seen.length > 9) seen.shift(); const from = p.from.toArray(), to = p.to.toArray();
-      if (m.over && !m.fixed) { const c = m.at(new V3()); for (const q of [from, to]) { const dx = q[0] - c.x, dz = q[2] - c.z, d = Math.hypot(dx, dz) || 1, r = q === from ? 0.86 : 0.74; q[0] = c.x + dx / d * r; q[2] = c.z + dz / d * r; q[1] = c.y + (q === from ? 0.92 : 0.8); } } // food is filmed from above, the way it is served
+      if (m.over && !m.fixed && m.id !== "pass") { const c = m.at(new V3()); for (const q of [from, to]) { const dx = q[0] - c.x, dz = q[2] - c.z, d = Math.hypot(dx, dz) || 1, r = q === from ? 0.86 : 0.74; q[0] = c.x + dx / d * r; q[2] = c.z + dz / d * r; q[1] = c.y + (q === from ? 0.92 : 0.8); } } // food is filmed from above, the way it is served
       return { ...s, live: m, from, to, key: m.id }; }
   }
   return null;
@@ -97,7 +97,7 @@ function start(s) {
   if (s.cap) say(s.cap); const key = s.k || (R.V.id === "fine" ? "dining" : "dining");
   if (s.live) { s.mid = s.live.at(new V3()).clone(); s.hold = s.mid.clone(); }
   move(0); if (key !== start.key || s.cut) { start.key = key; } ROOM3D.setCam(key); R.film.lens.on = !R.film.lens.off; trimAt = 0;
-  R.film.u.tint.value.set(...(s.tint || s.live && s.live.tint || [1, 1, 1]));
+  R.film.u.tint.value.set(...(s.tint || s.live && s.live.tint && s.live.tint.map(v => v < 0.6 ? v * 0.72 : v) || [1, 1, 1]));
 }
 let trimAt = 0;
 function move(dt) {
@@ -142,7 +142,7 @@ const secs = c => c.shots.reduce((n, s) => n + s.d, 0), left = () => list.slice(
 function openChapter(i) {
   at = i; now = list[i]; now.rate = now.rate ?? 20; vt = moment(now.night.ymd, now.from); queue = now.shots.slice(); seen = []; chapT = 0; start.key = "";
   boss.noBlake = !!now.noBlake; ROOM3D.setUnlocks({ [now.night.rid]: Object.fromEntries((now.unlock || []).map(k => [k, true])) }); ROOM3D.setView(now.view || "harbour");
-  if (now.setup) now.setup(); keepTime(0, true); next(); still.style.opacity = fadeK = 0; if (now.cap) say(now.cap);
+  keepTime(0, true); if (now.setup) now.setup(); next(); still.style.opacity = fadeK = 0; if (now.cap) say(now.cap);
   if (begun) { dipTo = 0; tell("chapter", { title: now.title }); }
 }
 function endChapter() { if (at + 1 < list.length) { dipTo = 1; turning = true; } else { over = true; tell("ended", { game: "mise", style }); } }
@@ -191,6 +191,8 @@ const kit = { night, moment, say,
   short() { const w = R.V.waiters; if (w.length > 2) { const p = w.pop(); p.g.visible = false; p.path = []; p.job = p.visit = null; kit.away = p; } },
   back() { const p = kit.away; if (!p) return; kit.away = null; kit.late = p; p.g.position.set(R.V.DOOR.x, 0, R.V.DOOR.z); p.g.visible = true; p.path = R.route(R.V.DOOR, p.home); R.V.waiters.push(p); },
   busy: test => R.V.tables.filter(t => t.party.length > 1 && t.party.every(p => p.seated && p.real) && t.room === "dining" && (!test || test(t))),
+  // the table a chapter is about: picked once somebody suitable is sitting there, and kept while they stay
+  chosen(test) { let t = null; return () => { if (!t || !t.party.length || !t.party.every(p => p.seated)) t = kit.busy(test)[0] || kit.busy()[0] || null; return t; }; },
   // Blake goes over to a table, as he does on his rounds
   send(t) { const b = R.blake; if (!t || !b.g.visible) return; if (b.visit && b.visit.table.visitor === b) b.visit.table.visitor = null; b.visit = { kind: "chat", table: t }; b.st = "go"; b.path = R.route(b.g.position, R.standAt(t)); },
   get whale() { const p = R.UN && R.UN.part && R.UN.part("orca"); return p && p.whale; },
