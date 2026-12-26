@@ -104,7 +104,7 @@ function cams(){const r=rid(),list=camsOf(r);cam=Math.min(cam,list.length-1);con
   const open=!!(mo.live||mo.replay),ts=fl&&fl.tabs?fl.tabs.filter(x=>x.room!="bar"):[],lvl=ts.length?ts.filter(x=>x.p&&x.stage!="empty"&&x.stage!="reset").length/ts.length:0,key0=open+":"+Math.round(lvl*10);
   const sh=SAM.syd(mo.replay?mo.vt:Date.now()),hr=sh.h+sh.m/60,sky=skyOf(sh.ymd);const key=key0+":"+light+":"+Math.floor(hr*(mo.replay?12:4))+sh.ymd; // a replay shows its own night's hour and weather
   if(key!==svcKey&&window.ROOM3D){svcKey=key;ROOM3D.setService({venue:r,open,level:lvl,phase:light,hour:hr,...sky})}
-  if(window.ROOM3D&&ROOM3D.setFloor&&fl&&fl!==fed3d){fed3d=fl;ROOM3D.setFloor(open?fl.tabs:[],open)}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
+  if(window.ROOM3D&&ROOM3D.setFloor&&fl&&fl!==fed3d){fed3d=fl;ROOM3D.setFloor(open?fl.tabs:[],open,!!mo.replay)}const sp=SAM.syd(mo.vt),sec=String(new Date(mo.vt).getSeconds()).padStart(2,"0");
   ct.textContent=`${sp.ymd.split("-").reverse().join("/")} ${String(sp.h).padStart(2,"0")}:${String(sp.m).padStart(2,"0")}:${sec}`;cm.textContent=mo.live?"● LIVE":mo.replay?`REPLAY ${SPEED}×`:PHASE_LABEL[light]};
  frame();every(frame,mo.live?250:160);
  const go=i=>{cam=(i+list.length)%list.length;hl=hl&&M.layout(r,st).find(x=>x.id===hl&&x.room===roomOf(list[cam]))?hl:null;cams();setMood()};
