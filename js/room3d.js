@@ -54,7 +54,7 @@ let target = P_GROUP;
 function wallGroup(walls, name, build) { flush(); const g = new THREE.Group(), keep = target; target.add(g); target = g; build(); flush(); target = keep; walls[name] = g; }
 
 const film = LIGHT.makeFilm(renderer, scene, camera), rig = LIGHT.makeRig(renderer, scene, film);
-film.lens = CINE.makeLens();
+film.lens = CINE.makeLens(window.WATCH ? innerWidth > 1000 ? 72 : 40 : 26);
 const fewerPixels = to => () => PR > to && (PR = to, renderer.setPixelRatio(PR), lastW = lastH = 0, resize(), true);
 const lite = makeLite(renderer, camera, [1, () => film.ease(), () => town.ease(), fewerPixels(1.2), fewerPixels(1), () => film.lens.drop(), 2, fewerPixels(0.85)]); // what a slow phone gives up, in order
 
@@ -721,10 +721,10 @@ let svcOpen = false, svcLevel = 0;
 /* The game's floor (MISE.floor: each table's party and course) drives the room once the cameras send it: the same tables are
    taken as on the floor plan, a party walks in when it is seated there, a waiter brings each course, and it leaves when the bill is paid.
    Without it (the title page) the room fills itself by chance. */
-let fed = false;
+let fed = false, rush = false; // rush: a replay, about 120 times faster than life, so the waiters can't carry every plate
 const COURSE = { ent: 1, main: 2, des: 3, bill: 4 };
-function setFloor(tabs, live) {
-  fed = true; const first = !V.synced; V.synced = true;
+function setFloor(tabs, live, fast) {
+  fed = true; rush = !!fast; const first = !V.synced; V.synced = true;
   const byId = new Map(tables.map(t => [t.id, t]));
   for (const x of tabs) {
     const t = byId.get(x.id); if (!t) continue;
@@ -740,7 +740,7 @@ function setFloor(tabs, live) {
     if (c !== t.course) {
       const was = t.course; t.course = c;
       if (c === 4 && live && !first) { ask(t, "clear", rand(1, 6)); ask(t, "bill", rand(10, 20)); }
-      if (c === 0 || c === 4) { if (c === 0) setPlates(t, false); t.party.forEach(p => p.eating = false); continue; }
+      if (c === 0 || c === 4) { t.want = false; const o = orders.indexOf(t); if (o >= 0) orders.splice(o, 1); if (c === 0) setPlates(t, false); t.party.forEach(p => p.eating = false); continue; }
       if (live && !first && c > was) { if (t.state === "arriving") t.want = true; else if (!orders.includes(t) && !waiters.some(w => w.job === t)) { t.timer = rand(0.5, 2); orders.push(t); } }
       else { setPlates(t, true); t.party.forEach(p => p.eating = true); t.state = "eating"; }
     }
@@ -813,6 +813,8 @@ const near2 = (p, t) => { const s = standAt(t); return Math.hypot(p.g.position.x
 function serviceTick(dt) {
   for (const t of tables) {
     if (fed) { // the game's floor decides who sits where and when they go; here a party sits down, then waits for its next course
+      t.timer -= dt; // count down to the waiter setting off with a course
+      if (rush && t.timer < -0.3 && orders.includes(t)) { orders.splice(orders.indexOf(t), 1); setPlates(t, true); t.party.forEach(p => p.eating = true); t.ordered = true; t.state = "eating"; } // nobody free: the plates are simply there, or a replay's tables would sit bare
       if (t.state === "arriving" && t.party.every(p => p.seated)) { t.state = "seated"; ask(t, "order", rand(4, 9)); if (t.want) { t.want = false; t.timer = rand(1, 3); orders.push(t); } }
       continue;
     }
@@ -1349,7 +1351,7 @@ function frame(t = clock.elapsedTime, dt = 0) {
   camera.position.copy(_look).add(_dir.normalize().multiplyScalar(Math.max(base, need)));
   camera.lookAt(_look); camera.far = Math.max(base, need) + (c.far || (V.id === "fine" ? 200 : 60));
   if (ownWay()) camera.near = 1;
-  const filming = !ownWay() && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
+  const filming = boss ? boss.aim(camera, dt, aspect) : !ownWay() && cine.aim(camera, { pos: camera.position.toArray(), look: _look.toArray(), fov: camera.fov, width: c.width }, dt, aspect, !!OUTDOORS[camKey]);
   film.close = filming; camera.updateProjectionMatrix();
   const p = camera.position, W = V.walls; // cut away any wall the camera is behind
   if (W.back) W.back.visible = p.z > -7.1; if (W.front) W.front.visible = p.z < 7.1;
@@ -1363,8 +1365,10 @@ if (W.street) W.street.visible = false;
   (c.keep || []).forEach(k => { if (W[k]) W[k].visible = true; });
   (c.drop || []).forEach(k => { if (W[k]) W[k].visible = false; }); // the glass the camera is pressed against
   if (W.privL) W.privL.visible = !(c.cut || []).includes("privL") && !(p.x > 5.2 && p.z > 2.6 && p.z < 7.1);
+  if (boss) for (const [k, v] of Object.entries(boss.walls || {})) if (W[k]) W[k].visible = v; // watch mode says what else stands in this shot
   if (UN) UN.frame(camera);
 }
+let boss = null; // js/watch.js, when the game plays itself: { aim(camera, dt, aspect), after(), walls }. It holds the camera instead of the operator
 function setCam(id) { wantCam = id; camKey = V.cams[id] ? id : "dining"; cine.wide(); levels(); frame(); lite.trim(V.group); if (camKey === "street") needPeople("guest-pizza"); }
 // the operator (js/cine3d.js) sees the room through this
 const OUTDOORS = { street: 1, terrace: 1 };
@@ -1479,7 +1483,7 @@ function loop(ms) {
   if (lite.tick(V.group, tables.map(t => t.plates))) renderer.shadowMap.needsUpdate = true;
   for (let i = 0; i < 4 && toDress.length; i++) { const p = toDress.pop(); if (everyone.has(p)) dress(p); }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  cine.tick(dt); frame(t, dt);
+  if (!boss) cine.tick(dt); frame(t, dt);
   if (cutDue || close.cut) { cutDue = close.cut = false; lite.trim(V.group); } // a new place to stand: see again what is worth drawing
   LIFE.begin(); if (phase === "service" || phase === "meal") LIFE.tables(phase === "meal" ? [V.meal.table] : tables, t, V.pianist && V.pianist.g.visible);
   serviceTick(dt);
@@ -1501,8 +1505,12 @@ function loop(ms) {
     if (svc) {
       if (w.stage === "out" && w.job) { // at the table: lean in and set the plates down, one hand then the other
         const tb = w.job; if (w.real) { if (!w.serve) w.serve = { kind: "serve", table: tb, t0: t, dur: LIFE.STAY.serve }; turnTo(w, Math.atan2(tb.x - w.g.position.x, tb.z - w.g.position.z), dt); const over = LIFE.visit(w, w.serve, t, dt), u = (t - w.serve.t0) / w.serve.dur; w.tray.children.forEach((d, i) => { d.visible = u < 0.3 + i * 0.4; }); if (!over) continue; w.serve = null; w.tray.children.forEach(d => { d.visible = true; }); }
-        w.tray.visible = false; setPlates(tb, true); tb.broughtAt = performance.now() / 1000; tb.party.forEach(p => p.eating = true); tb.ordered = true; if (Math.random() < 0.6) ask(tb, "pour", rand(6, 26));
-        tb.state = "eating"; tb.timer = rand(25, 50); w.job = null; w.stage = "back"; w.path = route(w.g.position, w.home);
+        w.tray.visible = false;
+        if (tb.party.length && !(fed && (tb.course === 0 || tb.course === 4))) { // they may have paid and gone while the plates were on the way
+          setPlates(tb, true); tb.broughtAt = performance.now() / 1000; tb.party.forEach(p => p.eating = true); tb.ordered = true; if (Math.random() < 0.6) ask(tb, "pour", rand(6, 26));
+          tb.state = "eating"; tb.timer = rand(25, 50);
+        }
+        w.job = null; w.stage = "back"; w.path = route(w.g.position, w.home);
       } else { idle(w, t, dt); turnTo(w, w.home.ry, dt); }
     } else if (work) { // setting tables before service, wiping them after: walk to a table, lean in for a few seconds, move on
       if (w.busy) {
@@ -1562,7 +1570,7 @@ function loop(ms) {
   tickCandles(t); tickSteam(dt, performance.now() / 1000);
   if (UN) UN.tick(dt, t);
   film.u.time.value = t % 100; TIME.value = t; if (V.dress) V.dress.dust.material.uniforms.t.value = t;
-  film.render();
+  film.render(); if (boss) boss.after(dt);
 }
 // the bartender works along the bar: a job at one spot, a few steps, the next job
 function barTick(b, t, dt) {
@@ -1574,7 +1582,7 @@ function barTick(b, t, dt) {
    then does the rounds: a word at a table, a nod to the pass, back to his spot. */
 const blake = person("butler", "blake"); blake.g.removeFromParent(); blake.folded = true; blake.speed = 1.25; blake.st = "watch"; blake.timer = 8;
 function blakeTick(t, dt) {
-  const b = blake, fine = V.id === "fine", on = b.real && (phase === "service" || phase === "prep") && Math.floor(Date.now() / 36e5) % 2 === (fine ? 1 : 0);
+  const b = blake, fine = V.id === "fine", on = b.real && (phase === "service" || phase === "prep") && (boss ? !boss.noBlake : Math.floor(Date.now() / 36e5) % 2 === (fine ? 1 : 0));
   if (!on || b.at !== V.id) {
     if (b.visit && b.visit.table.visitor === b) b.visit.table.visitor = null;
     b.g.visible = on; b.visit = null; b.path = []; b.st = "watch"; b.timer = rand(5, 12); b.at = on ? V.id : ""; if (!on) return;
@@ -1645,8 +1653,10 @@ function setUnlocks(o) {
 window.ROOM3D = {
   mount(el) { if (stage.parentNode !== el) el.appendChild(stage); overlay.mount(); resize(); start(); },
   watch: id => { close.asked = id || 0; close.until = 0; }, watching: () => (close.at && close.at.id) || null, // the "At the tables" camera: send it to a table, or ask which one it is on
-  setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live) => { if (V) setFloor(tabs || [], !!live); },
+  setVenue, setCam, setService: setServiceAll, setView, setUnlocks, setFloor: (tabs, live, fast) => { if (V) setFloor(tabs || [], !!live, fast); },
   shot: () => cine.shot(), hear: id => cine.hear(id), look: () => cine.tap(), follow: on => on === undefined ? cine.following : cine.setFollow(on), // js/cine3d.js: the close shot on now, the table being overheard
+  // for js/watch.js only: take the camera, and see and send the people in the room
+  direct(b) { boss = b; overlay.off(); return { film, lite, cine, LIFE, ask, standAt, route, renderer, get V() { return V; }, get phase() { return phase; }, get blake() { return blake; }, get orders() { return orders; }, get dressing() { return toDress.length; }, get UN() { return UN; }, ready: c => readyCasts.has(c), need: needPeople, clock }; },
   cams: () => Object.keys(V.cams), info: () => film.info, // what the last frame cost: draw calls and triangles
   seated: () => tables.map(t => [t.id, t.party.length]) // for the tests: who the 3D room has at each table
 };

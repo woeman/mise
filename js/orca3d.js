@@ -284,6 +284,7 @@ export function orcaTank(T, v, ctx) {
   return {
     group,
     on(on) { v.camsWere = v.camsWere || { long: v.cams.long, orca: v.cams.orca }; if (!fine) v.cams.long = on ? view : v.camsWere.long; if (on) v.cams.orca = view; else delete v.cams.orca; near.forEach(({ l, was, i }) => { const [x, z] = fine ? to((i ? 1 : -1) * LONG * 0.27, WIDE / 2 + 1.7) : to(0, -WIDE / 2 - 0.9); Object.assign(l.userData, on ? { home: new THREE.Vector3(x, fine ? 2.3 : 1.7, z), hue: 0x58c8e0, base: was.base * (fine ? 0.8 : 1.25), reach: was.reach } : was); }); },
+    whale: { get at() { return U.P.value[4]; }, get leaping() { return !!leap; }, soon() { rest = 0; } }, // for js/watch.js: where it is, and a leap on its next straight
     view, // the tank's own camera: low and close, drifting along with the orca
     frame(cam) { scale.value = ctx.pixels() / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)); },
     tick(dt, t) {

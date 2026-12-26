@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push('page error: ' + e.message));
   // Web fonts, three.js (from a CDN) and Margin's optional study-XP script may be blocked offline or in CI; any other failed request counts.
   const offline = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|woeman\.github\.io\/margin\//;
-  page.on('requestfailed', r => { if (!offline.test(r.url())) errors.push('failed request: ' + r.url()); });
+  page.on('requestfailed', r => { if (!offline.test(r.url()) && !/ERR_ABORTED/.test((r.failure() || {}).errorText)) /* leaving a page cancels what it was still fetching */ errors.push('failed request: ' + r.url()); });
   page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   const asked = []; page.on('request', r => asked.push(r.url()));
   await page.goto(url);
@@ -204,11 +204,25 @@ const { chromium } = require('playwright');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   if (await page.evaluate(() => !!document.querySelector('.ba'))) tour.push('Escape did not close Ask Blake');
 
+  // Watch mode (?watch=1, js/watch.js): the game plays itself without reading or writing the player's save, and its scripts are whole.
+  // The film itself needs three.js from the CDN and a graphics chip, so it isn't played here.
+  const watch = [], kept = async () => { await page.goto(url.replace('index.html', 'css/watch.css')); return page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())); }, before = await kept(); // read from a page that runs no game
+  await page.goto(url + '?watch=1&tv=1&style=pronto'); await page.waitForTimeout(1500);
+  watch.push(...await page.evaluate(() => {
+    const out = []; if (!document.querySelector('.wt')) out.push('watch mode did not open'); if (document.querySelector('.tp-go')) out.push('the title page opened as well');
+    if (localStorage.getItem(SAM.KEY) !== null) out.push('it can read the player\'s save');
+    const S = WATCH_NIGHTS({ night: rid => ({ rid, svc: { covers: 1, rev: 1 } }), chosen: () => () => null });
+    for (const id in S) for (const c of S[id].chapters()) { if (!c.title || !(c.from > 0) || !c.shots.length) out.push(`${id}: a chapter without a title, a time or shots`); for (const s of c.shots) if (!(s.d > 1) || !(s.find || s.p && s.l && s.f)) out.push(`${id}, ${c.title}: a shot without a length or a camera`); }
+    return out;
+  }));
+  if (await kept() !== before) watch.push('it changed what is saved on this device');
+
   await browser.close(); server.close();
   const report = [
     ['Engine (Blake\'s restaurants)', simProblems],
     ['Sideways overflow', overflow],
     ['Tour and Ask Blake', tour],
+    ['Watch mode', watch],
     ['Script errors', errors],
   ];
   let failed = false;
