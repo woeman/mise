@@ -203,6 +203,7 @@ const kit = { night, moment, say,
   // Blake goes over to a table, as he does on his rounds
   send(t) { const b = R.blake; if (!t || !b.g.visible) return; if (b.visit && b.visit.table.visitor === b) b.visit.table.visitor = null; b.visit = { kind: "chat", table: t }; b.st = "go"; b.path = R.route(b.g.position, R.standAt(t)); },
   get whale() { const p = R.UN && R.UN.part && R.UN.part("orca"); return p && p.whale; },
+  rush(t) { const o = R.orders, i = t ? o.indexOf(t) : -1; if (i > 0) o.unshift(...o.splice(i, 1)); }, // their plates go out next
   toast(t) { if (t) t.toastAt = R.clock.elapsedTime + 0.4; },
   cheer(t) { if (t) t.party.forEach(p => { if (p.real) { p.act = null; R.LIFE.cheer(p, R.clock.elapsedTime, new V3(t.x, 1.3, t.z)); } }); }
 };
